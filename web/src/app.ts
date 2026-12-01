@@ -37,6 +37,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   let engine: Engine | null = null;
   let menu!: Menu;
   let setup!: SwitchSetup;
+  let setupKey: ((e: KeyboardEvent) => void) | undefined;
 
   const say = (t: string) => { status.textContent = t; menu?.announce(t); };
   const io = {
@@ -58,7 +59,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const frame = new DemoFrame(need(doc, 'demo'), {
     speak: io.speak,
     announce: say,
-    onPage: (d) => menu?.attachDocument(d),
+    onPage: (d) => { menu?.attachDocument(d); if (setupKey) d.addEventListener('keydown', setupKey); },
     onSaved(skill) {
       saveTaught(storage, skill);
       menu.addSkill(labelled(skill));
@@ -144,12 +145,13 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     announce: say,
     progress: (n, total) => { cueEl.textContent = 'Wait for the beep...'; need(doc, 'setup-progress').textContent = `Cue ${n} of ${total}`; },
   });
-  const onSetupKey = (e: KeyboardEvent) => {
+  setupKey = (e: KeyboardEvent) => {
     if (!setup.active) return;
     if (e.key === 'Escape') setup.cancel();
     else if ((e.key === ' ' || e.code === 'Space') && !e.repeat) setup.press();
   };
-  doc.addEventListener('keydown', onSetupKey);
+  doc.addEventListener('keydown', setupKey);
+  frame.pageDocument.addEventListener('keydown', setupKey);
   async function runSetup() {
     if (engine || setup.active) return;
     menu.scanner.stop();
