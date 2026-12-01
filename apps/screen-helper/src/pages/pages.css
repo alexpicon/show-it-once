@@ -1,0 +1,12 @@
+body { margin: 0; background: #000; color: #fff; font: 20px/1.4 system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 2rem; }
+.controls { display: grid; gap: 16px; }
+button, a.btn {
+  min-height: 64px; min-width: 64px; padding: 12px 20px; font-size: 1.25rem; font-weight: 700;
+  border: 3px solid #fff; border-radius: 8px; background: #1a1a1a; color: #fff; cursor: pointer;
+}
+button:hover { background: #333; }
+button:focus-visible, a:focus-visible { outline: 4px solid #00e5ff; outline-offset: 3px; }
+.status { min-height: 1.5em; margin-top: 24px; padding: 12px; border: 2px solid #fff; border-radius: 8px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
