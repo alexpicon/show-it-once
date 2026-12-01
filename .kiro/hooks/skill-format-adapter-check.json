@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Re-check adapters against skill format",
+      "description": "When skeleton/src/skill*.ts changes, verify both adapters still match the shared skill format.",
+      "trigger": "PostFileSave",
+      "matcher": "skeleton/src/skill.*\\.ts$",
+      "action": { "type": "command", "command": ".kiro/hooks/scripts/check-adapters.sh" },
+      "timeout": 120
+    }
+  ]
+}

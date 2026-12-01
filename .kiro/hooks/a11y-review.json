@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Accessibility review on UI change",
+      "description": "When a UI file (html/css or ui source ts) changes, review it against .kiro/steering/accessibility.md and report violations.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(html|css)$|(^|/)(ui|pages?)/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A UI file was just saved. Review the changed UI code against every rule in .kiro/steering/accessibility.md (switch scanning behavior, timing-based selection, adjustable scan speed, global STOP, keyboard operability, contrast, 44px minimum targets, focus visibility, aria-live announcements, prefers-reduced-motion). Read the saved file and report each violation with file, line, and the steering rule it breaks. Do not fix anything, just report. If there are no violations, say so in one line."
+      }
+    }
+  ]
+}

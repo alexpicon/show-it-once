@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run workspace tests on TS save",
+      "description": "When a .ts file is saved, run the tests of the npm workspace it belongs to.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.ts$",
+      "action": { "type": "command", "command": ".kiro/hooks/scripts/run-tests.sh" },
+      "timeout": 120
+    }
+  ]
+}
