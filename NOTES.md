@@ -90,3 +90,12 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - The browser accessibility pass: contrast, focus ring, screen reader, real speech, clip playback.
 - The arm clips in `web/` are ffmpeg placeholders, not real recordings of my arm.
 - Nothing is deployed yet.
+
+## Step 5: round 2 (software parts)
+- Built mixed jobs (RoutingAdapter, `mixed` kind, "Call for help"), switch timing math, ADAPTER.md + scaffold hook, and the help-chime adapter with a menu job. One commit per task, tests green.
+- Choices: the router's default owners map also gives `press` to the arm (shipped arm skills use it, not `grip`); "Call for help" reuses only the `press` step of the recorded call-button run; `MIN/MAX_DWELL_MS` moved from menu.ts to scanner.ts so calibration can use them; the hook trigger name `UserTriggered` and prompt action are my guess at the Kiro hook schema, so check it in the IDE. Screen layout redesign and calibration screen left for the mock.
+- Not run: arm-helper's Python tests (untouched). Chime not heard in a real browser.
+
+## What Kiro did well and badly in step 5
+- Good: the spec-then-tasks flow with a named test per task kept each commit small and green. The scaffold script's own test (temp dir, bad names, no overwrite) caught nothing wrong, but it's what let me trust it. The scaffold's generated test passed after one change, since there's no audio in node.
+- Bad: I made small mistakes it only caught by running tests (a wrong example in my calibration test, a double-replaced import from a regex edit, macOS `sed` failing silently). The scaffolded skill-format test needs a fake context for any adapter that touches the browser. I can't verify the hook schema without the IDE.
