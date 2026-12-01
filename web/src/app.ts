@@ -36,6 +36,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const player = new ClipPlayer(video, !reduced);
   let engine: Engine | null = null;
   let menu!: Menu;
+  let setup!: SwitchSetup;
 
   const say = (t: string) => { status.textContent = t; menu?.announce(t); };
   const io = {
@@ -111,7 +112,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     clock: opts.clock,
     dwellMs: opts.dwellMs,
     onSelect: (s) => void run(s),
-    onStop: () => { void engine?.stop(); player.cancel(); },
+    onStop: () => { void engine?.stop(); player.cancel(); setup?.cancel(); },
   });
   menu.attachDocument(frame.pageDocument);
   const saved = loadScanTime(storage);
@@ -135,7 +136,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       o.start(); o.stop(ctx.currentTime + 0.25); o.onended = () => void ctx.close();
     } catch { /* no audio: the visible cue still shows */ }
   });
-  const setup = new SwitchSetup({
+  setup = new SwitchSetup({
     clock: setupClock,
     random: opts.random ?? Math.random,
     cue: () => { cueEl.textContent = 'NOW! Press your switch'; beep(); },
