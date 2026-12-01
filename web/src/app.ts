@@ -59,7 +59,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     try {
       let adapter: Adapter;
       let recording = false;
-      const chimeOnly = skill.kind === 'mixed' && skill.steps.every((s) => s.action === 'alert');
+      const chimeOnly = skill.kind === 'other' && skill.steps.every((s) => s.action === 'alert');
       if (chimeOnly) {
         adapter = new HelpChimeAdapter({ createContext: opts.createAudio, durationMs: opts.chimeMs, speak: (t) => { io.speak(t); io.show(t); } });
       } else if (skill.kind === 'mixed') {

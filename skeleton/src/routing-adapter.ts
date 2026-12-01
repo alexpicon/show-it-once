@@ -1,9 +1,9 @@
 import type { Adapter, CheckResult } from './adapter.js';
 import type { Step } from './skill.js';
 
-/** Which adapter owns which action. The shipped arm skills use `press`, so it belongs to the arm. */
+/** Which adapter owns which action. The arm only does what its teach flow produces: move and grip. */
 export const DEFAULT_OWNERS: Record<string, string> = {
-  move: 'arm', grip: 'arm', press: 'arm', click: 'screen', alert: 'chime',
+  move: 'arm', grip: 'arm', click: 'screen', alert: 'chime',
 };
 
 /** Sends each step to the adapter that owns its action. The Engine sees one adapter. */

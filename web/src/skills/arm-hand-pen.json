@@ -5,8 +5,78 @@
   "spokenLabel": "Hand over a pen",
   "kind": "arm",
   "steps": [
-    { "id": "s1", "action": "move", "params": { "label": "Move slowly to the start pose", "speed": 0.3 }, "expect": { "check": "arm at rest" } },
-    { "id": "s2", "action": "grip", "params": { "label": "Pick up the pen", "speed": 0.3 }, "expect": { "check": "grip: pen held" } },
-    { "id": "s3", "action": "move", "params": { "label": "Hold the pen out", "speed": 0.3 }, "expect": { "check": "path clear" } }
+    {
+      "id": "s1",
+      "action": "move",
+      "params": {
+        "label": "Move slowly to the start pose",
+        "speed": 0.3,
+        "path": [
+          [
+            0,
+            -100,
+            100,
+            60,
+            0
+          ],
+          [
+            0,
+            -90,
+            95,
+            60,
+            0
+          ],
+          [
+            20,
+            -60,
+            70,
+            50,
+            0
+          ]
+        ]
+      },
+      "expect": {
+        "check": "arm at rest"
+      }
+    },
+    {
+      "id": "s2",
+      "action": "grip",
+      "params": {
+        "label": "Pick up the pen",
+        "speed": 0.3,
+        "close": true
+      },
+      "expect": {
+        "check": "grip: pen held"
+      }
+    },
+    {
+      "id": "s3",
+      "action": "move",
+      "params": {
+        "label": "Hold the pen out",
+        "speed": 0.3,
+        "path": [
+          [
+            20,
+            -60,
+            70,
+            50,
+            0
+          ],
+          [
+            0,
+            -40,
+            40,
+            30,
+            0
+          ]
+        ]
+      },
+      "expect": {
+        "check": "path clear"
+      }
+    }
   ]
 }

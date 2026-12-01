@@ -5,8 +5,93 @@
   "spokenLabel": "Press the chess clock",
   "kind": "arm",
   "steps": [
-    { "id": "s1", "action": "move", "params": { "label": "Move slowly to the start pose", "speed": 0.3 }, "expect": { "check": "arm at rest" } },
-    { "id": "s2", "action": "move", "params": { "label": "Move over the clock", "speed": 0.3 }, "expect": { "check": "camera: clock on its mark" } },
-    { "id": "s3", "action": "press", "params": { "label": "Press the clock button", "speed": 0.3 }, "expect": { "check": "camera: clock on its mark" } }
+    {
+      "id": "s1",
+      "action": "move",
+      "params": {
+        "label": "Move slowly to the start pose",
+        "speed": 0.3,
+        "path": [
+          [
+            0,
+            -100,
+            100,
+            60,
+            0
+          ],
+          [
+            0,
+            -90,
+            95,
+            60,
+            0
+          ]
+        ]
+      },
+      "expect": {
+        "check": "arm at rest"
+      }
+    },
+    {
+      "id": "s2",
+      "action": "move",
+      "params": {
+        "label": "Move over the clock",
+        "speed": 0.3,
+        "path": [
+          [
+            0,
+            -90,
+            95,
+            60,
+            0
+          ],
+          [
+            10,
+            -60,
+            70,
+            50,
+            0
+          ]
+        ]
+      },
+      "expect": {
+        "check": "camera: clock on its mark"
+      }
+    },
+    {
+      "id": "s3",
+      "action": "move",
+      "params": {
+        "label": "Press the clock button",
+        "speed": 0.3,
+        "path": [
+          [
+            10,
+            -60,
+            70,
+            50,
+            0
+          ],
+          [
+            10,
+            -50,
+            60,
+            45,
+            0
+          ],
+          [
+            10,
+            -60,
+            70,
+            50,
+            0
+          ]
+        ]
+      },
+      "expect": {
+        "check": "camera: clock on its mark"
+      }
+    }
   ]
 }

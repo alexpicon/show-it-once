@@ -54,4 +54,10 @@ describe('RoutingAdapter', () => {
       expect(screen.calls).toContain('stop');
     });
   }
+  it('press is not an action anyone owns (the real arm only does move and grip)', async () => {
+    const { arm, io, router } = setup();
+    const out = await new Engine(router, io).run(mixed([st('a', 'press')]));
+    expect(out.status).toBe('failed');
+    expect(arm.calls.filter((c) => c.startsWith('run'))).toEqual([]);
+  });
 });
