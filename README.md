@@ -1,20 +1,35 @@
 # Show It Once
 
-Someone shows a task once, and a person who can't use their hands runs it forever with one button. A caregiver teaches a robot arm (or a screen task), it lands on a switch-scanning menu, and the user picks it with a single switch.
+This is my entry for Kiroween 2026, Skeleton Crew track.
 
-**Honest lines:** The arm replays the exact move and can't really see. The object goes on its mark. The camera check is not a safety system for people. Keep hands out of the reach. STOP works when the page is focused. Keep a hand on the power switch for the first runs. If a check fails, it stops and says why.
+Someone shows a task once, and a person who can't use their hands runs it forever with one button. A caregiver moves my robot arm through a job one time, gives it a name, and it shows up on a menu. The menu lights up choices one at a time and reads each one out loud. The user hits a single switch when the right one lights up, and the arm does it.
+
+It's for people with limited hand use (ALS, spinal cord injury, CP, MS) and the people who help them. Switch scanning already exists on phones. What I couldn't find was a way to teach a real robot a new job in about 10 seconds and hand it straight to the person who needs it. So I built that.
+
+The part I care about most is the skeleton. It's one skill format and one engine (menu, scanning, speech, check, replay, safety) that drives both a real arm and tasks on a screen. Take the skeleton out and both apps break. The arm app and the screen app only write adapters.
+
+## The honest lines
+
+I'd rather you hear these from me first.
+
+- The arm replays the exact move. It can't really see. The object goes on its mark.
+- The camera check is not a safety system for people. Keep your hands out of the reach.
+- STOP only works when the page is focused. Keep a hand on the power switch for the first runs.
+- If a check fails, it stops and says why in plain words. It never guesses.
 
 ## Layout
-npm workspaces monorepo, TypeScript + Vite, plain DOM.
 
-| Folder | Role |
+npm workspaces monorepo, TypeScript + Vite, plain DOM. No UI framework.
+
+| Folder | What it is |
 |---|---|
-| `skeleton/` | Shared skill JSON format, switch menu and scanner, speech, check/replay engine, safety rules. Adapters implement `record()`, `check(step)`, `run(step)`, `stop()`. |
-| `apps/arm-helper/` | App 1. SO-101 adapter (TS) plus a Python websocket service (`service/`) with camera and grip checks. |
-| `apps/screen-helper/` | App 2. Teaches by role + accessible name, checks before each click, three demo pages. |
-| `web/` | Live link. Menu (space bar = switch, Escape = STOP), screen demos, arm skills as recorded clips with step and check logs. |
+| `skeleton/` | The shared skill JSON format, switch menu and scanner, speech, check/replay engine, and safety rules. Adapters implement `record()`, `check(step)`, `run(step)`, `stop()` and nothing else. |
+| `apps/arm-helper/` | App 1. The SO-101 adapter (TS) plus a Python websocket service (`service/`) with the camera and grip checks. |
+| `apps/screen-helper/` | App 2. Teaches by role + accessible name, checks before each click, and has three demo pages. |
+| `web/` | The live link. The menu (space bar = switch, Escape = STOP), the screen demos, and the arm skills as recorded clips with step and check logs. |
 
-## Run
+## Run it
+
 ```
 npm install
 npm test                 # all workspaces
@@ -22,7 +37,12 @@ npm run dev -w web       # live link at http://localhost:5173
 npm run build -w web
 ```
 
-### Arm service, fake arm (no hardware, used by all tests)
+`npm test` runs the TypeScript tests. The arm service tests are Python, so run those separately (below).
+
+### Arm service with the fake arm
+
+No hardware needed. All my tests use this.
+
 ```
 cd apps/arm-helper
 python -m venv .venv && .venv/bin/pip install websockets pytest pytest-asyncio
@@ -30,19 +50,39 @@ python -m venv .venv && .venv/bin/pip install websockets pytest pytest-asyncio
 .venv/bin/python -m pytest
 ```
 
-### Arm service, real arm (untested on hardware)
-Set `ARM_PORT` (follower serial port) and `LEADER_PORT` (leader serial port; calibration ids `follower` and `leader` as in `arm.sh`), optionally `ARM_ID`, `LEADER_ID`, `CAMERA_INDEX`, all four `MARK_X/Y/W/H` (the camera check refuses without them), then run `server.py` without `--fake`. Set the foot pedals to send Space (switch) and Escape (STOP). Then open `http://localhost:5173/arm.html` (`npm run dev -w web`): teach, name, and run jobs on the real arm. The service only accepts that page's origin. Speed in a step is a 0..1 fraction of the Python cap in `motion.py`; replay defaults to 10 deg/s and the first move to 8 deg/s. See `apps/arm-helper/README.md`.
+### Arm service with the real arm
 
-## Pre-existing code and libraries
-- LeRobot (Hugging Face, Apache-2.0) and the Hiwonder fork, used for the SO-101 follower and leader arms. Used only in `apps/arm-helper/service/so101.py`.
+Heads up: I haven't run this on hardware yet. The code is written and tested against stubs only.
+
+1. Set `ARM_PORT` (follower serial port) and `LEADER_PORT` (leader serial port). Calibration ids are `follower` and `leader`, same as in `arm.sh`.
+2. Optionally set `ARM_ID`, `LEADER_ID`, and `CAMERA_INDEX`.
+3. Set all four of `MARK_X`, `MARK_Y`, `MARK_W`, `MARK_H`. The camera check refuses to run without them.
+4. Run `server.py` without `--fake`.
+5. Set the foot pedals to send Space (the switch) and Escape (STOP).
+6. Start the web app with `npm run dev -w web` and open `http://localhost:5173/arm.html`. Teach a job, name it, and run it on the real arm. The service only accepts connections from that page's origin.
+
+Speed in a step is a 0..1 fraction of the Python cap in `motion.py`. Replay defaults to 10 deg/s and the first move to 8 deg/s. More detail is in `apps/arm-helper/README.md`.
+
+## Libraries and pre-existing code
+
+- LeRobot (Hugging Face, Apache-2.0) and the Hiwonder fork, for the SO-101 follower and leader arms. I only use them in `apps/arm-helper/service/so101.py`.
 - npm: `vite`, `typescript`, `vitest`, `fast-check`, `jsdom`.
-- Python: `websockets`, `pytest`, `pytest-asyncio`; `opencv-python` (`cv2`) for the camera check on real hardware only (`hiwonder_camera.py`, never loaded in `--fake` mode or tests).
-- Browser Web Speech API (`speechSynthesis`) for speech. No cloud services.
-- Placeholder arm clips are generated with ffmpeg.
+- Python: `websockets`, `pytest`, `pytest-asyncio`. `opencv-python` (`cv2`) is used for the camera check on real hardware only (`hiwonder_camera.py`). It never loads in `--fake` mode or in tests.
+- The browser Web Speech API (`speechSynthesis`) for speech. No cloud services.
+- ffmpeg, only to make the placeholder arm clips.
 
-## Built with Kiro
-- **Specs:** `.kiro/specs/{skeleton,screen-helper,arm-helper,live-link}` hold requirements, design, and tasks. Each app was built task by task from them.
-- **Steering:** `.kiro/steering/` has product, tech, and accessibility rules.
-- **Hooks:** `.kiro/hooks/` runs tests on save, an accessibility review on UI files, a secrets scan before `git commit`, and a skill-format adapter check.
+All the project code is new, written for this hackathon. I did not reuse my old robot code.
 
-MIT licensed.
+## How I used Kiro
+
+I built the whole thing in Kiro, starting from my plan.
+
+- **Specs:** `.kiro/specs/{skeleton,screen-helper,arm-helper,live-link}` each hold requirements, design, and tasks. I built each piece task by task from them.
+- **Bugfix spec:** after the first build I reviewed it before touching the real arm and found 11 problems. I wrote them up in `.kiro/specs/arm-ready-fixes/` (current behavior, expected behavior) and had Kiro fix them. The big ones: teaching never read the leader arm, the engine swallowed adapter error messages, and the camera check guessed when no mark was set. Details are in `NOTES.md`.
+- **Steering:** `.kiro/steering/` has product, tech, and accessibility rules, so Kiro followed them without me repeating them.
+- **Hooks:** `.kiro/hooks/` runs tests on save, an accessibility review when UI files change, a secrets scan before `git commit`, and a skill-format check on the adapters.
+- **Property-based tests:** I used `fast-check` for the skill format (save then load gives back the same skill), the scanner timing, the speed clamp in the safety rules, and accessible-name handling in the screen helper.
+
+## License
+
+MIT. See `LICENSE`.

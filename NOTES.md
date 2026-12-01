@@ -1,58 +1,92 @@
-# Morning checklist
+# Build log
 
-**Works (fake/automated):** all tests pass: skeleton 30, screen-helper 35, arm-helper 9 vitest + 49 pytest, web 27. `npm run dev -w web` serves the live link (HTTP 200 on :5173). Arm service runs with `--fake`.
+My notes from building Show It Once in Kiro, step by step. I wrote these as I went so I'd have real material for the write-up.
 
-**Untested on real hardware / by a human:**
-- `so101.py` and `hiwonder_camera.py` never ran on the real arm or camera. Speed/joint caps are placeholders.
-- Foot pedals (Space / Escape) not tried.
-- Browser checks for accessibility: contrast, focus ring, screen reader, real speech, clip playback.
-- Arm clips in `web/` are ffmpeg placeholders, not real recordings. Nothing deployed.
+## Where things stand
 
-**Alex next:**
-1. Review the diff, then make the first commit (nothing is committed yet).
-2. Test the arm with the leader arm in a safe setup; set `ARM_PORT` and mark region; tune caps in `safety.ts` and `ARM_MAX_SPEED`.
-3. Record real clips for the 3 arm jobs and replace the placeholders; then deploy `web/`.
-4. Known gap: "I missed it." isn't spoken by the Engine (shows as "Step N failed.").
+Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 10 vitest and 70 pytest, web 34. `npm run dev -w web` serves the live link on :5173. The arm service runs with `--fake`.
 
----
+## What got built
 
+### Step 0: setup
+- Hooks use Kiro v1 JSON (`.kiro/hooks/*.json`, scripts in `.kiro/hooks/scripts/`). Kiro has no pre-commit trigger, so my secrets scan is a PreToolUse hook on shell calls that contain `git commit`. The UI review hook matches `.html`, `.css`, and ts under `ui/` or `page(s)/`.
+- Each workspace runs `vitest run --passWithNoTests`. The adapter-check hook calls a `check:adapters` script in each adapter and skeleton workspace, which runs the tests matching "skill-format".
+- Did git init, `.gitignore`, MIT `LICENSE`, three steering files, four hooks, workspaces, and `npm install`.
 
-## Step 0 (setup)
-- Hooks use Kiro v1 JSON (.kiro/hooks/*.json, scripts in .kiro/hooks/scripts/); secrets scan is a PreToolUse hook on shell calls containing `git commit` (Kiro has no pre-commit trigger). UI-review hook matches .html/.css and ts under ui/ or page(s)/.
-- Workspaces use `vitest run --passWithNoTests`; `check:adapters` script in each adapter/skeleton workspace is what hook (b) calls (runs tests matching "skill-format").
-- Done: git init (no commits), .gitignore, MIT LICENSE, 3 steering files, 4 hooks, workspaces + npm install.
+### Step 1: specs
+- Wrote four specs in `.kiro/specs/{skeleton,screen-helper,arm-helper,live-link}/`. Each has requirements, design, and 8 tasks with the tests named.
+- Choice: the skeleton clamps speed (`MAX_SPEED`), and the arm service also enforces its own hard cap and an instant halt.
+- Choice: the screen helper fails on duplicate matches instead of picking one.
+- Choice: the live link uses a same-origin iframe, a `RecordedArmAdapter`, and placeholder clips. I left the Chrome extension out. It's a stretch goal.
 
-## Step 1 (specs)
-- Wrote 4 specs in `.kiro/specs/{skeleton,screen-helper,arm-helper,live-link}/` (requirements, design, tasks; 8 tasks each, with tests named).
-- Assumed: skeleton clamps speed (`MAX_SPEED`); arm service also enforces a hard physical cap and instant halt. Screen helper fails on duplicate matches instead of guessing.
-- Assumed: live link uses a same-origin iframe, `RecordedArmAdapter` and placeholder clips. Chrome extension left out of specs (stretch).
+### Step 2: skeleton
+- Built all 8 tasks in `skeleton/src/`: skill format, adapter plus `FakeAdapter`, safety, scanner, speech, engine, menu and css. 30 tests at the time.
+- Choice: one `Engine` per adapter holds the run and STOP state, and `runSkill` is a thin wrapper.
+- Choice: `MAX_SPEED` is 0.5, and the timeouts (5s check, 30s run, 3s stop) are placeholders in `safety.ts`.
+- Added `jsdom` as a root devDependency for the menu tests.
+- The tests only cover roles, aria-live, keys, and css rules. Contrast, focus ring, and screen reader checks still need me in a browser.
 
-## Step 2 (skeleton)
-- Implemented all 8 skeleton tasks in `skeleton/src/` (skill, adapter+FakeAdapter, safety, scanner, speech, engine, menu+css); 30 tests pass (`npm test -w skeleton`), all tasks ticked.
-- Assumed: `Engine` class (one per adapter) holds run/STOP state, `runSkill` is a thin wrapper; `MAX_SPEED`=0.5 and timeouts (5s check, 30s run, 3s stop) are placeholders in `safety.ts`; added `jsdom` as a root devDependency for menu tests.
-- Manual accessibility checklist for menu (contrast, focus ring, screen reader) is still to be done by a human; automated tests only cover roles, aria-live, keys, CSS rules.
+### Step 2: screen helper
+- Built all 8 tasks in `apps/screen-helper/src/`: a11y, recorder, adapter, three demo pages with css, and the index. 35 tests at the time.
+- Choice: the adapter imports the skeleton by relative path (`../../../skeleton/src`).
+- jsdom has no layout, so visibility ignores size. It only looks at the `hidden` attribute, `aria-hidden`, and display/visibility.
+- Page status text comes from `data-status` attributes. Teaching is `adapter.startTeaching()` and then `record()`.
+- Contrast is checked with computed ratios in `pages-a11y.test.ts`. I still need to look at the pages in a real browser.
 
-## Step 2 (screen helper)
-- Implemented all 8 screen-helper tasks in `apps/screen-helper/src/` (a11y, recorder, adapter, 3 demo pages + css, index); 35 tests pass (`npm test -w apps/screen-helper`), all tasks ticked.
-- Assumed: adapter imports skeleton by relative path (`../../../skeleton/src`); jsdom has no layout, so visibility ignores size (hidden attr, aria-hidden, display/visibility only); page status text comes from `data-status` attributes; teach mode is `adapter.startTeaching()` then `record()`.
-- Contrast is checked by computed ratios in `pages-a11y.test.ts`; a human still needs to check the pages in a browser (focus ring, screen reader).
+### Step 2: arm helper
+- Built all 8 tasks: the Python `service/` and the TS `src/` adapter. 49 pytest and 9 vitest at the time.
+- The LeRobot venv has no websockets or pytest, so I made a local gitignored `apps/arm-helper/.venv`. The service is pure Python, no numpy.
+- Added a `recorded` out-message that carries the steps, and `adapter.startTeaching()` then `record()`.
+- A move step holds a 5-joint `path`. A `grip` step has `close: true`.
+- `so101.py` and `hiwonder_camera.py` were written but never run. Units and caps were placeholders.
 
-## Step 2 (arm helper)
-- Implemented all 8 arm-helper tasks (`service/` Python, `src/` adapter); 49 pytest + 9 vitest pass (`apps/arm-helper/.venv/bin/python -m pytest`, `npm test -w apps/arm-helper`), all tasks ticked. Hardware (`so101.py`, `hiwonder_camera.py`) is written, never run.
-- Assumed: the LeRobot venv has no websockets/pytest, so I made a local gitignored `apps/arm-helper/.venv` (pip install websockets pytest pytest-asyncio); service is pure Python (no numpy). Added a `recorded` out-message (steps) and `adapter.startTeaching()` then `record()`; a move step holds a 5-joint `path`, a `grip` step has `close: true`; units/caps (`ARM_MAX_SPEED`=30/s) are placeholders.
-- Known gap: the skeleton Engine turns an adapter `run` failure into "Step N failed." so "I missed it." is only in the service/adapter error, not spoken; fix in skeleton later if wanted.
+### Step 2: live link
+- Built all 8 tasks in `web/`: app, recorded arm adapter, clip player, log view, demo frame, store, three arm skills with logs, and ffmpeg placeholder clips. 27 tests at the time.
+- Choice: demo pages are inlined from the screen-helper HTML with `?raw` into a same-origin iframe.
+- Choice: "hide" removes the button, so the reason is "I can't find Join."
+- Screen steps carry `params.page`. Arm logs live in `src/skills/arm-logs.json`.
+- Only the press-the-clock recording has the failed check, so no successful clock run ships yet.
+- The build test builds to a temp dir.
 
-## Step 2 (live link)
-- Implemented all 8 live-link tasks in `web/` (app, recorded arm adapter, clip player, log view, demo frame, store, 3 arm skills + logs, ffmpeg-generated placeholder clips); 27 tests pass (`npm test -w web`), all tasks ticked.
-- Assumed: demo pages are inlined from screen-helper HTML via `?raw` into a same-origin iframe; "hide" removes the button (reason is "I can't find Join."); screen steps carry `params.page`; arm logs live in `src/skills/arm-logs.json`; only the press-the-clock recording has the failed check, so no successful clock run ships; build test builds to a temp dir.
-- Manual accessibility checklist (contrast, focus ring, screen reader, real speech, clip playback in a browser) still needs a human; nothing was deployed.
+### Step 3: finish up
+- All workspace tests passed with no fixes. I checked `npm run dev -w web` and got HTTP 200.
+- Wrote the first README and notes. The dev server port is just Vite's default, 5173.
 
-## Step 3 (finish up)
-- All workspace tests pass with no fixes needed; `npm run dev -w web` verified (HTTP 200).
-- Wrote README.md and the Morning checklist at the top of NOTES.md.
-- Assumed: dev server port is Vite's default 5173; README lists ffmpeg only as a placeholder-clip tool.
+### Step 4: arm-ready fixes
+- I reviewed the first build before going near the real arm and found 11 problems. I wrote them as a bugfix spec in `.kiro/specs/arm-ready-fixes/` and Kiro landed all 11, every task ticked.
+- Teaching now reads the leader arm (`LEADER_PORT`, id `leader`) and mirrors it to the follower.
+- New page `web/arm.html` drives the real arm: teach, name, add to the menu, and run through the Engine. Taught jobs are stored in localStorage under `sio.arm.live.v1`.
+- The websocket only accepts the page's origin (`http://localhost:5173` or `http://127.0.0.1:5173`). I also let through clients with no Origin header. Browsers always send one, so that only covers tests and local scripts.
+- Motion is slower. About 4 degrees per send, first move about 8 deg/s, default replay about 10 deg/s. Gripper caps are separate: 30 units/s and 8 units per send.
+- Step `speed` must be a 0..1 fraction of the Python cap. Anything else is rejected, and a missing speed gets the safe default.
+- The engine now speaks the adapter's error message, and never speaks step ids. A step timeout says "This step took too long."
+- Pedals keep working after a screen job, because I removed the `el.focus()` that pulled focus into the iframe. After STOP or a control click, focus goes back to the menu list. Space is the switch everywhere except text and range inputs, and `select` elements also pass Space through.
+- The camera check no longer guesses. Without all four `MARK_*` it says "I can't see the camera" and does nothing. It also throws away about 10 warm-up frames.
+- STOP wording is honest now: it works when the page is focused, and I keep a hand on the power switch for the first runs.
+- README lists opencv. Each app has a test file named `skill-format` so the adapter-check hook finds tests.
+- Counts after this step: 70 pytest, skeleton 36, arm 10, screen 36, web 34.
 
-## Step 4 (arm-ready fixes)
-- All 11 fixes landed per `.kiro/specs/arm-ready-fixes/` (all tasks ticked); every workspace test passes (70 pytest, skeleton 36, arm 10, screen 36, web 34). Hardware paths (`so101.py`, `hiwonder_camera.py`) are tested only with stubbed lerobot/cv2, never run.
-- Assumed: the origin check also admits clients with no Origin header (not browsers: tests, local scripts); gripper caps are 30 units/s and 8 units per send; STOP stays the Escape key on the page, so it only works when the page is focused; live page is `web/arm.html`, taught arm jobs stored in localStorage key `sio.arm.live.v1`; `select` elements also pass Space to the switch.
-- Changed behavior: step `speed` values must be 0..1 fractions (anything else is rejected); engine step timeouts now speak "This step took too long." (no step ids).
+## What Kiro did well
+- Specs first worked. Requirements, design, then tasks with the tests named meant each piece came out checkable, and I could tick tasks off.
+- Steering kept it on my rules. The accessibility rules and the adapter interface showed up in the code without me repeating them.
+- The skeleton ended up real. Both apps go through the same engine and skill format, and the adapters stay thin.
+- It was good at tests. The property-based ones (`fast-check`) cover the skill format round trip, scanner timing, the speed clamp, and the screen helper's names.
+- The bugfix spec format (current behavior, expected behavior) was a clean way to hand it a list of problems.
+
+## What Kiro got wrong
+- The first arm build didn't read the leader arm. `so101.py` only opened the follower, so teaching on real hardware would have recorded nothing. The fake arm hid this because tests never touch a real port. Fixed in the bugfix spec.
+- The engine swallowed error messages. Adapter failures turned into a generic "Step N failed.", so "I missed it." never got spoken. I'd even written this down as a known gap. The bugfix spec fixed it.
+- It left no page that could drive the real arm, and any website could connect to the websocket. Both fixed.
+- Motion caps were too fast, and the TS and Python speed caps disagreed. Fixed with 0..1 fractions.
+- The camera check guessed when no mark was set. Now it refuses.
+- The pedal bugs were focus problems that only show up with a real keyboard-style switch. Tests didn't catch them.
+- The pattern: green tests on the fake arm told me very little about the real one. A human review caught what the tests couldn't.
+
+## Still untested on real hardware
+- `so101.py` and `hiwonder_camera.py` have never run on the real arm or camera. They're tested only with stubbed lerobot and cv2. The speed and joint caps are still placeholders to tune.
+- Reading the leader arm and mirroring to the follower, with the real `LEADER_PORT`.
+- The foot pedals (Space and Escape) with the real menu.
+- Setting the mark region and the camera check against a real object.
+- The browser accessibility pass: contrast, focus ring, screen reader, real speech, clip playback.
+- The arm clips in `web/` are ffmpeg placeholders, not real recordings of my arm.
+- Nothing is deployed yet.
