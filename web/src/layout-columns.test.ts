@@ -10,7 +10,7 @@ describe('two columns', () => {
     const [left, right] = Array.from(document.querySelector('main.layout')!.children);
     expect(left.contains(document.getElementById('menu'))).toBe(true);
     expect(right.contains(document.getElementById('demo'))).toBe(true);
-    expect(document.getElementById('status')!.nextElementSibling).toBe(document.getElementById('demo'));
+    expect(document.getElementById('status')!.nextElementSibling!.contains(document.getElementById('demo'))).toBe(true);
   });
   it('is a 2fr/3fr grid that stacks (menu first) under 800px with no sideways scroll', () => {
     expect(css).toMatch(/grid-template-columns:\s*2fr 3fr/);

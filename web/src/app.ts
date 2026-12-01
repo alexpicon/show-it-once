@@ -29,6 +29,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const status = need(doc, 'status');
   const video = need(doc, 'clip') as HTMLVideoElement;
   const armNote = need(doc, 'arm-note');
+  const clipView = need(doc, 'clip-view');
   const logView = new LogView(need(doc, 'log'));
   const reduced = !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const player = new ClipPlayer(video, !reduced);
@@ -42,6 +43,16 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     cancelSpeech: () => speech.cancel(),
   };
 
+  // The right column shows the demo page or the arm clip, never both.
+  const showClip = () => { clipView.hidden = false; frame.setVisible(false); };
+  const showPage = () => { clipView.hidden = true; frame.setVisible(true); };
+  const inView = (inner: Adapter): Adapter => ({
+    record: () => inner.record(),
+    check: (st) => { if (st.action === 'click') showPage(); else showClip(); return inner.check(st); },
+    run: (st) => { if (st.action === 'click') showPage(); else showClip(); return inner.run(st); },
+    stop: () => inner.stop(),
+  });
+
   const frame = new DemoFrame(need(doc, 'demo'), {
     speak: io.speak,
     announce: say,
@@ -51,7 +62,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       menu.addSkill(labelled(skill));
       say(`Saved ${skill.name}. It is now on the menu.`);
     },
-  });
+  }, need(doc, 'teach-tools'));
 
   async function run(skill: Skill) {
     if (engine) return;
@@ -68,13 +79,13 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
         if (typeof page === 'string' && page !== frame.page) await frame.show(page);
         recording = true;
         armNote.textContent = rec.note ?? '';
-        adapter = new RoutingAdapter({ arm: new RecordedArmAdapter(rec, player), screen: frame.adapter });
+        adapter = inView(new RoutingAdapter({ arm: new RecordedArmAdapter(rec, player), screen: frame.adapter }));
       } else if (skill.kind === 'arm') {
         const rec = ARM_LOGS[skill.id];
         if (!rec) { say('I have no recording for this arm skill.'); return; }
         recording = true;
         armNote.textContent = rec.note ?? '';
-        adapter = new RecordedArmAdapter(rec, player);
+        adapter = inView(new RecordedArmAdapter(rec, player));
       } else {
         const page = skill.steps[0]?.params.page;
         if (typeof page === 'string' && page !== frame.page) await frame.show(page);
@@ -86,6 +97,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       for (const e of out.log) logView.add(stepLabel(skill.steps.find((s) => s.id === e.stepId)) || e.stepId, e.check);
       if (out.status === 'stopped') say('Stopped.');
     } finally {
+      showPage();
       engine = null;
       menu.setBusy(false);
     }

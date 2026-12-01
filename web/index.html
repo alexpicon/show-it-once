@@ -15,25 +15,30 @@
 <main class="layout">
 <div class="col-menu">
 <section id="menu" aria-label="Job menu"></section>
+<details id="teach-section">
+<summary>Teach a new job</summary>
+<div id="teach-tools"></div>
+</details>
 </div>
 <div class="col-stage">
 <p id="status" class="status">Press Space to start.</p>
+<div id="stage-view" class="stage-view">
 <section id="demo" aria-labelledby="demo-title"></section>
-<section id="stage" aria-labelledby="stage-title">
-<h2 id="stage-title">Arm skills (recordings)</h2>
-<p class="recording-note">Arm skills on this site are recordings of the real arm, not live. Each plays its clip with a step and check log. The clips below are placeholders until the real ones are added.</p>
+<section id="clip-view" aria-label="Arm recording" hidden>
 <div class="clip-wrap">
 <video id="clip" controls muted playsinline preload="metadata" src="clips/press-clock.mp4" aria-describedby="arm-note clip-label"></video>
 <p id="clip-label" class="badge">Placeholder clip</p>
 </div>
 <p id="arm-note"></p>
-<section id="log" aria-labelledby="log-title"></section>
 </section>
+</div>
+<section id="log" aria-labelledby="log-title"></section>
 </div>
 </main>
 <footer>
 <section id="about" aria-labelledby="about-title">
 <h2 id="about-title">About</h2>
+<p>Arm jobs on this site are recordings of the real arm, not live. Each plays its clip with a step and check log. The clips are placeholders until the real ones are added.</p>
 <p>STOP works when this page is focused. Keep a hand on the power switch for the first runs.</p>
 </section>
 </footer>

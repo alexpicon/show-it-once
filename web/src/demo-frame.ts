@@ -36,7 +36,7 @@ export class DemoFrame {
   private nameInput: HTMLInputElement;
   private teaching = false;
 
-  constructor(private root: HTMLElement, private io: FrameIO) {
+  constructor(private root: HTMLElement, private io: FrameIO, private tools: HTMLElement = root) {
     const doc = root.ownerDocument;
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text = '') => {
       const e = doc.createElement(tag);
@@ -56,8 +56,10 @@ export class DemoFrame {
     const showBtn = el('button', { type: 'button', id: 'show-all' }, 'Show all buttons');
     root.replaceChildren(
       el('h2', { id: 'demo-title' }, 'Screen helper demo'),
-      el('p', {}, 'Teach it once: press Start teaching, click buttons on the demo page, name the job, press Save job. It then appears on the menu.'),
       label('demo-page', 'Demo page'), this.pageSel, this.frame,
+    );
+    tools.replaceChildren(
+      el('p', {}, 'Teach it once: press Start teaching, click buttons on the demo page, name the job, press Save job. It then appears on the menu.'),
       teachBtn,
       label('teach-name', 'Job name'), this.nameInput, saveBtn,
       el('h3', {}, 'Make a check fail'),
@@ -73,6 +75,8 @@ export class DemoFrame {
 
   private get doc(): Document { return this.frame.contentDocument!; }
   get pageDocument(): Document { return this.doc; }
+  /** Show or hide the demo page (the arm clip takes its place while an arm step runs). */
+  setVisible(on: boolean) { this.root.hidden = !on; }
 
   /** Loads a demo page into the frame (same origin, so the adapter can reach it). */
   async show(page: string): Promise<void> {
