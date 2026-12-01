@@ -23,14 +23,14 @@ One format for every adapter. Saved as JSON:
 ```json
 {
   "version": 1, "id": "lamp-on", "name": "Lamp on", "spokenLabel": "Turn the lamp on",
-  "kind": "mixed",
+  "kind": "other",
   "steps": [{ "id": "s1", "action": "toggle", "params": { "which": "desk" }, "expect": { "state": "off" } }]
 }
 ```
 
 - `action` is the verb your adapter owns (`click`, `move`, `alert`...).
 - `params` is how to do it. `expect` is what `check()` compares against.
-- `kind` is `arm`, `screen` or `mixed`. A job that uses more than one adapter is `mixed`.
+- `kind` is `arm`, `screen`, `mixed` or `other`. `mixed` only when the job uses more than one adapter. A single new adapter uses `other`.
 
 ## check() gives a reason in plain words
 

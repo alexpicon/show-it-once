@@ -65,7 +65,7 @@ import { loadSkill, saveSkill, type Skill } from '../../../skeleton/src/skill.js
 
 describe('$name adapter and the shared skill format', () => {
   const skill: Skill = {
-    version: 1, id: '$name-1', name: '$name', spokenLabel: '$name', kind: 'mixed',
+    version: 1, id: '$name-1', name: '$name', spokenLabel: '$name', kind: 'other',
     steps: [{ id: 's1', action: ACTION, params: {}, expect: {} }],
   };
   it('a skill with this adapter\'s action saves and loads unchanged', () => {
