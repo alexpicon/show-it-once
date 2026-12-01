@@ -61,8 +61,10 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       saveTaught(storage, skill);
       menu.addSkill(labelled(skill));
       say(`Saved ${skill.name}. It is now on the menu.`);
+      menu.spotlight(labelled(skill).name);
     },
-  }, need(doc, 'teach-tools'));
+    onDone: () => (doc.getElementById('sio-list') as HTMLElement | null)?.focus(),
+  }, need(doc, 'teach-tools'), need(doc, 'teach-banner'));
 
   async function run(skill: Skill) {
     if (engine) return;

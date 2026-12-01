@@ -20,6 +20,8 @@ export interface Menu {
   announce(text: string): void;
   /** Also listen for Space and Escape in another document (an iframe), so the pedals work while focus is inside it. */
   attachDocument(d: Document): void;
+  /** Lights one menu item and speaks it once, outside the scan (used after a job is saved). Clears on the next scan step or STOP. */
+  spotlight(name: string): void;
   destroy(): void;
   readonly scanner: Scanner<Skill>;
 }
@@ -161,6 +163,14 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
     start,
     setBusy(b) { busy = b; },
     announce,
+    spotlight(name) {
+      const i = skills.findIndex((k) => k.name === name);
+      if (i < 0) return;
+      Array.from(list.children).forEach((c, n) => c.classList.toggle('sio-highlight', n === i));
+      speech.speak(skills[i].spokenLabel);
+      const clock = opts.clock ?? { setTimeout: (f: () => void, ms: number) => setTimeout(f, ms), clearTimeout: (id: unknown) => clearTimeout(id as never) };
+      clock.setTimeout(() => { if (scanner.state !== 'scanning') list.children[i]?.classList.remove('sio-highlight'); }, 4000);
+    },
     attachDocument: attach,
     destroy() { for (const d of docs) { d.removeEventListener('keydown', onKey); d.removeEventListener('keyup', onKeyUp); } scanner.stop(); },
   };

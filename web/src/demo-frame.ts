@@ -1,4 +1,4 @@
-import { ScreenAdapter, mountDemoPage, nameOf } from '../../apps/screen-helper/src/index.js';
+import { ScreenAdapter, mountDemoPage, nameOf, roleOf } from '../../apps/screen-helper/src/index.js';
 import type { Skill } from '../../skeleton/src/skill.js';
 import videoCall from '../../apps/screen-helper/src/pages/video-call.html?raw';
 import music from '../../apps/screen-helper/src/pages/music.html?raw';
@@ -25,6 +25,8 @@ export interface FrameIO {
   onSaved(skill: Skill): void;
   /** The page document was (re)written: listeners on it were cleared, so attach again. */
   onPage?(d: Document): void;
+  /** Teaching ended (saved or cancelled): give the focus back to the menu. */
+  onDone?(): void;
 }
 
 export class DemoFrame {
@@ -35,8 +37,11 @@ export class DemoFrame {
   private hideSel: HTMLSelectElement;
   private nameInput: HTMLInputElement;
   private teaching = false;
+  private count = 0;
+  private countEl: HTMLElement;
+  private startBtn: HTMLButtonElement;
 
-  constructor(private root: HTMLElement, private io: FrameIO, private tools: HTMLElement = root) {
+  constructor(private root: HTMLElement, private io: FrameIO, private tools: HTMLElement = root, private banner: HTMLElement = root) {
     const doc = root.ownerDocument;
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text = '') => {
       const e = doc.createElement(tag);
@@ -50,24 +55,42 @@ export class DemoFrame {
     this.frame = el('iframe', { id: 'demo-iframe', title: 'Demo page: the screen helper works on this page' });
     this.hideSel = el('select', { id: 'hide-target' });
     this.nameInput = el('input', { id: 'teach-name', type: 'text', autocomplete: 'off' });
-    const teachBtn = el('button', { type: 'button', id: 'teach-start' }, 'Start teaching');
+    const teachBtn = el('button', { type: 'button', id: 'teach-start' }, 'Start teaching') as HTMLButtonElement;
+    this.startBtn = teachBtn;
     const saveBtn = el('button', { type: 'button', id: 'teach-save' }, 'Save job');
+    const cancelBtn = el('button', { type: 'button', id: 'teach-cancel' }, 'Cancel');
     const hideBtn = el('button', { type: 'button', id: 'hide-btn' }, 'Hide this button');
     const showBtn = el('button', { type: 'button', id: 'show-all' }, 'Show all buttons');
+    this.countEl = el('p', { id: 'teach-count', class: 'teach-count' }, 'Steps recorded: 0');
     root.replaceChildren(
       el('h2', { id: 'demo-title' }, 'Screen helper demo'),
       label('demo-page', 'Demo page'), this.pageSel, this.frame,
     );
     tools.replaceChildren(
-      el('p', {}, 'Teach it once: press Start teaching, click buttons on the demo page, name the job, press Save job. It then appears on the menu.'),
+      el('p', {}, 'Press Start teaching, click buttons on the demo page, name the job, then press Save job. It then appears on the menu.'),
       teachBtn,
-      label('teach-name', 'Job name'), this.nameInput, saveBtn,
-      el('h3', {}, 'Make a check fail'),
-      label('hide-target', 'Button to hide'), this.hideSel, hideBtn, showBtn,
+      (() => {
+        const sec = el('section', { 'aria-labelledby': 'fail-title' });
+        sec.append(
+          el('h3', { id: 'fail-title' }, 'Make a check fail'),
+          label('hide-target', 'Button to hide'), this.hideSel, hideBtn, showBtn,
+        );
+        return sec;
+      })(),
+    );
+    banner.hidden = true;
+    banner.tabIndex = -1;
+    banner.setAttribute('role', 'group');
+    banner.setAttribute('aria-label', 'Teaching');
+    banner.replaceChildren(
+      el('p', { class: 'teach-title' }, 'Recording... click buttons on the page'),
+      this.countEl,
+      label('teach-name', 'Job name'), this.nameInput, saveBtn, cancelBtn,
     );
     this.pageSel.addEventListener('change', () => this.show(this.pageSel.value));
     teachBtn.addEventListener('click', () => this.startTeaching());
     saveBtn.addEventListener('click', () => void this.save());
+    cancelBtn.addEventListener('click', () => this.cancel());
     hideBtn.addEventListener('click', () => this.hide(this.hideSel.value));
     showBtn.addEventListener('click', () => this.showAll());
     this.show('video-call');
@@ -83,7 +106,7 @@ export class DemoFrame {
     if (!PAGES[page]) return;
     this.page = page;
     this.pageSel.value = page;
-    this.teaching = false;
+    this.endTeaching();
     const d = this.doc;
     d.open();
     d.write(prepare(PAGES[page].html));
@@ -91,6 +114,13 @@ export class DemoFrame {
     mountDemoPage(d);
     this.io.onPage?.(d);
     this.adapter = new ScreenAdapter(d, this.io.speak);
+    // counts the clicks the recorder keeps (same rule: a named control with a role); runs after the recorder
+    d.addEventListener('click', (ev) => {
+      if (!this.teaching) return;
+      let el = ev.target as Element | null;
+      while (el && !roleOf(el)) el = el.parentElement;
+      if (el && nameOf(el)) { this.count += 1; this.countEl.textContent = `Steps recorded: ${this.count}`; }
+    }, true);
     this.hideSel.replaceChildren();
     for (const b of Array.from(d.querySelectorAll('button'))) {
       const n = nameOf(b);
@@ -100,10 +130,33 @@ export class DemoFrame {
     }
   }
 
+  private endTeaching() {
+    this.teaching = false;
+    this.count = 0;
+    this.countEl.textContent = 'Steps recorded: 0';
+    this.banner.hidden = true;
+    this.startBtn.disabled = false;
+  }
+
   startTeaching() {
     this.adapter.startTeaching();
     this.teaching = true;
-    this.io.announce('Teaching. Click the buttons in the demo page, then name the job and save it.');
+    this.count = 0;
+    this.countEl.textContent = 'Steps recorded: 0';
+    this.banner.hidden = false;
+    this.startBtn.disabled = true;
+    this.banner.focus();
+    this.io.announce('Recording. Click the buttons in the demo page, then name the job and press Save job, or Cancel.');
+  }
+
+  /** Throws the recording away. */
+  async cancel() {
+    if (!this.teaching) return;
+    await this.adapter.record();
+    this.nameInput.value = '';
+    this.endTeaching();
+    this.io.announce('Teaching cancelled. Nothing was saved.');
+    this.io.onDone?.();
   }
 
   async save(): Promise<Skill | null> {
@@ -111,11 +164,12 @@ export class DemoFrame {
     if (!this.teaching) { this.io.announce('Press Start teaching first.'); return null; }
     if (!name) { this.io.announce('Give the job a name first.'); return null; }
     const steps = (await this.adapter.record()).map((s) => ({ ...s, params: { ...s.params, page: this.page } }));
-    this.teaching = false;
-    if (steps.length === 0) { this.io.announce('I saw no clicks. Press Start teaching and click a button.'); return null; }
+    this.endTeaching();
+    if (steps.length === 0) { this.io.announce('I saw no clicks. Press Start teaching and click a button.'); this.io.onDone?.(); return null; }
     const skill: Skill = { version: 1, id: `taught-${Date.now()}`, name, spokenLabel: name, kind: 'screen', steps };
     this.nameInput.value = '';
     this.io.onSaved(skill);
+    this.io.onDone?.();
     return skill;
   }
 
