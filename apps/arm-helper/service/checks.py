@@ -1,0 +1,42 @@
+"""World checks with plain-language reasons."""
+from __future__ import annotations
+
+from camera import CameraBase, CameraUnavailable, Frame
+
+MARK_THRESHOLD = 25.0   # mean absolute difference (0..255) above which the object is "not there"
+GRIP_CLOSED_VALUE = 0.0
+GRIP_TOLERANCE = 1.0
+
+R_OBJECT = "The object isn't on its spot."
+R_CAMERA = "I can't see the camera."
+R_MISSED = "I missed it."
+
+
+def mark_check(ref: Frame, frame: Frame, threshold: float = MARK_THRESHOLD) -> str | None:
+    """None if the mark region matches the teach snapshot, else a plain reason."""
+    if (ref.w, ref.h) != (frame.w, frame.h):
+        return R_OBJECT
+    diff = sum(abs(a - b) for a, b in zip(ref.data, frame.data)) / len(ref.data)
+    return R_OBJECT if diff > threshold else None
+
+
+def check_step_mark(expect: dict, camera: CameraBase) -> str | None:
+    """Camera check for a step. A step with no mark has nothing to look at."""
+    if "mark" not in expect:
+        return None
+    try:
+        ref = Frame.from_json(expect["mark"])
+    except Exception:
+        return "I can't read what the object should look like."
+    try:
+        frame = camera.snapshot()
+    except CameraUnavailable:
+        return R_CAMERA
+    except Exception:
+        return R_CAMERA
+    return mark_check(ref, frame)
+
+
+def grip_check(position: float, closed_value: float = GRIP_CLOSED_VALUE) -> str | None:
+    """None if something is between the fingers. At or past fully closed means it grabbed air."""
+    return R_MISSED if position <= closed_value + GRIP_TOLERANCE else None

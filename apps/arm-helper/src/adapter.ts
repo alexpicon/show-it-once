@@ -1,0 +1,143 @@
+import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
+import type { Step } from '../../../skeleton/src/skill.js';
+import { LOST_CONNECTION, type Command, type Message } from './protocol.js';
+
+/** The parts of WebSocket we use, so tests can pass a mock. */
+export interface SocketLike {
+  readyState: number;
+  send(data: string): void;
+  close(): void;
+  onopen: ((ev?: unknown) => void) | null;
+  onmessage: ((ev: { data: unknown }) => void) | null;
+  onclose: ((ev?: unknown) => void) | null;
+  onerror: ((ev?: unknown) => void) | null;
+}
+const OPEN = 1;
+
+export interface ArmAdapterOptions {
+  url?: string;
+  socketFactory?: (url: string) => SocketLike;
+  checkTimeoutMs?: number;
+  runTimeoutMs?: number;
+}
+
+class Lost extends Error {}
+
+/** Talks to the arm service. Holds no safety logic: the skeleton decides, the service halts. */
+export class ArmAdapter implements Adapter {
+  private sock: SocketLike | null = null;
+  private opening: Promise<SocketLike> | null = null;
+  private listeners = new Set<(m: Message | 'closed') => void>();
+  private url: string;
+  private factory: (url: string) => SocketLike;
+  private checkMs: number;
+  private runMs: number;
+
+  constructor(opts: ArmAdapterOptions = {}) {
+    this.url = opts.url ?? 'ws://127.0.0.1:8765';
+    this.factory = opts.socketFactory ?? ((u) => new WebSocket(u) as unknown as SocketLike);
+    this.checkMs = opts.checkTimeoutMs ?? 5000;
+    this.runMs = opts.runTimeoutMs ?? 60000;
+  }
+
+  private connect(): Promise<SocketLike> {
+    if (this.sock && this.sock.readyState === OPEN) return Promise.resolve(this.sock);
+    if (this.opening) return this.opening;
+    this.opening = new Promise<SocketLike>((resolve, reject) => {
+      let s: SocketLike;
+      try { s = this.factory(this.url); } catch { this.opening = null; return reject(new Lost()); }
+      s.onopen = () => { this.sock = s; this.opening = null; resolve(s); };
+      s.onmessage = (ev) => {
+        let m: Message;
+        try { m = JSON.parse(String(ev.data)) as Message; } catch { return; }
+        if (m && typeof m === 'object' && 'type' in m) for (const l of [...this.listeners]) l(m);
+      };
+      const lost = () => {
+        if (this.sock === s) this.sock = null;
+        this.opening = null;
+        reject(new Lost());
+        for (const l of [...this.listeners]) l('closed');
+      };
+      s.onclose = lost;
+      s.onerror = lost;
+    });
+    return this.opening;
+  }
+
+  /** Send a command and wait for the first message `pick` accepts (returns a value). */
+  private async ask<T>(cmd: Command, pick: (m: Message) => T | undefined, ms: number): Promise<T> {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const sock = await Promise.race([
+      this.connect(),
+      new Promise<never>((_, rej) => { t = setTimeout(() => rej(new Lost()), ms); }),
+    ]).catch(() => { throw new Lost(); }).finally(() => clearTimeout(t));
+    return new Promise<T>((resolve, reject) => {
+      const end = (fn: () => void) => { clearTimeout(timer); this.listeners.delete(onMsg); fn(); };
+      const timer = setTimeout(() => end(() => reject(new Lost())), ms);
+      const onMsg = (m: Message | 'closed') => {
+        if (m === 'closed') return end(() => reject(new Lost()));
+        let v: T | undefined;
+        try { v = pick(m); } catch (e) { return end(() => reject(e)); }
+        if (v !== undefined) end(() => resolve(v));
+      };
+      this.listeners.add(onMsg);
+      try { sock.send(JSON.stringify(cmd)); } catch { end(() => reject(new Lost())); }
+    });
+  }
+
+  /** Caregiver is about to move the leader arm. Call record() when finished. */
+  async startTeaching(): Promise<void> {
+    await this.ask({ type: 'record_start' }, (m) => {
+      if (m.type === 'status' && m.state === 'recording') return true;
+      if (m.type === 'error') throw new Error(m.reason);
+      return undefined;
+    }, this.checkMs).catch(rethrow);
+  }
+
+  async record(): Promise<Step[]> {
+    return this.ask({ type: 'record_stop' }, (m) => {
+      if (m.type === 'recorded') return m.steps;
+      if (m.type === 'error') throw new Error(m.reason);
+      return undefined;
+    }, this.checkMs).catch(rethrow);
+  }
+
+  async check(step: Step): Promise<CheckResult> {
+    try {
+      return await this.ask<CheckResult>({ type: 'check', step }, (m) => {
+        if (m.type === 'check_result') return m.ok ? { ok: true } : { ok: false, reason: m.reason ?? 'The check failed.' };
+        if (m.type === 'error') return { ok: false, reason: m.reason };
+        return undefined;
+      }, this.checkMs);
+    } catch {
+      return { ok: false, reason: LOST_CONNECTION };
+    }
+  }
+
+  async run(step: Step): Promise<void> {
+    await this.ask<true>({ type: 'run', step }, (m) => {
+      if (m.type === 'done' && m.stepId === step.id) return true;
+      if (m.type === 'check_result' && !m.ok) throw new Error(m.reason ?? 'The check failed.');
+      if (m.type === 'error') throw new Error(m.reason);
+      if (m.type === 'status' && m.state === 'stopped') throw new Error('The arm stopped.');
+      return undefined;
+    }, this.runMs).catch(rethrow);
+  }
+
+  /** Sends STOP at once, even while a run is waiting. Never waits for an answer. */
+  async stop(): Promise<void> {
+    const s = this.sock && this.sock.readyState === OPEN ? this.sock : null;
+    if (s) {
+      try { s.send(JSON.stringify({ type: 'stop' } satisfies Command)); return; } catch { /* fall through */ }
+    }
+    try {
+      const sock = await Promise.race([this.connect(), new Promise<never>((_, rej) => setTimeout(() => rej(new Lost()), 1000))]);
+      sock.send(JSON.stringify({ type: 'stop' } satisfies Command));
+    } catch { /* the service is unreachable: nothing more we can do from here */ }
+  }
+}
+
+function rethrow(e: unknown): never {
+  if (e instanceof Lost) throw new Error(LOST_CONNECTION);
+  throw e;
+}

@@ -1,0 +1,72 @@
+"""Arm interface. FakeArm needs no hardware. So101Arm lives in so101.py (lazy import)."""
+from __future__ import annotations
+
+JOINT_NAMES = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
+N_ARM = 5          # joints 0..4 move the arm, joint 5 is the gripper
+WRIST = (3, 4)     # wrist_flex, wrist_roll
+GRIPPER = 5
+GRIP_OPEN = 100.0
+GRIP_CLOSED = 0.0  # fully closed: nothing between the fingers
+
+
+class ArmBase:
+    def read_joints(self) -> list[float]:
+        raise NotImplementedError
+
+    def command_joints(self, target: list[float]) -> None:
+        raise NotImplementedError
+
+    def hold(self) -> None:
+        """Stay where you are now."""
+        raise NotImplementedError
+
+    def begin_teach(self) -> None:
+        """Leader arm is about to be moved by the caregiver (default: nothing to do)."""
+
+    def end_teach(self) -> None:
+        pass
+
+
+class FakeArm(ArmBase):
+    """Simulated arm. Deterministic. Opens no serial port."""
+
+    def __init__(self, start: list[float] | None = None, miss_grip: bool = False, object_width: float = 30.0):
+        self.joints = list(start) if start else [0.0, 0.0, 0.0, 0.0, 0.0, GRIP_OPEN]
+        self.miss_grip = miss_grip
+        self.object_width = object_width
+        self.held = False
+        self.commands: list[list[float]] = []
+        self._script: list[list[float]] = []
+        self._i = 0
+        self.teaching = False
+
+    def set_teach_script(self, samples: list[list[float]]) -> None:
+        """What the caregiver will do with the leader arm."""
+        self._script = [list(s) for s in samples]
+        self._i = 0
+
+    def begin_teach(self) -> None:
+        self.teaching = True
+        self._i = 0
+
+    def end_teach(self) -> None:
+        self.teaching = False
+
+    def read_joints(self) -> list[float]:
+        if self.teaching and self._script:
+            self.joints = list(self._script[min(self._i, len(self._script) - 1)])
+            self._i += 1
+        return list(self.joints)
+
+    def command_joints(self, target: list[float]) -> None:
+        if len(target) != len(JOINT_NAMES):
+            raise ValueError("A pose needs 6 joint values.")
+        self.held = False
+        t = list(target)
+        if t[GRIPPER] < self.object_width and not self.miss_grip:
+            t[GRIPPER] = self.object_width  # the fingers stop on the object
+        self.joints = t
+        self.commands.append(list(t))
+
+    def hold(self) -> None:
+        self.held = True
