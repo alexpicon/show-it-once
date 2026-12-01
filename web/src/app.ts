@@ -118,6 +118,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     clock: opts.clock,
     dwellMs: opts.dwellMs,
     onSelect: (s) => void run(s),
+    onScan: () => { status.textContent = 'Scanning. Press Space when your job lights up.'; },
     onStop: () => { void engine?.stop(); player.cancel(); setup?.cancel(); },
   });
   menu.attachDocument(frame.pageDocument);

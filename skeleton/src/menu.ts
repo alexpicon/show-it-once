@@ -9,6 +9,8 @@ export interface MenuOptions {
   dwellMs?: number;
   onSelect(skill: Skill): void;
   onStop?(): void;
+  /** Called when scanning starts. */
+  onScan?(): void;
 }
 
 
@@ -114,6 +116,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
     if (busy) return;
     if (!spokeHonest) { spokeHonest = true; speech.speak(HONEST_LINE); }
     scanner.start();
+    opts.onScan?.();
     if (skills.length === 0) announce('No jobs yet. Teach one first.');
   }
 
