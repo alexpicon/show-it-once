@@ -12,6 +12,7 @@ footer { margin-top: 32px; border-top: 2px solid #fff; }
 .recording-note, #arm-note { max-width: 70ch; }
 .clip-wrap { position: relative; display: inline-block; max-width: 100%; }
 .clip-wrap video { max-width: 100%; border: 3px solid #fff; }
+[hidden] { display: none !important; }
 .badge { display: inline-block; background: #ffe600; color: #000; font-weight: 800; padding: 4px 10px; border: 2px solid #fff; margin: 4px 0; }
 .clip-wrap .badge { position: absolute; left: 8px; top: 8px; margin: 0; }
 #log ol { padding-left: 24px; }
