@@ -16,7 +16,7 @@ function boot2(createAudio: () => never | null) {
 }
 const ctx = () => {
   const log: string[] = [];
-  return { log, make: () => ({ destination: {}, createOscillator: () => ({ type: '', frequency: { value: 0 }, connect() {}, start: () => log.push('start'), stop: () => log.push('stop') }), createGain: () => ({ gain: { value: 0 }, connect() {} }), close: () => { log.push('close'); } }) };
+  return { log, make: () => ({ destination: {}, state: 'running', resume: async () => {}, createOscillator: () => ({ type: '', frequency: { value: 0 }, connect() {}, start: () => log.push('start'), stop: () => log.push('stop') }), createGain: () => ({ gain: { value: 0 }, connect() {} }), close: () => { log.push('close'); } }) };
 };
 
 describe('Help chime job', () => {

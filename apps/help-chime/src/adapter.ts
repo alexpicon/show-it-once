@@ -4,6 +4,9 @@ import type { Step } from '../../../skeleton/src/skill.js';
 /** The action this adapter owns. */
 export const ACTION = 'alert';
 export const HELP_PHRASE = 'I need help';
+/** Gentle on purpose: a soft wave, never above this gain, with short ramps so it does not click. */
+export const MAX_GAIN = 0.3;
+export const RAMP_S = 0.05;
 
 /** The small part of the Web Audio API we use. A fake stands in for it in tests. */
 export interface OscillatorLike {
@@ -13,10 +16,18 @@ export interface OscillatorLike {
   start(): void;
   stop(): void;
 }
+export interface AudioParamLike {
+  value: number;
+  setValueAtTime?(v: number, t: number): unknown;
+  linearRampToValueAtTime?(v: number, t: number): unknown;
+}
 export interface AudioContextLike {
   destination: unknown;
   createOscillator(): OscillatorLike;
-  createGain(): { gain: { value: number }; connect(n: unknown): unknown };
+  createGain(): { gain: AudioParamLike; connect(n: unknown): unknown };
+  currentTime?: number;
+  /** 'running' once sound can play. A browser may leave it 'suspended' until a key press. */
+  state?: string;
   resume?(): Promise<void>;
   close(): Promise<void> | void;
 }
@@ -32,11 +43,12 @@ const browserContext = (): AudioContextLike | null => {
   try { return C ? new C() : null; } catch { return null; }
 };
 
-/** Plays a loud tone and says "I need help". */
+/** Plays a tone and says "I need help". */
 export class HelpChimeAdapter implements Adapter {
   private ctx: AudioContextLike | null = null;
   private osc: OscillatorLike | null = null;
   private finish: (() => void) | null = null;
+  private stopped = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private readonly create: () => AudioContextLike | null;
   private readonly speak: (t: string) => void;
@@ -56,21 +68,38 @@ export class HelpChimeAdapter implements Adapter {
     if (step.action !== ACTION) return { ok: false, reason: `I don't know how to do "${step.action}".` };
     const probe = this.create();
     if (!probe) return { ok: false, reason: "I can't play sound." };
+    try { await probe.resume?.(); } catch { /* checked below */ }
+    const running = probe.state === 'running';
     try { await probe.close(); } catch { /* ignore */ }
-    return { ok: true };
+    return running ? { ok: true } : { ok: false, reason: "I can't play sound." };
   }
 
   async run(step: Step): Promise<void> {
     void step;
     const ctx = this.create();
     if (!ctx) throw new Error("I can't play sound.");
+    this.stopped = false;
     this.ctx = ctx;
-    try { await ctx.resume?.(); } catch { /* the browser may refuse until a key press */ }
+    try { await ctx.resume?.(); } catch { /* checked below */ }
+    if (this.stopped) { try { await ctx.close(); } catch { /* already closed */ } return; }
+    if (ctx.state !== 'running') {
+      this.ctx = null;
+      try { await ctx.close(); } catch { /* already closed */ }
+      throw new Error("I can't play sound.");
+    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'square';
+    osc.type = 'sine';
     osc.frequency.value = 880;
-    gain.gain.value = 1;
+    const t0 = ctx.currentTime ?? 0;
+    const len = this.durationMs / 1000;
+    const ramp = Math.min(RAMP_S, len / 2);
+    const g = gain.gain;
+    g.value = 0;
+    g.setValueAtTime?.(0, t0);
+    g.linearRampToValueAtTime?.(MAX_GAIN, t0 + ramp);
+    g.setValueAtTime?.(MAX_GAIN, t0 + len - ramp);
+    g.linearRampToValueAtTime?.(0, t0 + len);
     osc.connect(gain);
     gain.connect(ctx.destination);
     this.osc = osc;
@@ -84,6 +113,7 @@ export class HelpChimeAdapter implements Adapter {
   }
 
   async stop(): Promise<void> {
+    this.stopped = true;
     await this.silence();
   }
 
