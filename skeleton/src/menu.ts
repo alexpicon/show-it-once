@@ -1,4 +1,4 @@
-import { Scanner, type Clock } from './scanner.js';
+import { Scanner, MIN_DWELL_MS, MAX_DWELL_MS, type Clock } from './scanner.js';
 import { Speech } from './speech.js';
 import { HONEST_LINE } from './safety.js';
 import { validateSkill, type Skill } from './skill.js';
@@ -11,8 +11,6 @@ export interface MenuOptions {
   onStop?(): void;
 }
 
-const MIN_DWELL = 500;
-const MAX_DWELL = 5000;
 
 export interface Menu {
   addSkill(skill: unknown): { ok: true } | { ok: false; reason: string };
@@ -58,7 +56,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   const controls = el('div', { class: 'sio-controls' });
 
   const speedLabel = el('label', { for: 'sio-speed' }, 'Scan time per item (milliseconds)');
-  const speed = el('input', { id: 'sio-speed', type: 'range', min: String(MIN_DWELL), max: String(MAX_DWELL), step: '250' });
+  const speed = el('input', { id: 'sio-speed', type: 'range', min: String(MIN_DWELL_MS), max: String(MAX_DWELL_MS), step: '250' });
   speed.value = String(opts.dwellMs ?? 2000);
   const speechLabel = el('label', { for: 'sio-speech' }, 'Speak aloud');
   const speechBox = el('input', { id: 'sio-speech', type: 'checkbox' });

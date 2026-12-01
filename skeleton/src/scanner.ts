@@ -1,3 +1,7 @@
+/** The scan time the user can pick, in ms. */
+export const MIN_DWELL_MS = 500;
+export const MAX_DWELL_MS = 5000;
+
 export type Clock = {
   setTimeout(fn: () => void, ms: number): unknown;
   clearTimeout(id: unknown): void;
