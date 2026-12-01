@@ -12,9 +12,13 @@
 <p id="tagline">Someone shows a task once. Then a person who can't use their hands runs it with one button.</p>
 <p id="keys">Space = switch. Escape = STOP.</p>
 </header>
-<main>
+<main class="layout">
+<div class="col-menu">
 <section id="menu" aria-label="Job menu"></section>
+</div>
+<div class="col-stage">
 <p id="status" class="status">Press Space to start.</p>
+<section id="demo" aria-labelledby="demo-title"></section>
 <section id="stage" aria-labelledby="stage-title">
 <h2 id="stage-title">Arm skills (recordings)</h2>
 <p class="recording-note">Arm skills on this site are recordings of the real arm, not live. Each plays its clip with a step and check log. The clips below are placeholders until the real ones are added.</p>
@@ -25,7 +29,7 @@
 <p id="arm-note"></p>
 <section id="log" aria-labelledby="log-title"></section>
 </section>
-<section id="demo" aria-labelledby="demo-title"></section>
+</div>
 </main>
 <footer>
 <section id="about" aria-labelledby="about-title">
