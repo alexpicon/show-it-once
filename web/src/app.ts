@@ -35,6 +35,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const reduced = !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const player = new ClipPlayer(video, !reduced);
   let engine: Engine | null = null;
+  let running = false;
   let menu!: Menu;
   let setup!: SwitchSetup;
   let setupKey: ((e: KeyboardEvent) => void) | undefined;
@@ -59,6 +60,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const frame = new DemoFrame(need(doc, 'demo'), {
     speak: io.speak,
     announce: say,
+    beforeTeach: () => (running ? 'Wait for the job to finish.' : null),
     onPage: (d) => { menu?.attachDocument(d); if (setupKey) d.addEventListener('keydown', setupKey); },
     onSaved(skill) {
       saveTaught(storage, skill);
@@ -70,7 +72,9 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   }, need(doc, 'teach-tools'), need(doc, 'teach-banner'));
 
   async function run(skill: Skill) {
-    if (engine) return;
+    if (engine || running) return;
+    if (frame.isTeaching) { say('Finish or cancel teaching first.'); return; }
+    running = true;
     menu.setBusy(true);
     try {
       let adapter: Adapter;
@@ -104,6 +108,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     } finally {
       showPage();
       engine = null;
+      running = false;
       menu.setBusy(false);
     }
   }

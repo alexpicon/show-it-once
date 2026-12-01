@@ -27,6 +27,8 @@ export interface FrameIO {
   onPage?(d: Document): void;
   /** Teaching ended (saved or cancelled): give the focus back to the menu. */
   onDone?(): void;
+  /** Returns a reason to refuse teaching right now, or null. */
+  beforeTeach?(): string | null;
 }
 
 export class DemoFrame {
@@ -138,7 +140,11 @@ export class DemoFrame {
     this.startBtn.disabled = false;
   }
 
+  get isTeaching() { return this.teaching; }
+
   startTeaching() {
+    const why = this.io.beforeTeach?.();
+    if (why) { this.io.announce(why); return; }
     this.adapter.startTeaching();
     this.teaching = true;
     this.count = 0;
