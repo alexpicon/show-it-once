@@ -9,7 +9,8 @@
 <a class="skip" href="#menu">Skip to the menu</a>
 <header>
 <h1>Show It Once</h1>
-<p>Show a task once. Run it forever with one button. Press Space to start the menu, Space again to pick, Escape to STOP. STOP works when this page is focused. Keep a hand on the power switch for the first runs.</p>
+<p id="tagline">Someone shows a task once. Then a person who can't use their hands runs it with one button.</p>
+<p id="keys">Space = switch. Escape = STOP.</p>
 </header>
 <main>
 <section id="menu" aria-label="Job menu"></section>
@@ -26,6 +27,12 @@
 </section>
 <section id="demo" aria-labelledby="demo-title"></section>
 </main>
+<footer>
+<section id="about" aria-labelledby="about-title">
+<h2 id="about-title">About</h2>
+<p>STOP works when this page is focused. Keep a hand on the power switch for the first runs.</p>
+</section>
+</footer>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
