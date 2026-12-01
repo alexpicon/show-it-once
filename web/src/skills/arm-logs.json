@@ -1,0 +1,29 @@
+{
+  "demo-arm-press-clock": {
+    "clip": "clips/press-clock.mp4",
+    "note": "This recording shows the clock moved off its mark. The arm checks, says so, and does not move.",
+    "steps": [
+      { "stepId": "s1", "check": { "ok": true }, "clipStart": 0, "clipEnd": 2 },
+      { "stepId": "s2", "check": { "ok": false, "reason": "The clock isn't on its spot." }, "clipStart": 2, "clipEnd": 4 },
+      { "stepId": "s3", "check": { "ok": true }, "clipStart": 4, "clipEnd": 6 }
+    ]
+  },
+  "demo-arm-call-button": {
+    "clip": "clips/call-button.mp4",
+    "note": "This recording shows every check passing.",
+    "steps": [
+      { "stepId": "s1", "check": { "ok": true }, "clipStart": 0, "clipEnd": 2 },
+      { "stepId": "s2", "check": { "ok": true }, "clipStart": 2, "clipEnd": 4 },
+      { "stepId": "s3", "check": { "ok": true }, "clipStart": 4, "clipEnd": 6 }
+    ]
+  },
+  "demo-arm-hand-pen": {
+    "clip": "clips/hand-pen.mp4",
+    "note": "This recording shows every check passing, including the grip check.",
+    "steps": [
+      { "stepId": "s1", "check": { "ok": true }, "clipStart": 0, "clipEnd": 2 },
+      { "stepId": "s2", "check": { "ok": true }, "clipStart": 2, "clipEnd": 4 },
+      { "stepId": "s3", "check": { "ok": true }, "clipStart": 4, "clipEnd": 6 }
+    ]
+  }
+}

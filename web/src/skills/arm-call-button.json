@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "demo-arm-call-button",
+  "name": "Press the call button",
+  "spokenLabel": "Press the call button",
+  "kind": "arm",
+  "steps": [
+    { "id": "s1", "action": "move", "params": { "label": "Move slowly to the start pose", "speed": 0.3 }, "expect": { "check": "arm at rest" } },
+    { "id": "s2", "action": "press", "params": { "label": "Press the big call button", "speed": 0.3 }, "expect": { "check": "camera: button on its mark" } },
+    { "id": "s3", "action": "move", "params": { "label": "Return to rest", "speed": 0.3 }, "expect": { "check": "path clear" } }
+  ]
+}

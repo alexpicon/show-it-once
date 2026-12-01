@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show It Once: live arm</title>
+</head>
+<body>
+<a class="skip" href="#menu">Skip to the menu</a>
+<header>
+<h1>Show It Once: live arm</h1>
+<p>This page drives the real arm through the local arm service. Start it first with <code>arm.sh</code> or <code>server.py</code>. Press Space to start the menu, Space again to pick, Escape to STOP. STOP works when this page is focused. Keep a hand on the power switch for the first runs.</p>
+</header>
+<main>
+<section id="menu" aria-label="Job menu"></section>
+<p id="status" class="status">Press Space to start.</p>
+<section id="teach" class="live-teach" aria-labelledby="teach-title">
+<h2 id="teach-title">Teach the arm</h2>
+<p>Press Start teaching, move the leader arm through the job once, press Stop teaching, name the job, then press Save job. It then appears on the menu.</p>
+<button type="button" id="arm-teach">Start teaching</button>
+<label for="arm-name">Job name</label>
+<input type="text" id="arm-name" autocomplete="off">
+<button type="button" id="arm-save">Save job</button>
+</section>
+<section id="log" aria-labelledby="log-title"></section>
+</main>
+<script type="module" src="./src/arm-main.ts"></script>
+</body>
+</html>
