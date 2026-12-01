@@ -17,6 +17,8 @@ if [ -e "$dir" ]; then echo "apps/$name already exists. I did not touch it." >&2
 [ -f "$root/package.json" ] || { echo "No package.json in $root." >&2; exit 1; }
 cls="$(print -r -- "$name" | perl -pe 's/(?:^|-)(\w)/\U$1/g')Adapter"
 mkdir -p "$dir/src"
+# if anything below fails, do not leave a half-made folder behind
+trap 'rm -rf "$dir"' EXIT
 
 cat > "$dir/package.json" <<JSON
 {
@@ -85,4 +87,5 @@ SIO_PKG="$root/package.json" SIO_WS="apps/$name" node -e '
 const fs=require("fs");const p=process.env.SIO_PKG;const j=JSON.parse(fs.readFileSync(p,"utf8"));
 if(!j.workspaces.includes(process.env.SIO_WS)) j.workspaces.push(process.env.SIO_WS);
 fs.writeFileSync(p, JSON.stringify(j,null,2)+"\n");'
+trap - EXIT
 echo "Made apps/$name. Next: run npm install, fill in check() and run(), add '$action' to the owners map in RoutingAdapter."

@@ -39,4 +39,14 @@ describe('new-adapter scaffold', () => {
       expect(readFileSync(join(d, 'package.json'), 'utf8')).toBe(before);
     } finally { rmSync(d, { recursive: true, force: true }); }
   });
+  it('removes the folder it made when a later step fails', () => {
+    const d = tmp();
+    try {
+      writeFileSync(join(d, 'package.json'), '{ not json');
+      const r = run(d, 'half');
+      expect(r.status).not.toBe(0);
+      expect(existsSync(join(d, 'apps/half'))).toBe(false);
+      expect(readFileSync(join(d, 'package.json'), 'utf8')).toBe('{ not json');
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  });
 });
