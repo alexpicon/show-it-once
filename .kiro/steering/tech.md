@@ -29,3 +29,8 @@ One skill JSON format is shared by both apps; the skeleton owns the menu, scanni
 - No secrets in any file; keys only in a gitignored `.env`.
 - `.kiro/` is committed (steering, specs, hooks).
 - MIT license, public repo.
+
+## Commits
+- Every commit uses the existing git identity from `git config`. Never hardcode an author name or email.
+- Each commit message ends with exactly one trailer: `Co-authored-by: Kiro Agent <244629292+kiro-agent@users.noreply.github.com>`
+- No other co-author or attribution lines.
