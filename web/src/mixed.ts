@@ -16,3 +16,13 @@ export const CALL_FOR_HELP: Skill = {
     { id: 'c2', action: 'click', params: { role: 'button', name: 'Join', page: 'video-call' }, expect: { role: 'button', name: 'Join' } },
   ],
 };
+
+/** "Help chime": a loud tone and "I need help". Only the chime adapter is used. */
+export const HELP_CHIME: Skill = {
+  version: 1,
+  id: 'demo-help-chime',
+  name: 'Help chime',
+  spokenLabel: 'Help chime',
+  kind: 'mixed',
+  steps: [{ id: 'a1', action: 'alert', params: { label: 'Play the help chime' }, expect: { check: 'sound available' } }],
+};

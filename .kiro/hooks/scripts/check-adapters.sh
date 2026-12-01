@@ -8,7 +8,7 @@ root="$(git rev-parse --show-toplevel 2>/dev/null)"
 [ -n "$root" ] || root="$PWD"
 cd "$root" || exit 1
 fail=0
-for ws in skeleton apps/arm-helper apps/screen-helper; do
+for ws in skeleton apps/arm-helper apps/screen-helper apps/help-chime; do
   if [ -f "$ws/package.json" ] && grep -q '"check:adapters"' "$ws/package.json"; then
     echo "Checking $ws against the skill format..."
     npm run --silent check:adapters -w "$ws" || { echo "FAIL: $ws no longer matches the skill format"; fail=1; }

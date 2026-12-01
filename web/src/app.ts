@@ -10,10 +10,11 @@ import { ClipPlayer } from './clip-player.js';
 import { LogView } from './log-view.js';
 import { DemoFrame } from './demo-frame.js';
 import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
-import { CALL_FOR_HELP, CALL_BUTTON_ARM_ID } from './mixed.js';
+import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
+import { HelpChimeAdapter, type AudioContextLike } from '../../apps/help-chime/src/adapter.js';
 import { loadTaught, saveTaught, labelled } from './store.js';
 
-export interface AppOptions { speech?: Speech; storage?: Storage; clock?: Clock; dwellMs?: number }
+export interface AppOptions { speech?: Speech; storage?: Storage; clock?: Clock; dwellMs?: number; createAudio?: () => AudioContextLike | null; chimeMs?: number }
 
 const need = (doc: Document, id: string) => {
   const e = doc.getElementById(id);
@@ -58,7 +59,10 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     try {
       let adapter: Adapter;
       let recording = false;
-      if (skill.kind === 'mixed') {
+      const chimeOnly = skill.kind === 'mixed' && skill.steps.every((s) => s.action === 'alert');
+      if (chimeOnly) {
+        adapter = new HelpChimeAdapter({ createContext: opts.createAudio, durationMs: opts.chimeMs, speak: (t) => { io.speak(t); io.show(t); } });
+      } else if (skill.kind === 'mixed') {
         const rec = ARM_LOGS[CALL_BUTTON_ARM_ID];
         const page = skill.steps.find((s) => typeof s.params.page === 'string')?.params.page;
         if (typeof page === 'string' && page !== frame.page) await frame.show(page);
@@ -95,6 +99,6 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     onStop: () => { void engine?.stop(); player.cancel(); },
   });
   menu.attachDocument(frame.pageDocument);
-  for (const s of [...ARM_SKILLS, ...DEMO_SCREEN_SKILLS, CALL_FOR_HELP, ...loadTaught(storage)]) menu.addSkill(labelled(s));
+  for (const s of [...ARM_SKILLS, ...DEMO_SCREEN_SKILLS, CALL_FOR_HELP, HELP_CHIME, ...loadTaught(storage)]) menu.addSkill(labelled(s));
   return { menu, frame, speech, run, get busy() { return engine !== null; } };
 }

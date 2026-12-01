@@ -4,5 +4,5 @@
 - [x] 2. "Call for help" mixed job on the live link. Test: `mixed-job.test.ts` (runs both, one log, hidden button stops the job).
 - [x] 3. `calibration.ts`. Test: `calibration.test.ts` (property: in bounds, never below median plus margin).
 - [x] 4. `ADAPTER.md`, scaffold script and hook. Test: `scaffold.test.ts` (scaffolds into a temp dir, adds the workspace).
-- [ ] 5. Help chime adapter and menu job. Test: `apps/help-chime/src/adapter.test.ts` and `web/src/chime-job.test.ts`.
+- [x] 5. Help chime adapter and menu job. Test: `apps/help-chime/src/adapter.test.ts` and `web/src/chime-job.test.ts`.
 - [ ] 6. README and NOTES. Test: full `npm test`.

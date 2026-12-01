@@ -28,6 +28,6 @@ export function removeTaught(storage: Storage, id: string): boolean {
 
 /** Adds the kind to the menu name and the spoken label. */
 export function labelled(skill: Skill): Skill {
-  const kind = skill.kind === 'arm' ? 'arm recording' : skill.kind === 'mixed' ? 'arm and screen' : 'screen';
+  const kind = skill.kind === 'arm' ? 'arm recording' : skill.kind === 'mixed' ? 'mixed job' : 'screen';
   return { ...skill, name: `${skill.name} (${kind})`, spokenLabel: `${skill.spokenLabel}, ${kind}` };
 }

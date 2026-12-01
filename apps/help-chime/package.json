@@ -1,0 +1,10 @@
+{
+  "name": "@show-it-once/help-chime",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "check:adapters": "vitest run --passWithNoTests skill-format"
+  }
+}

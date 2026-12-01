@@ -14,6 +14,7 @@ ws=""
 case "$abs" in
   */apps/arm-helper/*)    ws="apps/arm-helper" ;;
   */apps/screen-helper/*) ws="apps/screen-helper" ;;
+  */apps/help-chime/*)    ws="apps/help-chime" ;;
   */skeleton/*)           ws="skeleton" ;;
   */web/*)                ws="web" ;;
   *)                      ws="" ;;
