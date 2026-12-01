@@ -1,0 +1,56 @@
+export const SKILL_VERSION = 1;
+export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+export interface Step {
+  id: string;
+  action: string;
+  params: Record<string, Json>;
+  expect: Record<string, Json>;
+}
+export interface Skill {
+  version: number;
+  id: string;
+  name: string;
+  spokenLabel: string;
+  kind: 'arm' | 'screen';
+  steps: Step[];
+}
+export type SkillResult = { ok: true; skill: Skill } | { ok: false; reason: string };
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+
+export function validateSkill(input: unknown): SkillResult {
+  if (!isObj(input)) return { ok: false, reason: 'This skill is not a valid skill file.' };
+  if (input.version !== SKILL_VERSION)
+    return { ok: false, reason: `I don't know skill version ${String(input.version)}.` };
+  for (const f of ['id', 'name', 'spokenLabel'])
+    if (!nonEmpty(input[f])) return { ok: false, reason: `The skill is missing its ${f}.` };
+  if (input.kind !== 'arm' && input.kind !== 'screen')
+    return { ok: false, reason: 'The skill kind must be arm or screen.' };
+  if (!Array.isArray(input.steps)) return { ok: false, reason: 'The skill has no list of steps.' };
+  for (let i = 0; i < input.steps.length; i++) {
+    const s = input.steps[i];
+    const n = i + 1;
+    if (!isObj(s)) return { ok: false, reason: `Step ${n} is not valid.` };
+    if (!nonEmpty(s.id)) return { ok: false, reason: `Step ${n} is missing its id.` };
+    if (!nonEmpty(s.action)) return { ok: false, reason: `Step ${n} is missing its action.` };
+    if (!isObj(s.params)) return { ok: false, reason: `Step ${n} is missing its params.` };
+    if (!isObj(s.expect)) return { ok: false, reason: `Step ${n} is missing what to check.` };
+  }
+  return { ok: true, skill: input as unknown as Skill };
+}
+
+export function saveSkill(skill: Skill): string {
+  return JSON.stringify(skill);
+}
+
+export function loadSkill(text: string): SkillResult {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: 'This skill file is not readable.' };
+  }
+  return validateSkill(data);
+}

@@ -1,0 +1,19 @@
+.sio-menu { background: #000; color: #fff; font: 20px/1.4 system-ui, sans-serif; padding: 16px; }
+.sio-menu [role="listbox"] { display: grid; gap: 12px; padding: 4px; }
+.sio-item {
+  min-height: 64px; min-width: 64px; padding: 16px 20px; border: 3px solid #fff; border-radius: 8px;
+  background: #000; color: #fff; font-size: 1.25rem; display: flex; align-items: center;
+}
+.sio-item.sio-highlight {
+  background: #ffe600; color: #000; font-weight: 800; outline: 6px solid #fff; outline-offset: 2px;
+  border-style: double; border-width: 6px; font-size: 1.5rem; transition: none;
+}
+.sio-menu button { min-height: 64px; min-width: 64px; padding: 12px 20px; font-size: 1.1rem; border: 3px solid #fff; border-radius: 8px; background: #000; color: #fff; cursor: pointer; }
+.sio-menu .sio-stop { background: #b00020; font-weight: 800; }
+.sio-menu input[type="checkbox"] { width: 44px; height: 44px; }
+.sio-menu input[type="range"] { min-height: 44px; width: 100%; max-width: 420px; }
+.sio-controls { display: grid; gap: 8px; margin-top: 16px; }
+.sio-honest { border: 2px solid #fff; padding: 12px; border-radius: 8px; }
+.sio-live { min-height: 1.5em; font-weight: 700; }
+.sio-menu :focus-visible { outline: 4px solid #00e5ff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .sio-menu *, .sio-menu *::before, .sio-menu *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
