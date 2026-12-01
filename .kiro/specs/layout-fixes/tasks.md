@@ -7,4 +7,4 @@
 - [x] 5. Both badges on the arm clip. Test: `web/src/fix-clip-badge.test.ts`.
 - [x] 6. Hidden badge not rendered. Test: `web/src/fix-badge-hidden.test.ts` (CSS rule present, badge hidden for screen jobs).
 - [x] 7. No overlap of teaching and a job. Test: `web/src/fix-teach-overlap.test.ts`.
-- [ ] 8. Status line while scanning. Test: `web/src/fix-status-scanning.test.ts`.
+- [x] 8. Status line while scanning. Test: `web/src/fix-status-scanning.test.ts`.
