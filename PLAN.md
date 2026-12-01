@@ -60,6 +60,28 @@ Plus the **switch menu**, which is part of the skeleton:
 - **Runs on our own demo pages** (video call page, music page, messages page) so judges can try it on the live link with zero setup.
 - **Stretch:** a Chrome extension so it works on real sites. Only if app 1 and the live link are done.
 
+## round 2 (Dec 1, after the first build)
+
+I looked at past winners and what's already out there. Teach-once exists (Obi, iOS Switch Control recipes). What nobody has is **one switch running a real arm and a screen from the same engine.** So that's the headline now.
+
+**Skeleton:**
+- **Mixed jobs:** one job can have arm steps and screen steps. A router adapter sends each step to the right adapter. STOP stops all of them. Example: "Call for help": the arm presses the big call button, then the screen starts the video call.
+- **Switch setup:** a 2 minute setup that times how fast you can press, then sets the scan speed for you. No auto-drift, no "guess what you meant".
+- **Build your own adapter:** `skeleton/ADAPTER.md` (one page: the 4 methods, a tiny example), plus a Kiro hook that scaffolds a new adapter folder with its skill-format test.
+- **Third adapter, to prove it:** a "help chime" that plays a loud sound and shows a big "I need help" screen. Tiny, but real, and built with the scaffold hook.
+
+**Arm helper (only if the arm test passes):**
+- Swap the grey-patch camera check for a printed AprilTag on the object. It never moves the arm to chase it, it just says "the clock is 4 cm left of its mark, put it back" and waits.
+- Re-record the demo jobs by actually teaching the arm. No hand-written arm jobs.
+- Real clips, not placeholders.
+
+**Screen helper:**
+- New layout so you can see it work: menu on the left, the live demo page on the right, teaching shows a clear "recording" state, the log shows once and in the right place.
+
+**Not doing:** the Chrome extension (fuzzy matching on Meet could pick "turn on mic" when you taught "turn off"), the arm adjusting its own path (could knock the clock off on camera), re-teaching single steps.
+
+**Pitch line:** "Switch Control replays taps on a phone. Show It Once lets the person who helps you teach a real arm a new job in ten seconds, then runs that job and your screen steps as one routine, from one switch, with one STOP."
+
 ## the live link (judges can't touch my arm)
 
 Deployed web app:
@@ -96,15 +118,13 @@ Open source license (MIT), visible in the GitHub About section. Public repo.
 
 ## schedule
 
-- **Dec 1 (today):**
-  - **Request Kiro credits before 12:00 PM PT.** Hard deadline.
-  - Arm replay test: record "press the clock" once and replay it 10 times. 8+ hits means go.
-  - Set up the Kiro project, steering and the skeleton spec.
-- **Dec 2:** skeleton (format, menu, check/replay) + arm helper working end to end on the real arm.
+- **Dec 1:**
+  - First build done overnight (skeleton, both apps, live link, 11 fixes). Repo is public.
+  - Kiro builds round 2 software: mixed jobs, switch setup, ADAPTER.md + scaffold hook, help chime, screen layout.
+  - **Arm test:** teach "press the clock" once, replay it 3 for 3, on camera. If it's not passing by Dec 2 noon, the arm stays as-is and I go software-first.
+- **Dec 2:** AprilTag check, re-record arm jobs by teaching, film real clips, live mixed job + a STOP take.
 - **Dec 3:**
-  - Screen helper + demo pages.
-  - Deploy the live link.
-  - Record the arm clips.
+  - Deploy the live link with real clips.
 - **Dec 3 night:** blog post (says it's for Kiroween 2026, goes for the Bonus Blog Prize) + social post that starts with #KiroweenHackathon26 (Social Blitz).
 - **Dec 4 morning:** video (<3 min, public YouTube), write-up, submit **by noon**, leaving a 2 hour buffer.
 
