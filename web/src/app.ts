@@ -9,6 +9,8 @@ import { RecordedArmAdapter } from './recorded-arm-adapter.js';
 import { ClipPlayer } from './clip-player.js';
 import { LogView } from './log-view.js';
 import { DemoFrame } from './demo-frame.js';
+import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
+import { CALL_FOR_HELP, CALL_BUTTON_ARM_ID } from './mixed.js';
 import { loadTaught, saveTaught, labelled } from './store.js';
 
 export interface AppOptions { speech?: Speech; storage?: Storage; clock?: Clock; dwellMs?: number }
@@ -56,7 +58,14 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     try {
       let adapter: Adapter;
       let recording = false;
-      if (skill.kind === 'arm') {
+      if (skill.kind === 'mixed') {
+        const rec = ARM_LOGS[CALL_BUTTON_ARM_ID];
+        const page = skill.steps.find((s) => typeof s.params.page === 'string')?.params.page;
+        if (typeof page === 'string' && page !== frame.page) await frame.show(page);
+        recording = true;
+        armNote.textContent = rec.note ?? '';
+        adapter = new RoutingAdapter({ arm: new RecordedArmAdapter(rec, player), screen: frame.adapter });
+      } else if (skill.kind === 'arm') {
         const rec = ARM_LOGS[skill.id];
         if (!rec) { say('I have no recording for this arm skill.'); return; }
         recording = true;
@@ -86,6 +95,6 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     onStop: () => { void engine?.stop(); player.cancel(); },
   });
   menu.attachDocument(frame.pageDocument);
-  for (const s of [...ARM_SKILLS, ...DEMO_SCREEN_SKILLS, ...loadTaught(storage)]) menu.addSkill(labelled(s));
+  for (const s of [...ARM_SKILLS, ...DEMO_SCREEN_SKILLS, CALL_FOR_HELP, ...loadTaught(storage)]) menu.addSkill(labelled(s));
   return { menu, frame, speech, run, get busy() { return engine !== null; } };
 }
