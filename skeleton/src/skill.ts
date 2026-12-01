@@ -11,7 +11,7 @@ export interface Skill {
   id: string;
   name: string;
   spokenLabel: string;
-  kind: 'arm' | 'screen';
+  kind: 'arm' | 'screen' | 'mixed';
   steps: Step[];
 }
 export type SkillResult = { ok: true; skill: Skill } | { ok: false; reason: string };
@@ -26,8 +26,8 @@ export function validateSkill(input: unknown): SkillResult {
     return { ok: false, reason: `I don't know skill version ${String(input.version)}.` };
   for (const f of ['id', 'name', 'spokenLabel'])
     if (!nonEmpty(input[f])) return { ok: false, reason: `The skill is missing its ${f}.` };
-  if (input.kind !== 'arm' && input.kind !== 'screen')
-    return { ok: false, reason: 'The skill kind must be arm or screen.' };
+  if (input.kind !== 'arm' && input.kind !== 'screen' && input.kind !== 'mixed')
+    return { ok: false, reason: 'The skill kind must be arm, screen or mixed.' };
   if (!Array.isArray(input.steps)) return { ok: false, reason: 'The skill has no list of steps.' };
   for (let i = 0; i < input.steps.length; i++) {
     const s = input.steps[i];

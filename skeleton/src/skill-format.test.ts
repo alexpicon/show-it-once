@@ -15,7 +15,7 @@ const ne = fc.string({ minLength: 1 }).filter((s) => s.trim() !== '');
 const step = fc.record({ id: ne, action: ne, params: rec, expect: rec });
 const skill: fc.Arbitrary<Skill> = fc.record({
   version: fc.constant(1), id: ne, name: ne, spokenLabel: ne,
-  kind: fc.constantFrom('arm' as const, 'screen' as const),
+  kind: fc.constantFrom('arm' as const, 'screen' as const, 'mixed' as const),
   steps: fc.array(step, { maxLength: 4 }),
 });
 

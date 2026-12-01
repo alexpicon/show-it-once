@@ -5,3 +5,4 @@ export * from './scanner.js';
 export * from './speech.js';
 export * from './engine.js';
 export * from './menu.js';
+export * from './routing-adapter.js';
