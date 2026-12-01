@@ -20,6 +20,8 @@ export interface Menu {
   announce(text: string): void;
   /** Also listen for Space and Escape in another document (an iframe), so the pedals work while focus is inside it. */
   attachDocument(d: Document): void;
+  /** Sets the scan time per item (ms), moves the slider, and announces it. */
+  setScanTime(ms: number): void;
   /** Lights one menu item and speaks it once, outside the scan (used after a job is saved). Clears on the next scan step or STOP. */
   spotlight(name: string): void;
   destroy(): void;
@@ -163,6 +165,12 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
     start,
     setBusy(b) { busy = b; },
     announce,
+    setScanTime(ms) {
+      const v = Math.min(MAX_DWELL_MS, Math.max(MIN_DWELL_MS, Math.round(ms)));
+      speed.value = String(v);
+      scanner.setDwell(v);
+      announce(`Scan time ${v} milliseconds`);
+    },
     spotlight(name) {
       const i = skills.findIndex((k) => k.name === name);
       if (i < 0) return;

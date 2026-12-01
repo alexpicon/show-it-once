@@ -5,4 +5,4 @@
 - [x] 3. Arm jobs in the same spot. Test: `web/src/layout-arm.test.ts` (clip shown during arm step with badge, page back after, also after STOP).
 - [x] 4. One log. Test: `web/src/layout-log.test.ts` (exactly one log, titled with job name, old heading gone).
 - [x] 5. Teaching state. Test: `web/src/layout-teach.test.ts` (closed details, banner, count, cancel discards, save speaks and highlights once, hide tool in the check-fail section, Space/Escape after).
-- [ ] 6. Switch setup. Test: `web/src/switch-setup.test.ts` (fake clock: 5 cues, gaps 1.5 to 3 s, missed cue 5000, spoken result, Escape keeps old time, localStorage, Space/Escape after).
+- [x] 6. Switch setup. Test: `web/src/switch-setup.test.ts` (fake clock: 5 cues, gaps 1.5 to 3 s, missed cue 5000, spoken result, Escape keeps old time, localStorage, Space/Escape after).

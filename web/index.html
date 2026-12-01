@@ -19,6 +19,16 @@
 <summary>Teach a new job</summary>
 <div id="teach-tools"></div>
 </details>
+<button type="button" id="setup-open">Set up my switch</button>
+<section id="setup" class="setup" aria-labelledby="setup-title" hidden tabindex="-1">
+<h2 id="setup-title">Set up my switch</h2>
+<p>Press your switch when you hear the beep.</p>
+<p id="setup-cue" class="setup-cue" aria-hidden="true">Wait for the beep...</p>
+<p id="setup-progress">Cue 0 of 5</p>
+<button type="button" id="setup-press">Press here (same as your switch)</button>
+<button type="button" id="setup-cancel">Cancel (Escape)</button>
+</section>
+<p id="setup-result" class="setup-result"></p>
 </div>
 <div class="col-stage">
 <div id="teach-banner" class="teach-banner"></div>

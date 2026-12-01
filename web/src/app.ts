@@ -12,9 +12,10 @@ import { DemoFrame } from './demo-frame.js';
 import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
 import { HelpChimeAdapter, type AudioContextLike } from '../../apps/help-chime/src/adapter.js';
+import { SwitchSetup, loadScanTime, saveScanTime, secondsText, type SetupClock } from './switch-setup.js';
 import { loadTaught, saveTaught, labelled } from './store.js';
 
-export interface AppOptions { speech?: Speech; storage?: Storage; clock?: Clock; dwellMs?: number; createAudio?: () => AudioContextLike | null; chimeMs?: number }
+export interface AppOptions { speech?: Speech; storage?: Storage; clock?: Clock; dwellMs?: number; createAudio?: () => AudioContextLike | null; chimeMs?: number; setupClock?: SetupClock; random?: () => number; beep?: () => void }
 
 const need = (doc: Document, id: string) => {
   const e = doc.getElementById(id);
@@ -113,6 +114,71 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     onStop: () => { void engine?.stop(); player.cancel(); },
   });
   menu.attachDocument(frame.pageDocument);
+  const saved = loadScanTime(storage);
+  if (saved) menu.setScanTime(saved);
+
+  // Switch setup: five cues, press delay measured, scan time set from scanTimeFromDelays.
+  const setupPanel = need(doc, 'setup');
+  const setupOpen = need(doc, 'setup-open') as HTMLButtonElement;
+  const cueEl = need(doc, 'setup-cue');
+  const resultEl = need(doc, 'setup-result');
+  const win = doc.defaultView;
+  const setupClock: SetupClock = opts.setupClock ?? {
+    setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (id) => clearTimeout(id as never), now: () => Date.now(),
+  };
+  const beep = opts.beep ?? (() => {
+    try {
+      const Ctx = (win as unknown as { AudioContext?: new () => AudioContext }).AudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx(); const o = ctx.createOscillator(); const g = ctx.createGain();
+      g.gain.value = 0.3; o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.25); o.onended = () => void ctx.close();
+    } catch { /* no audio: the visible cue still shows */ }
+  });
+  const setup = new SwitchSetup({
+    clock: setupClock,
+    random: opts.random ?? Math.random,
+    cue: () => { cueEl.textContent = 'NOW! Press your switch'; beep(); },
+    speak: (t) => io.speak(t),
+    announce: say,
+    progress: (n, total) => { cueEl.textContent = 'Wait for the beep...'; need(doc, 'setup-progress').textContent = `Cue ${n} of ${total}`; },
+  });
+  const onSetupKey = (e: KeyboardEvent) => {
+    if (!setup.active) return;
+    if (e.key === 'Escape') setup.cancel();
+    else if ((e.key === ' ' || e.code === 'Space') && !e.repeat) setup.press();
+  };
+  doc.addEventListener('keydown', onSetupKey);
+  async function runSetup() {
+    if (engine || setup.active) return;
+    menu.scanner.stop();
+    menu.setBusy(true);
+    setupPanel.hidden = false;
+    setupOpen.hidden = true;
+    resultEl.textContent = '';
+    setupPanel.focus();
+    const out = await setup.run();
+    menu.setBusy(false);
+    setupPanel.hidden = true;
+    setupOpen.hidden = false;
+    if (out) {
+      menu.setScanTime(out.scanMs);
+      saveScanTime(storage, out.scanMs);
+      const t = `Your scan time is ${secondsText(out.scanMs)} seconds`;
+      resultEl.textContent = `${t}.`;
+      io.speak(t);
+      say(`${t}.`);
+    } else {
+      speech.cancel();
+      const t = 'Setup cancelled. Your scan time did not change.';
+      resultEl.textContent = t;
+      say(t);
+    }
+    (doc.getElementById('sio-list') as HTMLElement | null)?.focus();
+  }
+  setupOpen.addEventListener('click', () => void runSetup());
+  need(doc, 'setup-press').addEventListener('click', () => setup.press());
+  need(doc, 'setup-cancel').addEventListener('click', () => setup.cancel());
   for (const s of [...ARM_SKILLS, ...DEMO_SCREEN_SKILLS, CALL_FOR_HELP, HELP_CHIME, ...loadTaught(storage)]) menu.addSkill(labelled(s));
-  return { menu, frame, speech, run, get busy() { return engine !== null; } };
+  return { menu, frame, speech, run, runSetup, setup, get busy() { return engine !== null; } };
 }
