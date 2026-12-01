@@ -140,7 +140,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   setup = new SwitchSetup({
     clock: setupClock,
     random: opts.random ?? Math.random,
-    cue: () => { cueEl.textContent = 'NOW! Press your switch'; beep(); },
+    cue: () => { cueEl.textContent = 'NOW! Press your switch'; say('Press now'); beep(); },
     speak: (t) => io.speak(t),
     announce: say,
     progress: (n, total) => { cueEl.textContent = 'Wait for the beep...'; need(doc, 'setup-progress').textContent = `Cue ${n} of ${total}`; },
@@ -160,6 +160,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     setupOpen.hidden = true;
     resultEl.textContent = '';
     setupPanel.focus();
+    say('Setup started. Press your switch when you hear the beep, or when you read Press now.');
     const out = await setup.run();
     menu.setBusy(false);
     setupPanel.hidden = true;
