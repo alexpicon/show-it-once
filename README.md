@@ -31,13 +31,13 @@ npm workspaces monorepo, TypeScript + Vite, plain DOM. No UI framework.
 
 ## Mixed jobs
 
-One job can mix adapters. A `RoutingAdapter` in the skeleton sends each step to the adapter that owns its action (the arm does `move`, `grip` and `press`, the screen does `click`, the chime does `alert`) and the Engine doesn't change. STOP reaches every adapter, even if one throws. On the live link, "Call for help" has the recorded arm press the call button, then the screen helper runs Call Mom and Join, with one step and check log. If Join is hidden, the whole job stops and says why.
+One job can mix adapters. A `RoutingAdapter` in the skeleton sends each step to the adapter that owns its action (the arm does `move` and `grip`, the screen does `click`, the chime does `alert`) and the Engine doesn't change. STOP reaches every adapter, even if one throws. On the live link, "Call for help" runs the screen steps (Call Mom, Join) first, then the recorded arm presses the call button, with one step and check log. If Join is hidden, the job stops and says why before the arm moves.
 
 The switch setup math is in `skeleton/src/calibration.ts`: it takes how long your presses take and gives a scan time, never shorter than your median press plus a margin. The setup screen isn't built yet.
 
 ## Build your own adapter
 
-`skeleton/ADAPTER.md` is one page: the 4 methods, the skill format, how `check()` gives a reason in plain words, and a tiny example. In Kiro, run the **New adapter** hook (or `.kiro/hooks/scripts/new-adapter.sh <name> [action]`). It makes `apps/<name>/` with an adapter, a skill-format test and a `package.json`, and adds it to the workspaces. The help chime is the first one made that way.
+`skeleton/ADAPTER.md` is one page: the 4 methods, the skill format, how `check()` gives a reason in plain words, and a tiny example. In Kiro, run `/new-adapter` in Kiro chat (or `.kiro/hooks/scripts/new-adapter.sh <name> [action]`). It makes `apps/<name>/` with an adapter, a skill-format test and a `package.json`, and adds it to the workspaces. The help chime is the first one made that way.
 
 ## Run it
 
@@ -91,7 +91,7 @@ I built the whole thing in Kiro, starting from my plan.
 - **Specs:** `.kiro/specs/{skeleton,screen-helper,arm-helper,live-link,round-2}` each hold requirements, design, and tasks. I built each piece task by task from them.
 - **Bugfix spec:** after the first build I reviewed it before touching the real arm and found 11 problems. I wrote them up in `.kiro/specs/arm-ready-fixes/` (current behavior, expected behavior) and had Kiro fix them. The big ones: teaching never read the leader arm, the engine swallowed adapter error messages, and the camera check guessed when no mark was set. Details are in `NOTES.md`.
 - **Steering:** `.kiro/steering/` has product, tech, and accessibility rules, so Kiro followed them without me repeating them.
-- **Hooks:** `.kiro/hooks/` runs tests on save, an accessibility review when UI files change, a secrets scan before `git commit`, and a skill-format check on the adapters. There's also a user-triggered hook that scaffolds a new adapter.
+- **Hooks:** `.kiro/hooks/` runs tests on save, an accessibility review when UI files change, a secrets scan before `git commit`, and a skill-format check on the adapters. The `/new-adapter` steering file (manual inclusion, not a hook) scaffolds a new adapter.
 - **Property-based tests:** I used `fast-check` for the skill format (save then load gives back the same skill), the scanner timing, the speed clamp in the safety rules, and accessible-name handling in the screen helper.
 
 ## License

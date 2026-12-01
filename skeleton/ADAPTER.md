@@ -60,6 +60,6 @@ export class LampAdapter implements Adapter {
 
 ## start from the scaffold
 
-Run the **New adapter** hook in Kiro (or `.kiro/hooks/scripts/new-adapter.sh lamp toggle`). It makes `apps/lamp/` with an adapter, a skill-format test and a `package.json`, and adds it to the npm workspaces. Then run `npm install`.
+Run `/new-adapter` in Kiro chat (or `.kiro/hooks/scripts/new-adapter.sh lamp toggle`). It makes `apps/lamp/` with an adapter, a skill-format test and a `package.json`, and adds it to the npm workspaces. Then run `npm install`.
 
 To use it in a mixed job, give it a name in the `RoutingAdapter` map and add your action to the owners map (`skeleton/src/routing-adapter.ts`). One Engine runs the whole job, and STOP reaches every adapter.
