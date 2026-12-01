@@ -12,7 +12,7 @@ import { DemoFrame } from './demo-frame.js';
 import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
 import { HelpChimeAdapter, type AudioContextLike } from '../../apps/help-chime/src/adapter.js';
-import { SwitchSetup, loadScanTime, saveScanTime, secondsText, type SetupClock } from './switch-setup.js';
+import { SwitchSetup, loadScanTime, saveScanTime, NOT_ENOUGH, secondsText, type SetupClock } from './switch-setup.js';
 import { loadTaught, saveTaught, labelled } from './store.js';
 
 export interface AppOptions { speech?: Speech; storage?: Storage; clock?: Clock; dwellMs?: number; createAudio?: () => AudioContextLike | null; chimeMs?: number; setupClock?: SetupClock; random?: () => number; beep?: () => void }
@@ -161,7 +161,11 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     menu.setBusy(false);
     setupPanel.hidden = true;
     setupOpen.hidden = false;
-    if (out) {
+    if (out && out.scanMs === null) {
+      resultEl.textContent = NOT_ENOUGH;
+      io.speak(NOT_ENOUGH);
+      say(NOT_ENOUGH);
+    } else if (out) {
       menu.setScanTime(out.scanMs);
       saveScanTime(storage, out.scanMs);
       const t = `Your scan time is ${secondsText(out.scanMs)} seconds`;

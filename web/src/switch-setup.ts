@@ -5,6 +5,8 @@ export const CUES = 5;
 export const MIN_GAP_MS = 1500;
 export const MAX_GAP_MS = 3000;
 export const MISSED_MS = 5000;
+export const MIN_PRESSES = 3;
+export const NOT_ENOUGH = "I didn't catch enough presses. Let's try again.";
 export const SCAN_TIME_KEY = 'sio.scantime.v1';
 
 export interface SetupClock {
@@ -58,7 +60,7 @@ export class SwitchSetup {
     });
   }
 
-  async run(): Promise<{ delays: number[]; scanMs: number } | null> {
+  async run(): Promise<{ delays: number[]; scanMs: number | null } | null> {
     const { clock } = this.io;
     this.active = true;
     this.cancelled = false;
@@ -77,13 +79,13 @@ export class SwitchSetup {
           };
           this.waiting = { t0: clock.now(), done };
           this.wake = () => resolve(-1);
-          this.timer = clock.setTimeout(() => done(MISSED_MS), MISSED_MS);
+          this.timer = clock.setTimeout(() => done(-2), MISSED_MS);
           this.io.cue(n);
         });
         if (this.cancelled) return null;
-        this.delays.push(Math.min(delay, MISSED_MS));
+        if (delay >= 0 && delay < MISSED_MS) this.delays.push(delay);
       }
-      return { delays: this.delays, scanMs: scanTimeFromDelays(this.delays) };
+      return { delays: this.delays, scanMs: this.delays.length >= MIN_PRESSES ? scanTimeFromDelays(this.delays) : null };
     } finally {
       this.active = false;
       this.waiting = null;
