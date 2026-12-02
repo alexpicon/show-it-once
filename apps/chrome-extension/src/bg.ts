@@ -61,8 +61,13 @@ export function createBg() {
 
   /** Runs a job in a tab. The Engine does the check before every step, timeouts and plain reasons. */
   async function runJob(skill: Skill, o: { tabId?: number } = {}): Promise<RunOutcome> {
-    if (current) return { status: 'busy', log: [] };
-    await chrome.alarms.create('sio-keepalive', { periodInMinutes: 0.4 });
+    // claim the slot before any await, so two quick requests cannot start two engines
+    if (current || rehearsing || fixEngine) {
+      const reason = current ? 'A job is already running.' : 'I am checking your jobs. Try again in a moment.';
+      tell({ type: 'status', text: reason });
+      if (o.tabId !== undefined) void sendToTab(o.tabId, { type: 'say', text: reason }).catch(() => {});
+      return { status: 'busy', reason, log: [] } as unknown as RunOutcome;
+    }
     let n = 0;
     const adapter: TabAdapter = new TabAdapter({
       sendToTab, tabId: o.tabId, settleMs: settleMs.value,
@@ -75,6 +80,7 @@ export function createBg() {
     };
     const engine = new Engine(adapter, { speak: say }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
     current = { engine, adapter, name: skill.name };
+    await chrome.alarms.create('sio-keepalive', { periodInMinutes: 0.4 });
     if (o.tabId !== undefined) void sendToTab(o.tabId, { type: 'run-state', running: true, name: skill.name }).catch(() => {});
     tell({ type: 'run-start', name: skill.name, total: skill.steps.length });
     try {
@@ -290,7 +296,7 @@ export function createBg() {
         let tabId = msg.tabId ?? sender.tab?.id;
         if (tabId === undefined) { const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); if (t && isWeb(t.url)) tabId = t.id; }
         const out = await runJob(job, { tabId });
-        return { status: out.status };
+        return { status: out.status, ...('reason' in out && out.reason ? { reason: out.reason } : {}) };
       }
       case 'rehearse-job': {
         const job = (await listJobs()).find((j) => j.id === msg.id);
