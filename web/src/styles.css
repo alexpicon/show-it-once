@@ -32,16 +32,16 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; }
 /* layout */
 .studio { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: clamp(24px, 4vw, 56px); align-items: start; padding: clamp(20px, 3vw, 40px) clamp(16px, 4vw, 48px); max-width: 1500px; margin: 0 auto; }
 .col-main, .col-jobs { min-width: 0; }
-.tagline { margin: 0 0 28px; color: var(--quiet); max-width: 56ch; }
-.job-title { font-size: clamp(2rem, 4.2vw, 3.25rem); line-height: 1.1; letter-spacing: -0.01em; margin: 8px 0 20px; }
+.tagline { margin: 0 0 12px; color: var(--quiet); max-width: 56ch; }
+.job-title { font-size: clamp(2rem, 4.2vw, 3.25rem); line-height: 1.1; letter-spacing: -0.01em; margin: 4px 0 12px; }
 .job-title em { font-style: italic; color: var(--green); }
-.status { font: 400 1.125rem/1.4 var(--sans); min-height: 1.5em; margin: 0 0 16px; color: var(--ink); }
+.status { font: 400 1.125rem/1.4 var(--sans); min-height: 1.5em; margin: 0 0 12px; color: var(--ink); }
 .stage-view { border: 1px solid var(--rule); border-radius: 16px; overflow: hidden; background: var(--panel); }
 #demo { margin: 0; }
 #demo-title, #demo label[for="demo-page"] { position: absolute; left: -9999px; }
 #demo select { margin: 12px; }
-#demo-iframe { width: 100%; height: 600px; border: 0; display: block; background: var(--panel); }
-.under { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 40px; margin-top: 32px; }
+#demo-iframe { width: 100%; height: 300px; border: 0; display: block; background: var(--panel); }
+.under { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; margin-top: 20px; }
 .under > section { min-width: 0; }
 .jobs-panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 16px; padding: 24px clamp(12px, 2vw, 24px); position: sticky; top: 76px; }
 @media (max-width: 800px) {

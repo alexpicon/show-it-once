@@ -20,6 +20,8 @@ describe('two columns', () => {
   });
   it('status is readable and the iframe is tall enough for the video call page', () => {
     expect(css).toMatch(/\.status\s*\{[^}]*font:[^;}]*1\.125rem/);
-    expect(Number(/#demo-iframe\s*\{[^}]*height: (\d+)px/.exec(css)![1])).toBeGreaterThanOrEqual(560);
+    // Wide screens use a short 300px surface (studio-fixes 1); stacked narrow screens keep it tall.
+    const narrow = css.slice(css.indexOf('@media (max-width: 800px)'));
+    expect(Number(/#demo-iframe\s*\{[^}]*height: (\d+)px/.exec(narrow)![1])).toBeGreaterThanOrEqual(560);
   });
 });
