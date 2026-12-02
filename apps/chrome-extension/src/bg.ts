@@ -4,6 +4,8 @@ import { describeStep } from './describe.js';
 import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
 import { RUN_TIMEOUT_MS, STOP_TIMEOUT_MS } from '../../../skeleton/src/safety.js';
 import { getChecks, getSettings, listJobs, saveJob, setCheck } from './storage.js';
+import { pressesLine } from './presses-text.js';
+import { sumPresses } from './presses.js';
 import { MORNING_ALARM, DAY_MS, nextRunAt, withFinal } from './rehearsal.js';
 
 const isWeb = (u?: string) => !!u && /^https?:\/\//.test(u);
@@ -28,7 +30,7 @@ export function createBg() {
   let chain: Promise<unknown> = Promise.resolve();
   const queue = <T>(f: () => Promise<T>): Promise<T> => { const p = chain.then(f, f); chain = p.catch(() => {}); return p; };
 
-  interface Teach { tabId: number; steps: Step[]; startedAt: number; /** the page's new text after the last step: a guess for the job's success */ success?: string | null; /** Fix it: only the first step taught replaces step `index` of this job */ fix?: { jobId: string; index: number } }
+  interface Teach { tabId: number; steps: Step[]; startedAt: number; /** presses by hand, per step id, counted on the real page while teaching */ presses?: Record<string, number>; /** the page's new text after the last step: a guess for the job's success */ success?: string | null; /** Fix it: only the first step taught replaces step `index` of this job */ fix?: { jobId: string; index: number } }
   const getTeach = async (): Promise<Teach | null> => (await chrome.storage.local.get('teach')).teach ?? null;
   const setTeach = (t: Teach | null) => (t ? chrome.storage.local.set({ teach: t }) : chrome.storage.local.remove('teach'));
 
@@ -62,6 +64,8 @@ export function createBg() {
       taught: { by: save.by.trim() || 'a helper', at: new Date().toISOString(), seconds: Math.round((Date.now() - t.startedAt) / 1000) },
     };
     // the helper's own text wins (null = None); with no answer from the panel the page's guess is used
+    const byHand = sumPresses(steps, t.presses ?? {});
+    if (byHand !== null) skill.byHand = byHand;
     const proof = (save.success !== undefined ? save.success : t.success ?? null)?.trim();
     if (proof) skill.success = { text: proof };
     await saveJob(skill);
@@ -81,10 +85,11 @@ export function createBg() {
       return { status: 'busy', reason, log: [] } as unknown as RunOutcome;
     }
     let n = 0;
+    const counted: Record<string, number> = {};
     const adapter: TabAdapter = new TabAdapter({
       sendToTab, tabId: o.tabId, settleMs: settleMs.value,
       onTab: (id) => { void sendToTab(id, { type: 'run-state', running: true, name: skill.name }).catch(() => {}); },
-      onCheck: (step, r) => { n = skill.steps.findIndex((x) => x.id === step.id) + 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : r.reason }); },
+      onCheck: (step, r) => { if (r.ok && typeof (r as any).presses === 'number') counted[step.id] = (r as any).presses; n = skill.steps.findIndex((x) => x.id === step.id) + 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : r.reason }); },
     });
     const say = (text: string) => {
       // a job with a proof says "Done" only after it has checked the page
@@ -111,7 +116,8 @@ export function createBg() {
           if (proof === 'found') {
             const text = `Done: ${skill.name}. I checked: the page says ${skill.success.text}.`;
             say(text);
-            void sendToTab(adapter.tabId, { type: 'proof', title: `Done: ${skill.name}`, lines: [`I checked: the page says ${skill.success.text}.`] }).catch(() => {});
+            const hand = await refreshByHand(skill, counted);
+            void sendToTab(adapter.tabId, { type: 'proof', title: `Done: ${skill.name}`, lines: [`I checked: the page says ${skill.success.text}.`, ...(hand ? [pressesLine(hand)] : [])] }).catch(() => {});
             tell({ type: 'run-end', status: 'done', reason: '', message: text });
             return { ...out, log } as RunOutcome;
           }
@@ -130,6 +136,10 @@ export function createBg() {
           return { status: 'stopped', log };
         }
         if (out.status !== 'failed') {
+          if (out.status === 'done') {
+            const hand = await refreshByHand(skill, counted);
+            if (hand && adapter.tabId !== null) void sendToTab(adapter.tabId, { type: 'proof', title: `Done: ${skill.name}`, lines: [pressesLine(hand)] }).catch(() => {});
+          }
           tell({ type: 'run-end', status: out.status, reason: '' });
           return { ...out, log } as RunOutcome;
         }
@@ -286,6 +296,14 @@ export function createBg() {
     tell({ type: 'fix-done', ok: out.status === 'ok', seconds, reason: out.status === 'broken' ? out.reason : out.status === 'ok' ? '' : 'I could not check it just now.' });
   }
 
+  /** A successful run counted the presses again on the real pages: keep the fresh number on the job. Returns it (or the old one). */
+  async function refreshByHand(skill: Skill, counted: Record<string, number>): Promise<number | undefined> {
+    const n = sumPresses(skill.steps, counted);
+    if (n === null) return skill.byHand;
+    const latest = (await listJobs()).find((j) => j.id === skill.id);
+    if (latest && latest.byHand !== n) await saveJob({ ...latest, byHand: n });
+    return n;
+  }
   /** After the steps: wait for the page to say the text. Survives a page change. 'stopped' if STOP came. */
   let proofStop: (() => void) | null = null;
   async function waitForProof(tabId: number, text: string, ms: number): Promise<'found' | 'missing' | 'stopped'> {
@@ -384,6 +402,7 @@ export function createBg() {
         if (sender.tab?.id !== t.tabId) { tell({ type: 'note', text: WRONG_TAB }); return undefined; }
         if (t.fix) { await fixFinish(t, msg.step); return { ok: true }; }
         t.steps.push(msg.step);
+        if (typeof msg.presses === 'number') t.presses = { ...(t.presses ?? {}), [msg.step.id]: msg.presses };
         await setTeach(t);
         tell({ type: 'teach-update', lines: t.steps.map(describeStep) });
         return { ok: true };

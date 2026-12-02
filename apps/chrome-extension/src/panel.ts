@@ -1,5 +1,6 @@
 import { getChecks, listJobs } from './storage.js';
 import { describeCheck } from './rehearsal.js';
+import { savesLine } from './presses-text.js';
 
 const MARK = '<svg class="mark" viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12"/><path d="M16 16V8M16 16l5 3"/></svg>';
 
@@ -146,7 +147,8 @@ export function mountPanel(doc: Document) {
       const run = doc.createElement('button'); run.type = 'button'; run.textContent = 'Run'; run.setAttribute('aria-label', `Run ${j.name}`);
       run.addEventListener('click', () => { void send({ type: 'run-job', id: j.id }); });
       const last = doc.createElement('span'); last.className = checks[j.id] && !checks[j.id].ok ? 'last broken' : 'last quiet'; last.textContent = describeCheck(checks[j.id], now);
-      li.append(name, by, last, run);
+      const saves = doc.createElement('span'); saves.className = 'saves quiet'; saves.textContent = savesLine(j.byHand);
+      li.append(name, by, ...(saves.textContent ? [saves] : []), last, run);
       if (checks[j.id] && !checks[j.id].ok) {
         const fix = doc.createElement('button'); fix.type = 'button'; fix.className = 'primary'; fix.textContent = 'Fix it'; fix.setAttribute('aria-label', `Fix ${j.name}`);
         fix.addEventListener('click', async () => {

@@ -21,6 +21,8 @@ export interface Skill {
   taught?: Taught;
   /** What the page says when the job worked. Checked after a run. */
   success?: { text: string };
+  /** About how many presses a step-scanning switch user needs to do this by hand. */
+  byHand?: number;
 }
 export type SkillResult = { ok: true; skill: Skill } | { ok: false; reason: string };
 
@@ -45,6 +47,8 @@ export function validateSkill(input: unknown): SkillResult {
     const u = input.success;
     if (!isObj(u) || typeof u.text !== 'string') return { ok: false, reason: 'The skill has a bad success text.' };
   }
+  if (input.byHand !== undefined && (typeof input.byHand !== 'number' || !Number.isFinite(input.byHand) || input.byHand < 0))
+    return { ok: false, reason: 'The skill has a bad by-hand count.' };
   if (!Array.isArray(input.steps)) return { ok: false, reason: 'The skill has no list of steps.' };
   for (let i = 0; i < input.steps.length; i++) {
     const s = input.steps[i];

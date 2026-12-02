@@ -7,3 +7,4 @@ export * from './engine.js';
 export * from './menu.js';
 export * from './routing-adapter.js';
 export * from './calibration.js';
+export * from './presses.js';
