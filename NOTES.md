@@ -148,3 +148,8 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Task 4: a broken job sends a Chrome notification ('<job> broke: <reason> Fix it?') and the same text to ntfy if a topic is set; the switch menu tags it 'Needs a fix'; picking it says 'This one needs a fix. I told your helper.' and never runs it.
 - Task 5: `Fix it` in the side panel: runs the safe steps before the broken one, opens that page, says 'Show me <step> again', takes only the first click or typing, replaces just that step (id and final kept), re-rehearses the job, shows 'Fixed · took n s'; Cancel changes nothing.
 - Task 6: demo flow test on the real video call page (Rename → 'I can't find Join.' → alert → Fix it → Answer → passes), README 'How to test it' step 6.
+
+### Step 13 summary
+- Jobs now rehearse themselves (spec `.kiro/specs/rehearsal/`, one commit per task, all tests green): `final` steps, `Engine.rehearse` (never runs final or arm steps), daily 7:00 alarm, helper alerts, "Needs a fix" tag, "Fix it" for one step.
+- Choices: the notification repeats on every rehearsal that finds the job broken (no once-only rule); the arm is only pinged if a `pingArm` is passed (the extension has none); Fix it replaces the step but keeps its id and final mark; a fix re-rehearses and may notify again if still broken.
+- Not checked in a real Chrome: the alarm firing, background tabs, notification click (no action yet), speech, the "Needs a fix" tag by eye.
