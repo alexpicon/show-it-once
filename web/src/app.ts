@@ -13,6 +13,7 @@ import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
 import { HelpChimeAdapter, type AudioContextLike } from '../../apps/help-chime/src/adapter.js';
 import { SwitchSetup, loadScanTime, saveScanTime, NOT_ENOUGH, secondsText, type SetupClock } from './switch-setup.js';
+import { renderStatusBar } from './statusbar.js';
 import { mountClipCard } from './clip-card.js';
 import { rowInfo, loadRuns, countRun } from './rows.js';
 import { markFor } from './marks.js';
@@ -244,8 +245,13 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const jobsCount = () => { const t = doc.getElementById('sio-title'); if (t) t.textContent = `Jobs · ${doc.querySelectorAll('#sio-list [role="option"]').length} taught`; };
   speech.onSpeaking = (on) => need(doc, 'menu').classList.toggle('is-speaking', on);
   menu.attachDocument(frame.pageDocument);
+  const bar = need(doc, 'statusbar');
+  const refreshBar = () => renderStatusBar(bar, { voice: speech.enabled, scanMs: menu.scanner.dwellMs, arm: 'recordings' });
+  need(doc, 'sio-speed').addEventListener('input', refreshBar);
+  need(doc, 'sio-speech').addEventListener('change', refreshBar);
   const saved = loadScanTime(storage);
   if (saved) menu.setScanTime(saved);
+  refreshBar();
 
   // Switch setup: five cues, press delay measured, scan time set from scanTimeFromDelays.
   const setupPanel = need(doc, 'setup');
@@ -299,6 +305,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       say(NOT_ENOUGH);
     } else if (out) {
       menu.setScanTime(out.scanMs);
+      refreshBar();
       saveScanTime(storage, out.scanMs);
       const t = `Your scan time is ${secondsText(out.scanMs)} seconds`;
       resultEl.textContent = `${t}.`;

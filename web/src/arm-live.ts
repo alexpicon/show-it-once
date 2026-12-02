@@ -4,6 +4,7 @@ import { Speech } from '../../skeleton/src/speech.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
 import { validateSkill, type Skill, type Step } from '../../skeleton/src/skill.js';
+import { renderStatusBar } from './statusbar.js';
 import { ArmAdapter } from '../../apps/arm-helper/src/adapter.js';
 
 /** The live page needs the arm's teach calls on top of the shared adapter interface. */
@@ -75,6 +76,14 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     },
   });
   for (const s of saved) menu.addSkill(s);
+  const topStop = doc.getElementById('topbar-stop');
+  const stopBtn = doc.getElementById('sio-stop');
+  if (topStop && stopBtn) topStop.append(stopBtn);
+  const bar = doc.getElementById('statusbar');
+  const refreshBar = () => { if (bar) renderStatusBar(bar, { voice: speech.enabled, scanMs: menu.scanner.dwellMs, arm: 'connected' }); };
+  doc.getElementById('sio-speed')?.addEventListener('input', refreshBar);
+  doc.getElementById('sio-speech')?.addEventListener('change', refreshBar);
+  refreshBar();
 
   async function run(skill: Skill) {
     if (running) return;

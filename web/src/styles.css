@@ -165,3 +165,14 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .clip-play:disabled { background: #8d8a7e; border-color: #8d8a7e; cursor: not-allowed; }
 .clip-length { position: absolute; right: 14px; bottom: 18px; font: 600 0.875rem var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
 .clip-note { margin: 10px 0 0; font-size: 0.875rem; color: var(--quiet); }
+
+/* status bar */
+.sb-item { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
+.sb-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #6b6a63; background: transparent; }
+.sb-dot.on { background: var(--green); border-color: var(--green); }
+
+/* live arm page */
+.arm-page main { max-width: 760px; margin: 0 auto; padding: 24px; }
+.arm-intro { max-width: 760px; margin: 0 auto; padding: 28px 24px 0; color: var(--quiet); }
+.arm-intro h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); color: var(--ink); margin-bottom: 8px; }
+.arm-page .jobs-panel, .arm-page #menu { background: var(--panel); border: 1px solid var(--rule); border-radius: 16px; padding: 24px; }
