@@ -25,6 +25,12 @@ export function mountPanel(doc: Document) {
 <section aria-labelledby="h-jobs">
   <h2 id="h-jobs" class="label">Jobs</h2>
   <ul id="jobs" class="jobs"></ul>
+</section>
+<section aria-labelledby="h-checks">
+  <h2 id="h-checks" class="label">Checks</h2>
+  <p id="run-status" class="quiet" role="status"></p>
+  <ol id="checks" class="checks" aria-label="Checks"></ol>
+  <button type="button" id="stop" class="stop">STOP</button>
 </section>`;
   const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
   const send = (m: any): Promise<any> => Promise.resolve(chrome.runtime.sendMessage(m)).catch(() => undefined);
@@ -33,6 +39,9 @@ export function mountPanel(doc: Document) {
   const showLines = (lines: string[]) => stepsEl.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
   const setTeaching = (on: boolean) => { teaching.hidden = !on; teachBtn.hidden = on; };
 
+  const checks = $('checks'), runStatus = $('run-status');
+  $('stop').addEventListener('click', () => { void send({ type: 'stop' }); });
+
   async function renderJobs() {
     const jobs = await listJobs();
     $('h-jobs').textContent = `Jobs · ${jobs.length} taught`;
@@ -40,7 +49,9 @@ export function mountPanel(doc: Document) {
       const li = doc.createElement('li');
       const name = doc.createElement('span'); name.className = 'job-name'; name.textContent = j.name;
       const by = doc.createElement('span'); by.className = 'quiet'; by.textContent = j.taught ? `Taught by ${j.taught.by}` : 'Taught here';
-      li.append(name, by);
+      const run = doc.createElement('button'); run.type = 'button'; run.textContent = 'Run'; run.setAttribute('aria-label', `Run ${j.name}`);
+      run.addEventListener('click', () => { void send({ type: 'run-job', id: j.id }); });
+      li.append(name, by, run);
       return li;
     }));
   }
@@ -68,6 +79,16 @@ export function mountPanel(doc: Document) {
   chrome.runtime.onMessage.addListener((m: any) => {
     if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'note') noteEl.textContent = m.text;
+    else if (m?.type === 'run-start') { checks.replaceChildren(); runStatus.textContent = `Running ${m.name}`; }
+    else if (m?.type === 'check') {
+      const li = doc.createElement('li');
+      const ok = m.result === 'ok';
+      li.className = ok ? 'pass' : 'fail';
+      li.textContent = ok ? `✓ Checked: ${m.text}` : `✗ ${m.text}: ${m.result}`;
+      checks.append(li);
+    }
+    else if (m?.type === 'status') runStatus.textContent = m.text;
+    else if (m?.type === 'run-end') runStatus.textContent = { done: 'Done.', failed: `Stopped. ${m.reason}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? '';
     return false;
   });
   chrome.storage?.onChanged?.addListener((c: any) => { if (c.jobs) void renderJobs(); });

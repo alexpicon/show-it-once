@@ -8,6 +8,8 @@ export interface Sim {
   pages: Record<string, string>;
   tabs: SimTab[];
   spoken: string[];
+  /** Text of everything clicked on any page, in order. */
+  clicks: string[];
   open(url: string): Promise<SimTab>;
   navigate(tabId: number, url: string): Promise<void>;
   /** Move an element: data-box="x,y,w,h" decides what elementFromPoint finds. */
@@ -24,6 +26,7 @@ export function makeSim(pages: Record<string, string>): Sim {
   const tabs: SimTab[] = [];
   const updated: Array<(id: number, info: any, tab: any) => void> = [];
   const spoken: string[] = [];
+  const clicks: string[] = [];
   let nextId = 1;
   const view = (t: SimTab) => ({ id: t.id, url: t.url, status: t.status, active: t.active });
 
@@ -36,6 +39,7 @@ export function makeSim(pages: Record<string, string>): Sim {
       (e as any).getBoundingClientRect = () => { const [x, y, width, height] = parseBox(e); return { left: x, top: y, width, height, right: x + width, bottom: y + height, x, y } as DOMRect; };
     }
     doc.addEventListener('click', (ev) => {
+      clicks.push(((ev.target as Element).closest?.('button,a,input') ?? (ev.target as Element)).textContent?.trim() || (ev.target as Element).getAttribute('aria-label') || '');
       const go = (ev.target as Element).closest?.('[data-go]');
       if (go) setTimeout(() => void sim.navigate(t.id, go.getAttribute('data-go')!), 0);
     });
@@ -50,7 +54,7 @@ export function makeSim(pages: Record<string, string>): Sim {
   }
 
   const sim: Sim = {
-    chrome, pages, tabs, spoken, loadMs: 0,
+    chrome, pages, tabs, spoken, clicks, loadMs: 0,
     box(el, x, y, w = 40, h = 40) { el.setAttribute('data-box', `${x},${y},${w},${h}`); (el as any).getBoundingClientRect = () => ({ left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, x, y }); },
     async open(url) {
       const t: SimTab = { id: nextId++, url, status: 'complete', doc: null as any, core: null, active: true };

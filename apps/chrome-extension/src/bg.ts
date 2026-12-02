@@ -1,6 +1,8 @@
-import { Engine } from '../../../skeleton/src/engine.js';
+import { Engine, type RunOutcome } from '../../../skeleton/src/engine.js';
 import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import { describeStep } from './describe.js';
+import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
+import { RUN_TIMEOUT_MS, STOP_TIMEOUT_MS } from '../../../skeleton/src/safety.js';
 import { listJobs, saveJob } from './storage.js';
 
 const isWeb = (u?: string) => !!u && /^https?:\/\//.test(u);
@@ -50,6 +52,38 @@ export function createBg() {
     return { ok: true, skill };
   }
 
+  let current: { engine: Engine; adapter: TabAdapter } | null = null;
+  const settleMs = { value: 300 };
+
+  /** Runs a job in a tab. The Engine does the check before every step, timeouts and plain reasons. */
+  async function runJob(skill: Skill, o: { tabId?: number } = {}): Promise<RunOutcome> {
+    if (current) return { status: 'busy', log: [] };
+    await chrome.alarms.create('sio-keepalive', { periodInMinutes: 0.4 });
+    let n = 0;
+    const adapter: TabAdapter = new TabAdapter({
+      sendToTab, tabId: o.tabId, settleMs: settleMs.value,
+      onCheck: (step, r) => { n += 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : r.reason }); },
+    });
+    const say = (text: string) => {
+      tell({ type: 'status', text });
+      if (adapter.tabId !== null) void sendToTab(adapter.tabId, { type: 'say', text }).catch(() => {});
+    };
+    const engine = new Engine(adapter, { speak: say }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
+    current = { engine, adapter };
+    tell({ type: 'run-start', name: skill.name, total: skill.steps.length });
+    try {
+      const out = await engine.run(skill);
+      tell({ type: 'run-end', status: out.status, reason: out.status === 'failed' ? out.reason : '' });
+      return out;
+    } finally {
+      current = null;
+      await chrome.alarms.clear('sio-keepalive');
+    }
+  }
+
+  /** STOP: works from anywhere, any time. */
+  async function stopRun() { await current?.engine.stop(); }
+
   async function handle(msg: any, sender: any = {}): Promise<any> {
     switch (msg?.type) {
       case 'teach-start': return teachStart();
@@ -64,6 +98,15 @@ export function createBg() {
         tell({ type: 'teach-update', lines: t.steps.map(describeStep) });
         return { ok: true };
       });
+      case 'run-job': {
+        const job = (await listJobs()).find((j) => j.id === msg.id);
+        if (!job) return { status: 'failed', reason: "I can't find that job." };
+        let tabId = msg.tabId ?? sender.tab?.id;
+        if (tabId === undefined) { const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); if (t && isWeb(t.url)) tabId = t.id; }
+        const out = await runJob(job, { tabId });
+        return { status: out.status };
+      }
+      case 'stop': await stopRun(); return { ok: true };
       case 'note': tell({ type: 'note', text: String(msg.text) }); return undefined;
       case 'hello': {
         const t = await getTeach();
@@ -73,5 +116,5 @@ export function createBg() {
       default: return undefined;
     }
   }
-  return { handle, sendToTab, tell, Engine, listJobs };
+  return { handle, sendToTab, tell, runJob, stopRun, settleMs };
 }
