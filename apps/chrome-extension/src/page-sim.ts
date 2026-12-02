@@ -17,6 +17,8 @@ export interface Sim {
   box(el: Element, x: number, y: number, w?: number, h?: number): void;
   /** Make pages respond slowly (ms) */
   loadMs: number;
+  /** A click starts its navigation this many ms late (a slow page). */
+  navDelayMs: number;
 }
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -42,7 +44,7 @@ export function makeSim(pages: Record<string, string>): Sim {
     doc.addEventListener('click', (ev) => {
       clicks.push(((ev.target as Element).closest?.('button,a,input') ?? (ev.target as Element)).textContent?.trim() || (ev.target as Element).getAttribute('aria-label') || '');
       const go = (ev.target as Element).closest?.('[data-go]');
-      if (go) setTimeout(() => void sim.navigate(t.id, go.getAttribute('data-go')!), 0);
+      if (go) setTimeout(() => void sim.navigate(t.id, go.getAttribute('data-go')!), sim.navDelayMs);
     });
     t.doc = doc; t.url = url;
     t.core = createContent({
@@ -55,7 +57,7 @@ export function makeSim(pages: Record<string, string>): Sim {
   }
 
   const sim: Sim = {
-    chrome, pages, tabs, spoken, clicks, loadMs: 0,
+    chrome, pages, tabs, spoken, clicks, loadMs: 0, navDelayMs: 0,
     box(el, x, y, w = 40, h = 40) { el.setAttribute('data-box', `${x},${y},${w},${h}`); (el as any).getBoundingClientRect = () => ({ left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, x, y }); },
     async open(url) {
       const t: SimTab = { id: nextId++, url, status: 'complete', doc: null as any, core: null, active: true };
@@ -66,6 +68,7 @@ export function makeSim(pages: Record<string, string>): Sim {
     async navigate(id, url) {
       const t = tabs.find((x) => x.id === id)!;
       t.status = 'loading'; t.core = null;
+      for (const f of updated) f(id, { status: 'loading' }, view(t));
       await tick(sim.loadMs);
       load(t, url); t.status = 'complete';
       for (const f of updated) f(id, { status: 'complete' }, view(t));

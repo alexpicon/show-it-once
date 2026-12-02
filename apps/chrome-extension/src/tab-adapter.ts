@@ -4,6 +4,8 @@ import { isFinal, type Step } from '../../../skeleton/src/skill.js';
 export const PAGE_LOAD_TIMEOUT_MS = 15000;
 /** The Engine's check timeout for this adapter. It includes opening and loading the page. */
 export const PAGE_CHECK_TIMEOUT_MS = 20000;
+/** How long to wait, after a click, for a navigation to begin. */
+export const NAV_GRACE_MS = 1500;
 const same = (a?: string, b?: string) => !!a && !!b && a.split('#')[0] === b.split('#')[0];
 
 export interface TabAdapterOptions {
@@ -11,6 +13,8 @@ export interface TabAdapterOptions {
   /** The tab that started the job, reused if it is already on the first page. */
   tabId?: number;
   settleMs?: number;
+  /** After a step ran: how long to wait for a navigation to start before the page counts as unchanged. */
+  navGraceMs?: number;
   loadTimeoutMs?: number;
   onCheck?(step: Step, result: CheckResult): void;
   onTab?(tabId: number): void;
@@ -26,6 +30,8 @@ export interface TabAdapterOptions {
 export class TabAdapter implements Adapter {
   tabId: number | null;
   private first = true;
+  /** A step just ran: its click may start a navigation any moment now. */
+  private ran = false;
   constructor(private o: TabAdapterOptions) { this.tabId = o.tabId ?? null; }
 
   async record(): Promise<Step[]> { return []; }
@@ -41,6 +47,28 @@ export class TabAdapter implements Adapter {
     });
   }
 
+  /** Resolves true if the tab starts a navigation within ms, false if not. */
+  private navStarts(tabId: number, ms: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      const done = (v: boolean) => { clearTimeout(t); chrome.tabs.onUpdated.removeListener(on); resolve(v); };
+      const on = (id: number, info: any) => { if (id === tabId && (info.status === 'loading' || typeof info.url === 'string')) done(true); };
+      const t = setTimeout(() => done(false), ms);
+      chrome.tabs.onUpdated.addListener(on);
+      chrome.tabs.get(tabId).then((tab: any) => { if (tab.status === 'loading') done(true); }, () => done(false));
+    });
+  }
+
+  /** Before the tab may be sent to a page: let a navigation that is running, or about to start, finish. Never navigate over it. */
+  private async settleNav(tab: any): Promise<any> {
+    const id = this.tabId!;
+    const justRan = this.ran; this.ran = false;
+    if (tab.status !== 'loading') {
+      if (!justRan || !(await this.navStarts(id, this.o.navGraceMs ?? NAV_GRACE_MS))) return tab;
+    }
+    await this.waitComplete(id);
+    try { return await chrome.tabs.get(id); } catch { throw new Error('The tab was closed.'); }
+  }
+
   /** Makes sure a tab is on the step's page and loaded. */
   private async ensureTab(step: Step): Promise<void> {
     const url = typeof step.params.url === 'string' ? step.params.url : undefined;
@@ -52,6 +80,8 @@ export class TabAdapter implements Adapter {
         if (other) { this.tabId = other.id; this.o.onTab?.(other.id); tab = other; }
       }
       this.first = false;
+      if (url && !same(tab.url, url)) tab = await this.settleNav(tab);
+      this.ran = false;
       if (url && !same(tab.url, url)) {
         const wait = this.waitComplete(this.tabId, false); // listen before navigating
         wait.catch(() => {});
@@ -91,6 +121,7 @@ export class TabAdapter implements Adapter {
       const tab: any = await chrome.tabs.get(id).catch(() => null);
       if (!tab || tab.status !== 'loading') throw e;
     }
+    this.ran = true;
     await new Promise((r) => setTimeout(r, this.o.settleMs ?? 300));
     const tab: any = await chrome.tabs.get(id).catch(() => null);
     if (tab && tab.status === 'loading') await this.waitComplete(id);
