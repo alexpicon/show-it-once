@@ -1,6 +1,7 @@
 import { createMenu, type Menu } from '../../skeleton/src/menu.js';
 import { Engine } from '../../skeleton/src/engine.js';
 import { Speech } from '../../skeleton/src/speech.js';
+import { HONEST_LINE } from '../../skeleton/src/safety.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
 import type { Skill, Step } from '../../skeleton/src/skill.js';
@@ -26,6 +27,7 @@ const need = (doc: Document, id: string) => {
   if (!e) throw new Error(`Missing #${id} in the page.`);
   return e;
 };
+const SHORT_SAFETY = 'Arm jobs are recordings. STOP works when this page is focused.';
 const IDLE_TITLE = ['Pick a job ', 'with one press'] as const;
 const stepLabel = (s?: Step) => (s ? plainStep(s) : '');
 
@@ -243,6 +245,9 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const controls = doc.querySelector('.sio-controls');
   if (controls) need(doc, 'speed-tools').append(controls);
   const jobsCount = () => { const t = doc.getElementById('sio-title'); if (t) t.textContent = `Jobs · ${doc.querySelectorAll('#sio-list [role="option"]').length} taught`; };
+  // One short line in the jobs panel; the full text (also what is spoken) lives in About.
+  need(doc, 'sio-honest').textContent = SHORT_SAFETY;
+  need(doc, 'about-safety').textContent = HONEST_LINE;
   speech.onSpeaking = (on) => need(doc, 'menu').classList.toggle('is-speaking', on);
   menu.attachDocument(frame.pageDocument);
   const bar = need(doc, 'statusbar');
