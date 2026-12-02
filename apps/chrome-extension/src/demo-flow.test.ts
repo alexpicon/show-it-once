@@ -63,7 +63,7 @@ describe('the demo: Rename breaks the morning check, Fix it re-teaches Answer', 
     Array.from(q('#suggest').querySelectorAll('button')).find((b) => b.textContent === "No, I'll show you")!.click(); await wait(100);
     expect(q('#fix-state').textContent).toBe('Show me Join again');
     press(sim.tabs.at(-1)!.doc, 'Answer'); await wait(200);
-    expect(q('#fix-state').textContent).toMatch(/^Fixed · took \d+ s$/);
+    expect(q('#fix-state').textContent).toMatch(/^Fixed · (took \d+ s|checked again, OK)$/);
     const [job] = await listJobs();
     expect(job.steps).toHaveLength(1);
     expect(job.steps[0]).toMatchObject({ final: true, params: { name: 'Answer' } });

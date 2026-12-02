@@ -5,7 +5,6 @@ import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
 import { RUN_TIMEOUT_MS, STOP_TIMEOUT_MS } from '../../../skeleton/src/safety.js';
 import { getChecks, getSettings, listJobs, saveJob, setCheck } from './storage.js';
 import { logicPick, type Candidate } from './suggest.js';
-import { pressesLine } from './presses-text.js';
 import { sumPresses } from './presses.js';
 import { MORNING_ALARM, DAY_MS, nextRunAt, withFinal } from './rehearsal.js';
 
@@ -118,12 +117,12 @@ export function createBg() {
             const text = `Done: ${skill.name}. I checked: the page says ${skill.success.text}.`;
             say(text);
             const hand = await refreshByHand(skill, counted);
-            void sendToTab(adapter.tabId, { type: 'proof', title: `Done: ${skill.name}`, lines: [`I checked: the page says ${skill.success.text}.`, ...(hand ? [pressesLine(hand)] : [])] }).catch(() => {});
+            void sendToTab(adapter.tabId, { type: 'proof', title: `Done: ${skill.name}`, check: skill.success.text, hand: hand ?? null }).catch(() => {});
             tell({ type: 'run-end', status: 'done', reason: '', message: text });
             return { ...out, log } as RunOutcome;
           }
           if (proof === 'stopped') { tell({ type: 'run-end', status: 'stopped', reason: '' }); return { status: 'stopped', log }; }
-          const why = `${skill.name} didn't finish. The page still doesn't say ${skill.success.text}.`;
+          const why = `${skill.name} didn't finish. The page still doesn't say "${skill.success.text}"`;
           tell({ type: 'status', text: why });
           void sendToTab(adapter.tabId, { type: 'run-state', running: false }).catch(() => {});
           const pick = await askChoice(adapter.tabId, why, false, { title: `${skill.name} didn't finish`, ids: ['retry', 'tell', 'stop'] });
@@ -139,7 +138,7 @@ export function createBg() {
         if (out.status !== 'failed') {
           if (out.status === 'done') {
             const hand = await refreshByHand(skill, counted);
-            if (hand && adapter.tabId !== null) void sendToTab(adapter.tabId, { type: 'proof', title: `Done: ${skill.name}`, lines: [pressesLine(hand)] }).catch(() => {});
+            if (hand && adapter.tabId !== null) void sendToTab(adapter.tabId, { type: 'proof', title: `Done: ${skill.name}`, check: null, hand }).catch(() => {});
           }
           tell({ type: 'run-end', status: out.status, reason: '' });
           return { ...out, log } as RunOutcome;

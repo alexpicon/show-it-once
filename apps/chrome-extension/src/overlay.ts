@@ -24,6 +24,14 @@ li.lit { background: #2f5d4a; color: #fff; font-weight: 700; outline: 3px solid 
 .hint { margin: 8px 0 0; color: #3f3e39; font-size: 16px; }
 .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 button { min-height: 48px; min-width: 48px; margin-top: 12px; padding: 8px 20px; font: 700 18px 'Hanken Grotesk', system-ui, sans-serif; border-radius: 12px; border: 1px solid #b3261e; background: #b3261e; color: #fff; cursor: pointer; }
+.check { margin: 0 0 12px; font-size: 18px; font-weight: 700; color: #1b3f31; }
+.done h2 { margin-bottom: 8px; }
+.rule { border: 0; border-top: 1px solid #dcd7cb; margin: 12px 0; }
+.big { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.big b { font: 300 40px/1 'Newsreader', Georgia, serif; color: #2f5d4a; font-variant-numeric: tabular-nums; }
+.big span { font-size: 20px; }
+.quiet { margin: 4px 0 0; color: #54534d; font-size: 16px; font-variant-numeric: tabular-nums; }
+button.close { background: #2f5d4a; border-color: #2f5d4a; margin-top: 8px; }
 :focus-visible { outline: 3px solid #1d1d1b; outline-offset: 3px; box-shadow: 0 0 0 6px #fff; }
 `;
 
@@ -48,6 +56,30 @@ export class Overlay {
   }
   get scanning() { return this.scanner?.state === 'scanning'; }
   setDwell(ms: number) { this.dwellMs = ms; this.scanner?.setDwell(ms); }
+
+  /** The done card: title, the green check line, the presses, and a Close button. No menu, no STOP. */
+  showDone(title: string, d: { check: string | null; hand: number | null }, onClose: () => void) {
+    this.scanner?.stop(); this.scanner = null; this.items = [];
+    const style = this.el('style'); style.textContent = OVERLAY_CSS;
+    const card = this.el('div', 'card done');
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', `Show It Once: ${title}`);
+    card.append(this.el('p', 'label', 'Switch mode'), this.el('h2', '', title));
+    const said: string[] = [title];
+    if (d.check !== null) { const t = `I checked: the page says "${d.check}"`; card.append(this.el('p', 'check', `✓ ${t}`)); said.push(t); }
+    if (d.hand !== null) {
+      card.append(this.el('hr', 'rule'));
+      const big = this.el('p', 'big'); big.append(this.el('b', '', '1'), this.el('span', '', 'press')); big.firstElementChild!.setAttribute('aria-hidden', 'true');
+      card.append(big, this.el('p', 'quiet', `By hand: about ${d.hand} ${d.hand === 1 ? 'press' : 'presses'}`));
+      said.push(`1 press. By hand: about ${d.hand} ${d.hand === 1 ? 'press' : 'presses'}`);
+    }
+    const close = this.el('button', 'close', 'Close'); close.type = 'button';
+    close.addEventListener('click', onClose);
+    card.append(close, this.live);
+    this.root.replaceChildren(style, card);
+    if (!this.host.isConnected) (this.doc.body ?? this.doc.documentElement).append(this.host);
+    this.visible = true;
+    this.announce(said.join('. ') + '.');
+  }
 
   private text(s: string) { return this.doc.createTextNode(s); }
   private el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {

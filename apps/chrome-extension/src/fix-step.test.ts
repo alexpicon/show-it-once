@@ -51,7 +51,7 @@ describe('fix one step', () => {
     expect(after.steps[1]).toMatchObject({ id: 's2', final: true, params: { name: 'Answer', url: A } });
     expect(after.steps).toHaveLength(3);
     expect((await getChecks()).j.ok).toBe(true);
-    expect(q('#fix-state').textContent).toMatch(/^Fixed · took \d+ s$/);
+    expect(q('#fix-state').textContent).toMatch(/^Fixed · (took \d+ s|checked again, OK)$/);
     // helper's own press of Answer, then the re-rehearsal: safe steps pressed, the final step (Answer) not
     expect(sim.clicks).toEqual(['Contacts', 'Answer', 'Contacts', 'Hang up']);
   });

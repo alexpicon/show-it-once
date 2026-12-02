@@ -129,7 +129,7 @@ describe('the suggestion card and Use', () => {
     expect(after.steps[1]).toMatchObject({ id: job.steps[1].id, final: true, action: 'click', params: { name: 'Answer', role: 'button', url: A }, expect: { name: 'Answer' } });
     expect(after.steps).toHaveLength(2);
     expect((await getChecks())[job.id].ok).toBe(true);
-    expect(q('#fix-state').textContent).toMatch(/^Fixed · took \d+ s$/);
+    expect(q('#fix-state').textContent).toMatch(/^Fixed · (took \d+ s|checked again, OK)$/);
     expect(sim.clicks).not.toContain('Answer');             // the final step is never pressed
   });
   it('with Chrome AI present, the card says so; "No, I\'ll show you" is the one-step re-teach', async () => {

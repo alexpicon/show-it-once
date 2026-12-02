@@ -178,3 +178,8 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Three upgrades in `.kiro/specs/proof-and-suggest/` (spec, five tasks, one commit each, all tests green): proof it worked (`success`, wait after run, No answer switch), presses saved (`byHand`), AI suggests the fix (look-alikes, logic pick, Chrome `LanguageModel` pick, suggestion card, Use).
 - Not checked in a real Chrome: `LanguageModel` itself (only a fake), the model download from the click, speech, the overlay proof card by eye, a second tab seeing No answer through a real storage event.
 - Dist rebuilt; nothing pushed.
+
+## Step 17
+- Fixed double period (quotes), rebuilt the done card (green check, big 1 press, Close button, 15 s auto-close), and "Fixed · checked again, OK" under 1 s; tests in `fix-proof-card.test.ts`, all green, dist rebuilt.
+- Assumption: spoken text unchanged (still has the success text's own period); the done card has no menu, Space/Escape close it first, then the menu returns.
+- The three fixes touch the same lines, so they went in one commit instead of three.

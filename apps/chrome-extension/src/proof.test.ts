@@ -57,7 +57,7 @@ describe('proof it worked', () => {
     const t = await sim.open(A);
     const run = bg.runJob(job('Connected'), { tabId: t.id });
     await wait(500);
-    const why = "Call Mom didn't finish. The page still doesn't say Connected.";
+    const why = "Call Mom didn't finish. The page still doesn't say \"Connected\"";
     expect(seen.find((m) => m.type === 'choices')).toMatchObject({ reason: why, options: [{ label: 'Try again' }, { label: 'Tell my helper' }, { label: 'Stop' }] });
     expect(sim.spoken.some((s) => s.includes(why))).toBe(true);
     await sim.chrome.runtime.sendMessage({ type: 'choice', id: 'stop' });

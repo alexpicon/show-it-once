@@ -102,7 +102,7 @@ export function mountPanel(doc: Document) {
   let sNone = false, sEdited = false;
   const showSuccess = () => {
     const t = sText.value.trim();
-    sLine.textContent = sNone || !t ? (sNone ? "Success: none. I won't check the page." : 'Success looks like: nothing yet. Do the last step and I will look at the page.') : `Success looks like: the page says ${t}.`;
+    sLine.textContent = sNone || !t ? (sNone ? "Success: none. I won't check the page." : 'Success looks like: nothing yet. Do the last step and I will look at the page.') : `Success looks like: the page says "${t}"`;
   };
   const successValue = (): string | null => (sNone ? null : sText.value.trim() || null);
   const resetSuccess = (text = '') => { sNone = false; sEdited = false; sText.value = text; showSuccess(); };
@@ -227,7 +227,7 @@ export function mountPanel(doc: Document) {
     else if (m?.type === 'run-end') { busy = false; clearInterval(pinger); try { keep?.disconnect(); } catch { /* closed */ } keep = null; }
     if (m?.type === 'fix-state' || m?.type === 'fix-done') card.hidden = true;
     if (m?.type === 'fix-state') setFix(m.text, m.teaching === true || m.text !== '');
-    else if (m?.type === 'fix-done') setFix(m.ok ? `Fixed · took ${m.seconds} s` : `Still broken. ${m.reason}`, false, m.ok === true);
+    else if (m?.type === 'fix-done') setFix(m.ok ? (Number(m.seconds) < 1 ? 'Fixed · checked again, OK' : `Fixed · took ${m.seconds} s`) : `Still broken. ${m.reason}`, false, m.ok === true);
     else if (m?.type === 'rehearse-state') { $('rehearse-state').textContent = m.text; busy = m.text !== ''; }
     else if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'success-guess') { if (!sEdited) { sNone = false; sText.value = m.text ?? ''; showSuccess(); } }

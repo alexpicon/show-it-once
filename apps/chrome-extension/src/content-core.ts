@@ -75,9 +75,10 @@ export function createContent(env: ContentEnv) {
     if (el && nameOf(el)) void env.send({ type: 'teach-click' });
   };
 
-  /** What the last run proved, shown on the card until the next run (or 12 s when there is no menu). */
-  let notice: { title: string; lines: string[] } | null = null;
+  /** What the last run proved: a card with Close, gone after 15 s. */
+  let notice: { title: string; check: string | null; hand: number | null } | null = null;
   let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  const closeNotice = () => { clearNotice(); render(); };
   const clearNotice = () => { notice = null; if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; } };
 
   function menuItems() {
@@ -99,8 +100,7 @@ export function createContent(env: ContentEnv) {
     if (running) {
       overlay.show(`Running ${running.name}`, [], { hint: 'Press Space or Escape to stop.' });
     } else if (notice) {
-      overlay.show(notice.title, switchOn ? menuItems() : [], { hint: notice.lines.join(' ') });
-      overlay.announce(`${notice.title}. ${notice.lines.join(' ')}`);
+      overlay.showDone(notice.title, { check: notice.check, hand: notice.hand }, closeNotice);
     } else if (switchOn) {
       overlay.show('Choose a job', menuItems(), { hint: jobs.length ? undefined : 'No jobs yet. Ask your helper to teach one.' });
     } else overlay.hide();
@@ -153,6 +153,7 @@ export function createContent(env: ContentEnv) {
       return;
     }
     if (running) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) stopNow(); return; }
+    if (notice && !choicesOpen && !typing(e.target)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) closeNotice(); return; }
     if (!switchOn && !choicesOpen) return;
     if (typing(e.target) && !choicesOpen) return; // the failure choices need the switch even from a text box
     e.preventDefault(); e.stopPropagation();
@@ -205,7 +206,7 @@ export function createContent(env: ContentEnv) {
       }
       case 'choices-off': choicesOpen = false; render(); return { ok: true };
       case 'rehearse-guard': guard = msg.on === true; return { ok: true };
-      case 'proof': clearNotice(); notice = { title: String(msg.title ?? ''), lines: Array.isArray(msg.lines) ? msg.lines.map(String) : [] }; if (!switchOn) noticeTimer = setTimeout(() => { notice = null; noticeTimer = null; render(); }, 12000); render(); return { ok: true };
+      case 'proof': clearNotice(); notice = { title: String(msg.title ?? ''), check: typeof msg.check === 'string' ? msg.check : null, hand: typeof msg.hand === 'number' ? msg.hand : null }; noticeTimer = setTimeout(() => { notice = null; noticeTimer = null; render(); }, 15000); render(); return { ok: true };
       case 'run-state': if (msg.running) clearNotice(); setRunning(msg.running ? { name: String(msg.name ?? '') } : null); render(); return { ok: true };
       default: return undefined;
     }

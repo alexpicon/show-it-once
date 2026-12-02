@@ -62,7 +62,7 @@ describe('counting presses by hand', () => {
     expect(document.querySelector('#jobs')!.textContent).toContain('Saves about 4 presses each time (1 press instead of 4).');
     const card = t.doc.getElementById('sio-overlay')!.shadowRoot!.textContent;
     expect(card).toContain('Done: Shop');
-    expect(card).toContain('1 press. By hand: about 4 presses.');
+    expect(card).toContain('By hand: about 4 presses');
   });
   it('an old job without byHand shows no presses line', async () => {
     await saveJob({ version: 1, id: 'o', name: 'Old', spokenLabel: 'Old', kind: 'screen', steps: [click('Two')] });
