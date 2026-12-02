@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run --passWithNoTests",
+    "pages": "vite src/pages --port 5174",
     "check:adapters": "vitest run --passWithNoTests skill-format"
   }
 }

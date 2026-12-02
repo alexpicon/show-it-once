@@ -39,6 +39,25 @@ The switch setup math is in `skeleton/src/calibration.ts`: it takes how long you
 
 `skeleton/ADAPTER.md` is one page: the 4 methods, the skill format, how `check()` gives a reason in plain words, and a tiny example. In Kiro, run `/new-adapter` in Kiro chat (or `.kiro/hooks/scripts/new-adapter.sh <name> [action]`). It makes `apps/<name>/` with an adapter, a skill-format test and a `package.json`, and adds it to the workspaces. The help chime is the first one made that way.
 
+## Install the extension
+
+The screen helper is also a Chrome extension (Manifest V3) that works on real websites. Other switch shortcuts replay blindly. Ours finds each button by its role and name, checks every step, and says out loud what went wrong.
+
+1. Download the repo and build the extension: `git clone` it (or download the ZIP), then `npm install && npm run build -w @show-it-once/chrome-extension`. This makes `apps/chrome-extension/dist`.
+2. Open `chrome://extensions` in Chrome and turn on **Developer mode** (top right).
+3. Press **Load unpacked** and pick the folder `apps/chrome-extension/dist`. Pin the clock-hand icon. Pressing it opens the side panel.
+
+### How to test it (2 minutes)
+
+1. Run `npm run pages -w @show-it-once/screen-helper` and open http://localhost:5174/video-call.html. Open the side panel and press **Teach a job**.
+2. On the page, press **Join**. The panel lists "Pressed Join". Type a name, leave "Taught by" as "a helper", press **Save**.
+3. Turn on **Switch mode**. A scanning menu appears over the page. Press **Space**: the job is read out loud as it lights up. Press **Space** again to run it. Press **Space** or **Escape** while it runs and it stops at once.
+4. Tick **Rename** on the page (Join becomes Answer) and run the job again. It stops and says "I can't find Join." The menu offers **Try again**, **Skip this step** (not on the last step) and **Tell my helper**.
+5. Untick **Rename**, tick **Redesign** (the round buttons move, the names stay) and run it: it still passes. In **Settings**, turn on **Compare: replay by spot**, run again, and see a replay that remembers where you clicked miss while ours finds the button.
+6. Try a real site: teach "Search" on any search box. Passwords are never recorded ("I don't record passwords.").
+
+Limits: it works on normal web pages, not `chrome://` pages, not inside iframes, and not inside closed shadow DOM. It can't see pictures, only names.
+
 ## Run it
 
 ```
@@ -79,6 +98,7 @@ Speed in a step is a 0..1 fraction of the Python cap in `motion.py`. Replay defa
 - LeRobot (Hugging Face, Apache-2.0) and the Hiwonder fork, for the SO-101 follower and leader arms. I only use them in `apps/arm-helper/service/so101.py`.
 - npm: `vite`, `typescript`, `vitest`, `fast-check`, `jsdom`.
 - Python: `websockets`, `pytest`, `pytest-asyncio`. `opencv-python` (`cv2`) is used for the camera check on real hardware only (`hiwonder_camera.py`). It never loads in `--fake` mode or in tests.
+- Chrome extension (`apps/chrome-extension`): no new npm packages. It uses the Chrome extension APIs (Manifest V3: storage, sidePanel, tabs, scripting, alarms, notifications) and reuses the existing `@fontsource` fonts. The icons are drawn by `apps/chrome-extension/scripts/make-icons.mjs` (Node only). The optional phone alert posts to ntfy.sh (free, topic only, off by default).
 - The browser Web Speech API (`speechSynthesis`) for speech. No cloud services.
 - Fonts, from the local `@fontsource` packages (no CDN): Newsreader and Hanken Grotesk, both SIL Open Font License 1.1. The licence text is in `web/public/fonts/<font>/OFL.txt` and ships with the build.
 - ffmpeg, only to make the placeholder arm clips.
