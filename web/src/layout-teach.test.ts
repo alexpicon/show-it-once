@@ -59,7 +59,7 @@ describe('teaching state', () => {
     ($('teach-name') as HTMLInputElement).value = 'Wave hello';
     $('teach-save').click();
     await vi.waitFor(() => expect($('teach-banner').hidden).toBe(true));
-    const mine = items().find((c) => c.textContent === 'Wave hello (screen)')!;
+    const mine = items().find((c) => c.getAttribute('aria-label') === 'Wave hello (screen)')!;
     expect(mine.classList.contains('sio-highlight')).toBe(true);
     expect(spoken).toContain('Wave hello, screen');
     await vi.advanceTimersByTimeAsync(4100);

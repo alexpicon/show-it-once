@@ -4,7 +4,7 @@ import { loadTaught, saveTaught, removeTaught } from './store.js';
 import type { Skill } from '../../skeleton/src/skill.js';
 
 const $ = (id: string) => document.getElementById(id)!;
-const items = () => [...$('sio-list').children].map((c) => c.textContent!);
+const items = () => [...$('sio-list').children].map((c) => c.getAttribute('aria-label')!);
 
 describe('combined menu', () => {
   it('lists arm and screen skills, labeled by kind', () => {

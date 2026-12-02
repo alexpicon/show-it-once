@@ -13,6 +13,7 @@ import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
 import { HelpChimeAdapter, type AudioContextLike } from '../../apps/help-chime/src/adapter.js';
 import { SwitchSetup, loadScanTime, saveScanTime, NOT_ENOUGH, secondsText, type SetupClock } from './switch-setup.js';
+import { markFor } from './marks.js';
 import { loadTaught, saveTaught, labelled, plainName } from './store.js';
 
 export interface AppOptions { speech?: Speech; storage?: Storage; clock?: Clock; dwellMs?: number; createAudio?: () => AudioContextLike | null; chimeMs?: number; setupClock?: SetupClock; random?: () => number; beep?: () => void }
@@ -149,6 +150,18 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     speech,
     clock: opts.clock,
     dwellMs: opts.dwellMs,
+    renderItem: (s, el) => {
+      const mark = doc.createElement('span');
+      mark.className = 'row-mark';
+      mark.innerHTML = markFor(s);
+      const body = doc.createElement('span');
+      body.className = 'row-body';
+      const name = doc.createElement('span');
+      name.className = 'row-name';
+      name.textContent = plainName(s.name);
+      body.append(name);
+      el.append(mark, body);
+    },
     onSelect: (s) => void run(s),
     onScan: () => { status.textContent = 'Scanning. Press Space when your job lights up.'; },
     onStop: () => { void engine?.stop(); player.cancel(); setup?.cancel(); },

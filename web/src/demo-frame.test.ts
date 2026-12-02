@@ -30,9 +30,9 @@ describe('demo frame', () => {
     btn('Call Mom').click(); btn('Join').click();
     ($('teach-name') as HTMLInputElement).value = 'My call';
     $('teach-save').click();
-    await vi.waitFor(() => expect($('sio-list').textContent).toContain('My call (screen)'));
+    await vi.waitFor(() => expect($('sio-list').innerHTML).toContain('aria-label="My call (screen)"'));
     await app.frame.show('music');
-    const taught = [...$('sio-list').children].find((c) => c.textContent!.startsWith('My call'));
+    const taught = [...$('sio-list').children].find((c) => c.getAttribute('aria-label')!.startsWith('My call'));
     expect(taught).toBeTruthy();
     expect(app.frame.page).toBe('music');
   });

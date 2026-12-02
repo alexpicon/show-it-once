@@ -106,3 +106,9 @@ footer p { max-width: 70ch; }
 .live-teach { margin: 32px auto; max-width: 720px; padding: 0 16px; }
 #log ol { list-style: none; padding: 0; margin: 12px 0 0; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* job marks */
+.row-mark { flex: none; width: 32px; height: 32px; color: var(--green); display: inline-flex; }
+.row-mark .mark { width: 100%; height: 100%; }
+.row-body { flex: 1; min-width: 0; display: block; }
+.row-name { display: block; font: 400 1.375rem/1.2 var(--serif); }

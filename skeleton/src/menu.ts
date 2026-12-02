@@ -11,6 +11,10 @@ export interface MenuOptions {
   onStop?(): void;
   /** Called when scanning starts. */
   onScan?(): void;
+  /** Optional: fills a menu row (the row keeps its aria-label, the skill name). */
+  renderItem?(skill: Skill, el: HTMLElement): void;
+  /** Optional: runs on each scan step, with the lit row. */
+  onHighlight?(index: number, skill: Skill, el: HTMLElement): void;
 }
 
 
@@ -85,6 +89,8 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
         c.classList.toggle('sio-highlight', on);
         if (on) list.setAttribute('aria-activedescendant', c.id);
       });
+      list.style.setProperty('--sio-dwell', `${scanner.dwellMs}ms`);
+      opts.onHighlight?.(i, s, list.children[i] as HTMLElement);
       const msg = `${s.spokenLabel}, item ${i + 1} of ${skills.length}`;
       announce(msg);
       speech.speak(s.spokenLabel);
@@ -159,7 +165,8 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       const r = validateSkill(input);
       if (!r.ok) { announce(r.reason); return r; }
       skills.push(r.skill);
-      const o = el('div', { role: 'option', id: `sio-opt-${skills.length}`, 'aria-selected': 'false', class: 'sio-item' }, r.skill.name);
+      const o = el('div', { role: 'option', id: `sio-opt-${skills.length}`, 'aria-selected': 'false', class: 'sio-item' }, opts.renderItem ? '' : r.skill.name);
+      if (opts.renderItem) { o.setAttribute('aria-label', r.skill.name); opts.renderItem(r.skill, o); }
       list.append(o);
       scanner.setItems(skills);
       announce(`Added ${r.skill.name}`);
