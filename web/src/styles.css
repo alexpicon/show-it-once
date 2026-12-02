@@ -69,9 +69,11 @@ label { display: block; margin-top: 14px; font-weight: 600; }
 .helpers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 28px clamp(16px, 4vw, 48px); max-width: 1500px; margin: 0 auto; border-top: 1px solid var(--rule); align-items: start; }
 @media (max-width: 800px) { .helpers { grid-template-columns: minmax(0, 1fr); } }
 .helper { min-width: 0; }
-.helper summary, .linklike { min-height: 48px; display: flex; align-items: center; cursor: pointer; color: var(--green); font: 600 0.85rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
-.linklike { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 4px; }
-.helper summary { color: var(--green); }
+.helper summary, .linklike { box-sizing: border-box; width: 100%; min-height: 48px; height: 48px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 0 18px; background: var(--panel); color: var(--green); border: 1px solid #8d8a7e; border-radius: 10px; font: 600 0.85rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; list-style: none; }
+.helper summary::-webkit-details-marker { display: none; }
+.helper summary::after { content: '+'; font-size: 1.25rem; font-weight: 400; }
+.helper[open] > summary::after { content: '\2212'; }
+.linklike { text-align: left; }
 #teach-tools, #speed-tools { padding: 8px 4px 16px; }
 .setup { border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); padding: 16px 20px; margin-top: 8px; }
 .setup h2 { font-size: 1.5rem; }
