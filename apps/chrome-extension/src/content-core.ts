@@ -116,6 +116,18 @@ export function createContent(env: ContentEnv) {
   };
   doc.addEventListener('keydown', onKey, true);
   doc.addEventListener('keyup', onKeyUp, true);
+  let storageListener: ((c: any) => void) | null = null;
+  /** Stops this copy for good: used when a newer copy takes over the page. */
+  function dispose() {
+    doc.removeEventListener('keydown', onKey, true);
+    doc.removeEventListener('keyup', onKeyUp, true);
+    if (storageListener) { try { chrome.storage.onChanged?.removeListener?.(storageListener); } catch { /* dead */ } storageListener = null; }
+    if (teacher) { void teacher.record(); teacher = null; }
+    try { env.keepAlive?.(false); } catch { /* dead */ }
+    overlay.hide();
+    disposed = true;
+  }
+  let disposed = false;
 
   async function handle(msg: any): Promise<any> {
     switch (msg?.type) {
@@ -157,19 +169,21 @@ export function createContent(env: ContentEnv) {
     jobs = parseJobs(st.jobs);
     checks = st.checks ?? {};
     switchOn = st.switchMode === true;
-    chrome.storage.onChanged?.addListener((c: any) => {
+    storageListener = (c: any) => {
+      if (disposed) return;
       if (c.settings) applySettings(c.settings.newValue ?? {});
       if (c.jobs) jobs = parseJobs(c.jobs.newValue);
       if (c.checks) checks = c.checks.newValue ?? {};
       if (c.switchMode) switchOn = c.switchMode.newValue === true;
       render();
-    });
+    };
+    chrome.storage.onChanged?.addListener(storageListener);
     const h = await env.send({ type: 'hello' });
     if (h?.teaching) startTeach(Number(h.startAt) || 0);
     if (h?.running) setRunning({ name: String(h.name ?? '') });
     render();
   }
-  return { handle, init, overlay, get state() { return { switchOn, running, choicesOpen }; } };
+  return { handle, init, dispose, overlay, get state() { return { switchOn, running, choicesOpen }; } };
 }
 
 import { loadSkill, saveSkill } from '../../../skeleton/src/skill.js';

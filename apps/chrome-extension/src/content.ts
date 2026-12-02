@@ -1,8 +1,10 @@
 import { Speech } from '../../../skeleton/src/speech.js';
+import { claimPage, type Owner } from './takeover.js';
 import { createContent } from './content-core.js';
 
-if ((window as any).__sioLoaded) throw new Error('already loaded');
-(window as any).__sioLoaded = true;
+const alive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
+const mine: Owner = { alive, dispose: () => core.dispose() };
+if (!claimPage(window as any, mine)) throw new Error('already loaded');
 const speech = new Speech();
 let port: { postMessage(m: any): void; disconnect(): void } | null = null; let pinger: ReturnType<typeof setInterval>;
 const core = createContent({
@@ -18,6 +20,7 @@ const core = createContent({
   },
 });
 chrome.runtime.onMessage.addListener((msg: any, _s: any, send: (r?: any) => void) => {
+  if (!alive()) return false;
   core.handle(msg).then(send, (e: Error) => send({ ok: false, error: e?.message ?? 'failed' }));
   return true;
 });
