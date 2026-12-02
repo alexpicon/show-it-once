@@ -3,6 +3,7 @@ import { nameOf, roleOf } from '../../screen-helper/src/a11y.js';
 import { isTextField } from '../../screen-helper/src/recorder.js';
 import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import type { Speech } from '../../../skeleton/src/speech.js';
+import type { JobCheck } from './rehearsal.js';
 import { Overlay } from './overlay.js';
 import { DEFAULT_SETTINGS, type Settings } from './storage.js';
 
@@ -30,6 +31,7 @@ export function createContent(env: ContentEnv) {
   let running: { name: string } | null = null;
   let choicesOpen = false;
   let jobs: Skill[] = [];
+  let checks: Record<string, JobCheck> = {};
   let settings: Settings = DEFAULT_SETTINGS;
 
   const overlay = new Overlay(doc, { speech: env.speech, dwellMs: settings.scanMs, onStop: () => { void env.send({ type: 'stop' }); } });
@@ -50,8 +52,16 @@ export function createContent(env: ContentEnv) {
       overlay.show(`Running ${running.name}`, [], { hint: 'Press Space or Escape to stop.' });
     } else if (switchOn) {
       overlay.show('Choose a job', jobs.map((j) => ({
-        label: j.name, spoken: j.spokenLabel,
-        onPick: () => { running = { name: j.name }; void env.send({ type: 'run-job', id: j.id }); render(); },
+        label: j.name, spoken: j.spokenLabel, tag: checks[j.id] && !checks[j.id].ok ? 'Needs a fix' : undefined,
+        onPick: () => {
+          if (checks[j.id] && !checks[j.id].ok) {
+            // a broken job is never run: say so, and tell the helper
+            const t = 'This one needs a fix. I told your helper.';
+            env.speech.speak(t); overlay.announce(t);
+            void env.send({ type: 'broken-picked', id: j.id });
+            return;
+          }
+          running = { name: j.name }; void env.send({ type: 'run-job', id: j.id }); render(); },
       })), { hint: jobs.length ? undefined : 'No jobs yet. Ask your helper to teach one.' });
     } else overlay.hide();
   }
@@ -125,13 +135,15 @@ export function createContent(env: ContentEnv) {
   }
 
   async function init() {
-    const st = await chrome.storage.local.get(['jobs', 'settings', 'switchMode']);
+    const st = await chrome.storage.local.get(['jobs', 'settings', 'switchMode', 'checks']);
     applySettings(st.settings ?? {});
     jobs = parseJobs(st.jobs);
+    checks = st.checks ?? {};
     switchOn = st.switchMode === true;
     chrome.storage.onChanged?.addListener((c: any) => {
       if (c.settings) applySettings(c.settings.newValue ?? {});
       if (c.jobs) jobs = parseJobs(c.jobs.newValue);
+      if (c.checks) checks = c.checks.newValue ?? {};
       if (c.switchMode) switchOn = c.switchMode.newValue === true;
       render();
     });

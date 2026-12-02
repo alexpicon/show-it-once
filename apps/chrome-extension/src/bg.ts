@@ -138,6 +138,8 @@ export function createBg() {
       await setCheck(skill.id, out.status === 'ok'
         ? { at, ok: true, reason: '', stepId: '', since: at }
         : { at, ok: false, reason: out.reason, stepId: out.stepId, since: prev && !prev.ok ? prev.since : at });
+      // tell the helper first: before the person finds out by a job failing
+      if (out.status === 'broken') await tellHelper(skill.name, out.reason, `${skill.name} broke: ${out.reason} Fix it?`);
     }
     return out;
   }
@@ -187,8 +189,8 @@ export function createBg() {
   }
 
   /** Tell my helper: a Chrome notification, and (only if a topic is set) the job name and reason to ntfy.sh. Nothing else is sent. */
-  async function tellHelper(job: string, reason: string) {
-    const message = `${job}: ${reason}`;
+  async function tellHelper(job: string, reason: string, text?: string) {
+    const message = text ?? `${job}: ${reason}`;
     try {
       await chrome.notifications.create(`sio-${Date.now()}`, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title: 'Show It Once needs help', message, priority: 2 });
     } catch { /* the notification is best effort */ }
@@ -245,6 +247,12 @@ export function createBg() {
       case 'rehearse-job': {
         const job = (await listJobs()).find((j) => j.id === msg.id);
         return job ? checkJob(job) : { status: 'broken', reason: "I can't find that job.", log: [] };
+      }
+      case 'broken-picked': {
+        const job = (await listJobs()).find((j) => j.id === msg.id);
+        const c = job ? (await getChecks())[job.id] : undefined;
+        if (job && c && !c.ok) await tellHelper(job.name, c.reason, `${job.name} needs a fix: ${c.reason} It was just picked. Fix it?`);
+        return { ok: true };
       }
       case 'rehearse-all': return { results: await rehearseAll() };
       case 'choice': pending?.(String(msg.id) as Choice); return { ok: true };

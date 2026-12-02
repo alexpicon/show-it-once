@@ -1,7 +1,7 @@
 import { Scanner, type Clock } from '../../../skeleton/src/scanner.js';
 import type { Speech } from '../../../skeleton/src/speech.js';
 
-export interface OverlayItem { label: string; spoken?: string; onPick(): void }
+export interface OverlayItem { label: string; spoken?: string; /** a quiet note shown beside the label, not spoken */ tag?: string; onPick(): void }
 export interface OverlayOptions { speech: Pick<Speech, 'speak' | 'cancel'>; clock?: Clock; dwellMs?: number; onStop?(): void }
 
 /** Studio look. Text is ink on white, or white on forest green (7.5:1). Items are 64px, buttons 48px. */
@@ -13,6 +13,7 @@ export const OVERLAY_CSS = `
 h2 { margin: 0 0 12px; font: 300 28px/1.15 'Newsreader', Georgia, serif; color: #1d1d1b; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 li { min-height: 64px; display: flex; align-items: center; padding: 12px 16px; border: 1px solid #8d8a7e; border-radius: 12px; background: #fff; color: #1d1d1b; font-size: 20px; }
+li .tag { margin-left: auto; padding-left: 12px; font-size: 14px; font-weight: 400; letter-spacing: .04em; }
 li.lit { background: #2f5d4a; color: #fff; font-weight: 700; outline: 3px solid #1d1d1b; outline-offset: 2px; border-color: #1d1d1b; font-size: 22px; }
 .dwell { margin: 12px 0 0; min-height: 24px; color: #1d1d1b; font-variant-numeric: tabular-nums; }
 .bar { display: block; height: 4px; margin-top: 4px; background: #dcd7cb; border-radius: 2px; overflow: hidden; }
@@ -62,7 +63,7 @@ export class Overlay {
     const h = this.el('h2', '', title);
     this.list = this.el('ul'); this.list.setAttribute('role', 'listbox'); this.list.setAttribute('aria-label', title);
     items.forEach((it, i) => {
-      const li = this.el('li', '', it.label); li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false'); li.id = `sio-item-${i}`;
+      const li = this.el('li', '', it.label); if (it.tag) li.append(this.el('span', 'tag', it.tag)); li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false'); li.id = `sio-item-${i}`;
       this.list.append(li);
     });
     this.dwell = this.el('p', 'dwell');
