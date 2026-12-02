@@ -1,4 +1,5 @@
-import { ScreenAdapter } from '../../screen-helper/src/adapter.js';
+import { ScreenAdapter, setValue } from '../../screen-helper/src/adapter.js';
+import { nameOf, roleOf } from '../../screen-helper/src/a11y.js';
 import { isTextField } from '../../screen-helper/src/recorder.js';
 import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import type { Speech } from '../../../skeleton/src/speech.js';
@@ -55,6 +56,20 @@ export function createContent(env: ContentEnv) {
     } else overlay.hide();
   }
 
+  /** The "replay by spot" option: click what sits at the stored point. No checks. Says what it hit. */
+  function runSpot(step: Step): { hit: string | null } {
+    const x = step.params.x, y = step.params.y;
+    if (typeof x !== 'number' || typeof y !== 'number') return { hit: null };
+    const at = (doc as any).elementFromPoint?.(x, y) as Element | null;
+    if (!at) return { hit: null };
+    let el: Element | null = at;
+    while (el && !roleOf(el)) el = el.parentElement;
+    const hit = el ? nameOf(el) || roleOf(el) : at.tagName.toLowerCase();
+    if (step.action === 'type') { if (el && isTextField(el)) setValue(el, String(step.params.text ?? '')); }
+    else ((el ?? at) as HTMLElement).click();
+    return { hit };
+  }
+
   function stopNow() {
     running = null;
     env.speech.cancel();
@@ -86,6 +101,7 @@ export function createContent(env: ContentEnv) {
       case 'say': env.speech.speak(String(msg.text)); return { ok: true };
       case 'check': return adapter.check(msg.step as Step);
       case 'run': await adapter.run(msg.step as Step); return { ok: true };
+      case 'run-spot': return runSpot(msg.step as Step);
       case 'stop': await adapter.stop(); env.speech.cancel(); return { ok: true };
       case 'choices': {
         running = null; choicesOpen = true;

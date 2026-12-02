@@ -75,6 +75,7 @@ export function mountPanel(doc: Document) {
   const choicesEl = $('choices');
   // any switch press stops a running job, also when the panel has focus
   let busy = false;
+  let spotRows = new Map<number, { n: number; text: string; result: string }>();
   doc.addEventListener('keydown', (e) => {
     if (!busy || (e.key !== ' ' && e.key !== 'Escape' && e.code !== 'Space')) return;
     e.preventDefault();
@@ -122,7 +123,18 @@ export function mountPanel(doc: Document) {
     else if (m?.type === 'run-end') busy = false;
     if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'note') noteEl.textContent = m.text;
-    else if (m?.type === 'run-start') { checks.replaceChildren(); runStatus.textContent = `Running ${m.name}`; }
+    else if (m?.type === 'run-start') { spotRows = new Map(); checks.replaceChildren(); runStatus.textContent = `Running ${m.name}`; }
+    else if (m?.type === 'compare-spot') { spotRows = new Map(m.rows.map((r: any) => [r.n, r])); }
+    else if (m?.type === 'check' && spotRows.size > 0) {
+      const spot = spotRows.get(m.n);
+      const li = doc.createElement('li');
+      const title = doc.createElement('strong'); title.textContent = m.text;
+      const pair = doc.createElement('div'); pair.className = 'pair';
+      const side = (who: string, text: string, ok: boolean) => { const d = doc.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${who}: ${text}`; return d; };
+      const ok = m.result === 'ok';
+      pair.append(side('By spot', spot ? spot.result : 'not replayed', !!spot && spot.result.startsWith('✓')), side('Ours', ok ? '✓ Found it by name' : `✗ ${m.result}`, ok));
+      li.append(title, pair); checks.append(li);
+    }
     else if (m?.type === 'check') {
       const li = doc.createElement('li');
       const ok = m.result === 'ok';

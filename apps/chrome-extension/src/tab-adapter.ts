@@ -14,6 +14,9 @@ export interface TabAdapterOptions {
   loadTimeoutMs?: number;
   onCheck?(step: Step, result: CheckResult): void;
   onTab?(tabId: number): void;
+  /** 'spot' replays stored click points with no checks (only for the compare option). */
+  mode?: 'name' | 'spot';
+  onSpot?(step: Step, hit: string | null): void;
 }
 
 /** Runs steps in a browser tab, across page loads. The content script does the checking and the clicking. */
@@ -63,6 +66,7 @@ export class TabAdapter implements Adapter {
 
   async check(step: Step): Promise<CheckResult> {
     await this.ensureTab(step);
+    if (this.o.mode === 'spot') return { ok: true };
     const r: CheckResult = await this.o.sendToTab(this.tabId!, { type: 'check', step });
     this.o.onCheck?.(step, r);
     return r;
@@ -71,7 +75,10 @@ export class TabAdapter implements Adapter {
   async run(step: Step): Promise<void> {
     const id = this.tabId!;
     try {
-      await this.o.sendToTab(id, { type: 'run', step });
+      if (this.o.mode === 'spot') {
+        const r = await this.o.sendToTab(id, { type: 'run-spot', step });
+        this.o.onSpot?.(step, r?.hit ?? null);
+      } else await this.o.sendToTab(id, { type: 'run', step });
     } catch (e) {
       // pressing a link can unload the page before it answers: fine if the tab is loading
       const tab: any = await chrome.tabs.get(id).catch(() => null);

@@ -63,7 +63,7 @@ export function createBg() {
     const adapter: TabAdapter = new TabAdapter({
       sendToTab, tabId: o.tabId, settleMs: settleMs.value,
       onTab: (id) => { void sendToTab(id, { type: 'run-state', running: true, name: skill.name }).catch(() => {}); },
-      onCheck: (step, r) => { n += 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : r.reason }); },
+      onCheck: (step, r) => { n = skill.steps.findIndex((x) => x.id === step.id) + 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : r.reason }); },
     });
     const say = (text: string) => {
       tell({ type: 'status', text });
@@ -74,6 +74,7 @@ export function createBg() {
     if (o.tabId !== undefined) void sendToTab(o.tabId, { type: 'run-state', running: true, name: skill.name }).catch(() => {});
     tell({ type: 'run-start', name: skill.name, total: skill.steps.length });
     try {
+      if ((await getSettings()).compare) await spotPass(skill, o.tabId, adapter);
       let steps = skill.steps;
       const log: LogEntry[] = [];
       for (;;) {
@@ -142,8 +143,27 @@ export function createBg() {
     }
   }
 
+  /** Compare option: replay by stored click points first (no checks), and report what each click hit. */
+  async function spotPass(skill: Skill, tabId: number | undefined, ours: TabAdapter) {
+    const rows: Array<{ n: number; text: string; result: string }> = [];
+    const spot = new TabAdapter({
+      sendToTab, tabId, mode: 'spot', settleMs: settleMs.value,
+      onSpot: (step, hit) => {
+        const want = String(step.params.name ?? '');
+        const ok = hit !== null && hit.toLowerCase() === want.toLowerCase();
+        rows.push({ n: skill.steps.findIndex((x) => x.id === step.id) + 1, text: describeStep(step), result: ok ? `✓ Hit ${want}` : hit === null ? '✗ Clicked nothing' : `✗ Clicked ${hit}, not ${want}` });
+      },
+    });
+    const eng = new Engine(spot, { speak: () => {} }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
+    spotEngine = eng;
+    try { await eng.run(skill); } finally { spotEngine = null; }
+    if (spot.tabId !== null && ours.tabId === null) ours.tabId = spot.tabId;
+    tell({ type: 'compare-spot', rows });
+  }
+  let spotEngine: Engine | null = null;
+
   /** STOP: works from anywhere, any time. */
-  async function stopRun() { pending?.('stop'); await current?.engine.stop(); }
+  async function stopRun() { pending?.('stop'); await spotEngine?.stop(); await current?.engine.stop(); }
 
   async function handle(msg: any, sender: any = {}): Promise<any> {
     switch (msg?.type) {
