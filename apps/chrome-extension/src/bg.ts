@@ -81,6 +81,8 @@ export function createBg() {
     const engine = new Engine(adapter, { speak: say }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
     current = { engine, adapter, name: skill.name };
     await chrome.alarms.create('sio-keepalive', { periodInMinutes: 0.4 });
+    // remembered outside memory: a restarted worker can tell that this job was cut off
+    await chrome.storage.session.set({ running: { id: skill.id, name: skill.name, tabId: o.tabId ?? null } });
     if (o.tabId !== undefined) void sendToTab(o.tabId, { type: 'run-state', running: true, name: skill.name }).catch(() => {});
     tell({ type: 'run-start', name: skill.name, total: skill.steps.length });
     try {
@@ -118,6 +120,7 @@ export function createBg() {
       current = null;
       if (last !== null) void sendToTab(last, { type: 'run-state', running: false }).catch(() => {});
       await chrome.alarms.clear('sio-keepalive');
+      await chrome.storage.session.remove('running');
     }
   }
 
@@ -164,6 +167,12 @@ export function createBg() {
   /** One alarm, once a day at the set time. Set again each time so a changed time or a clock change is picked up. */
   async function scheduleMorning() {
     const { rehearseAt } = await getSettings();
+    // already set for this time of day: leave it, so a restart does not push the alarm back
+    const have = await chrome.alarms.get(MORNING_ALARM);
+    if (have && have.periodInMinutes === DAY_MS / 60000 && typeof have.scheduledTime === 'number') {
+      const want = new Date(nextRunAt(rehearseAt, new Date())), at = new Date(have.scheduledTime);
+      if (at.getHours() === want.getHours() && at.getMinutes() === want.getMinutes()) return;
+    }
     await chrome.alarms.create(MORNING_ALARM, { when: nextRunAt(rehearseAt, new Date()), periodInMinutes: DAY_MS / 60000 });
   }
   async function onAlarm(a: { name: string }) {
@@ -175,7 +184,24 @@ export function createBg() {
   function install() {
     chrome.alarms.onAlarm.addListener((a: any) => { void onAlarm(a); });
     chrome.storage.onChanged?.addListener((c: any) => { if (c.settings && c.settings.newValue?.rehearseAt !== c.settings.oldValue?.rehearseAt) void scheduleMorning(); });
+    // a keepalive port from a page or the panel holds the worker open while a job runs; nothing to do with it
+    chrome.runtime.onConnect?.addListener(() => {});
     void scheduleMorning();
+    void reportCutOff();
+  }
+  /** The worker was restarted while a job ran: say so, and clear the leftover screens. */
+  async function reportCutOff() {
+    const { running } = await chrome.storage.session.get('running');
+    if (!running) return;
+    await chrome.storage.session.remove('running');
+    const text = `${running.name} was cut off. The browser stopped my helper. Please start it again.`;
+    tell({ type: 'status', text }); tell({ type: 'run-end', status: 'stopped', reason: '' });
+    if (typeof running.tabId === 'number') {
+      void sendToTab(running.tabId, { type: 'run-state', running: false }).catch(() => {});
+      void sendToTab(running.tabId, { type: 'choices-off' }).catch(() => {});
+      void sendToTab(running.tabId, { type: 'say', text }).catch(() => {});
+    }
+    await tellHelper(running.name, text, text);
   }
 
   /** Fix it: runs the safe steps before the broken one, opens that page and asks the helper to show only that step again. */
@@ -326,5 +352,5 @@ export function createBg() {
       default: return undefined;
     }
   }
-  return { handle, install, onAlarm, scheduleMorning, rehearseAll, checkJob, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs };
+  return { handle, install, onAlarm, scheduleMorning, rehearseAll, reportCutOff, checkJob, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs };
 }

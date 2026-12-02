@@ -103,6 +103,7 @@ export function mountPanel(doc: Document) {
   const choicesEl = $('choices');
   // any switch press stops a running job, also when the panel has focus
   let busy = false;
+  let keep: { postMessage(m: any): void; disconnect(): void } | null = null; let pinger: ReturnType<typeof setInterval>;
   let spotRows = new Map<number, { n: number; text: string; result: string }>();
   doc.addEventListener('keydown', (e) => {
     if (!busy || (e.key !== ' ' && e.key !== 'Escape' && e.code !== 'Space')) return;
@@ -163,8 +164,8 @@ export function mountPanel(doc: Document) {
   });
 
   chrome.runtime.onMessage.addListener((m: any) => {
-    if (m?.type === 'run-start') busy = true;
-    else if (m?.type === 'run-end') busy = false;
+    if (m?.type === 'run-start') { busy = true; if (!keep) { keep = chrome.runtime.connect?.({ name: 'sio-keepalive' }) ?? null; pinger = setInterval(() => { try { keep?.postMessage({ ping: true }); } catch { /* worker restarted */ } }, 20000); } }
+    else if (m?.type === 'run-end') { busy = false; clearInterval(pinger); try { keep?.disconnect(); } catch { /* closed */ } keep = null; }
     if (m?.type === 'fix-state') setFix(m.text, m.teaching === true || m.text !== '');
     else if (m?.type === 'fix-done') setFix(m.ok ? `Fixed · took ${m.seconds} s` : `Still broken. ${m.reason}`, false);
     else if (m?.type === 'rehearse-state') { $('rehearse-state').textContent = m.text; busy = m.text !== ''; }

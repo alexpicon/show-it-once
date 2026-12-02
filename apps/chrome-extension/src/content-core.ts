@@ -13,6 +13,8 @@ export interface ContentEnv {
   send(msg: any): Promise<any>;
   speech: Speech;
   url(): string;
+  /** Hold a connection to the service worker open while a job runs, so it does not fall asleep. */
+  keepAlive?(on: boolean): void;
 }
 
 /** True where Space and Escape belong to the person typing. */
@@ -38,6 +40,7 @@ export function createContent(env: ContentEnv) {
   let checks: Record<string, JobCheck> = {};
   let settings: Settings = DEFAULT_SETTINGS;
 
+  const setRunning = (r: { name: string } | null) => { const was = running !== null; running = r; if (was !== (r !== null)) env.keepAlive?.(r !== null); };
   const overlay = new Overlay(doc, { speech: env.speech, dwellMs: settings.scanMs, onStop: () => { void env.send({ type: 'stop' }); } });
 
   function startTeach(startAt: number) {
@@ -65,7 +68,7 @@ export function createContent(env: ContentEnv) {
             void env.send({ type: 'broken-picked', id: j.id });
             return;
           }
-          running = { name: j.name }; void env.send({ type: 'run-job', id: j.id }); render(); },
+          setRunning({ name: j.name }); void env.send({ type: 'run-job', id: j.id }); render(); },
       })), { hint: jobs.length ? undefined : 'No jobs yet. Ask your helper to teach one.' });
     } else overlay.hide();
   }
@@ -85,7 +88,7 @@ export function createContent(env: ContentEnv) {
   }
 
   function stopNow() {
-    running = null;
+    setRunning(null);
     env.speech.cancel();
     void env.send({ type: 'stop' });
     render();
@@ -124,7 +127,7 @@ export function createContent(env: ContentEnv) {
       case 'run-spot': return runSpot(msg.step as Step);
       case 'stop': await adapter.stop(); env.speech.cancel(); return { ok: true };
       case 'choices': {
-        running = null; choicesOpen = true;
+        setRunning(null); choicesOpen = true;
         const labels = (msg.options as Array<{ id: string; label: string }>).map((o) => o.label).join(', ');
         overlay.show('That step failed', (msg.options as Array<{ id: string; label: string }>).map((o) => ({
           label: o.label,
@@ -134,7 +137,7 @@ export function createContent(env: ContentEnv) {
       }
       case 'choices-off': choicesOpen = false; render(); return { ok: true };
       case 'rehearse-guard': guard = msg.on === true; return { ok: true };
-      case 'run-state': running = msg.running ? { name: String(msg.name ?? '') } : null; render(); return { ok: true };
+      case 'run-state': setRunning(msg.running ? { name: String(msg.name ?? '') } : null); render(); return { ok: true };
       default: return undefined;
     }
   }
@@ -163,7 +166,7 @@ export function createContent(env: ContentEnv) {
     });
     const h = await env.send({ type: 'hello' });
     if (h?.teaching) startTeach(Number(h.startAt) || 0);
-    if (h?.running) running = { name: String(h.name ?? '') };
+    if (h?.running) setRunning({ name: String(h.name ?? '') });
     render();
   }
   return { handle, init, overlay, get state() { return { switchOn, running, choicesOpen }; } };
