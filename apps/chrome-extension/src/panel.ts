@@ -47,6 +47,13 @@ export function mountPanel(doc: Document) {
   const sw = $<HTMLInputElement>('switchmode');
   sw.addEventListener('change', () => { void chrome.storage.local.set({ switchMode: sw.checked }); });
   void chrome.storage.local.get('switchMode').then((r: any) => { sw.checked = r.switchMode === true; });
+  // any switch press stops a running job, also when the panel has focus
+  let busy = false;
+  doc.addEventListener('keydown', (e) => {
+    if (!busy || (e.key !== ' ' && e.key !== 'Escape' && e.code !== 'Space')) return;
+    e.preventDefault();
+    if (!e.repeat) void send({ type: 'stop' });
+  }, true);
   const checks = $('checks'), runStatus = $('run-status');
   $('stop').addEventListener('click', () => { void send({ type: 'stop' }); });
 
@@ -85,6 +92,8 @@ export function mountPanel(doc: Document) {
   });
 
   chrome.runtime.onMessage.addListener((m: any) => {
+    if (m?.type === 'run-start') busy = true;
+    else if (m?.type === 'run-end') busy = false;
     if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'note') noteEl.textContent = m.text;
     else if (m?.type === 'run-start') { checks.replaceChildren(); runStatus.textContent = `Running ${m.name}`; }
