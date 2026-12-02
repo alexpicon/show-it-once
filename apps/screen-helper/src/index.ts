@@ -7,6 +7,9 @@ export function mountDemoPage(doc: Document): void {
   const status = doc.getElementById('status');
   const w = doc.defaultView as (Window & { __sioTimer?: number }) | null;
   if (w?.__sioTimer) { w.clearInterval(w.__sioTimer); w.__sioTimer = undefined; }
+  // demo switches on the video call page: Redesign moves the controls (CSS), Rename turns Join into Answer
+  doc.getElementById('redesign')?.addEventListener('change', (ev) => doc.body.setAttribute('data-redesign', String((ev.target as HTMLInputElement).checked)));
+  doc.getElementById('rename')?.addEventListener('change', (ev) => renameJoin(doc, (ev.target as HTMLInputElement).checked));
   doc.addEventListener('click', (ev) => {
     const el = (ev.target as Element | null)?.closest?.('[data-status]');
     if (!el) return;
@@ -27,4 +30,12 @@ function startTimer(doc: Document, w: (Window & { __sioTimer?: number }) | null)
   t.hidden = false;
   t.textContent = clock(0);
   w.__sioTimer = w.setInterval(() => { secs += 1; t.textContent = clock(secs); }, 1000);
+}
+
+/** Join <-> Answer: only the visible words change (the icon stays). */
+function renameJoin(doc: Document, answer: boolean) {
+  const btn = doc.querySelector('[data-timer]');
+  if (!btn) return;
+  const text = Array.from(btn.childNodes).reverse().find((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '');
+  if (text) text.textContent = answer ? 'Answer' : 'Join';
 }

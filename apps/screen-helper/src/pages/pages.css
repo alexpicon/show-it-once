@@ -47,3 +47,14 @@ body[data-muted="true"] .round.mute { background: var(--ink); color: #fff; }
 .controls.rounds { justify-content: center; gap: 24px; margin-top: 0; }
 @media (max-width: 480px) { main { padding-left: 16px; padding-right: 16px; } .callcopy { right: 16px; } .controls.rounds { gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* video call demo: switches that change the page so the checks have something to catch */
+.pagehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.pagehead h1 { margin: 0; }
+.demo-switches { display: flex; gap: 8px; }
+.demo-switches label { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px; font: 600 0.8125rem var(--sans); color: var(--ink); }
+.demo-switches input { width: 24px; height: 24px; margin: 0; }
+.demo-switches input:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* Redesign: the round controls move to the top and swap sides, names stay the same */
+body[data-redesign="true"] main .controls.rounds { order: -1; flex-direction: row-reverse; justify-content: flex-start; margin: 4px 0 8px; }
+body[data-redesign="true"] .pagehead { order: -2; }

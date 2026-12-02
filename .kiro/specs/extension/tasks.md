@@ -7,5 +7,5 @@
 - [x] 5. Any press stops. Test: `apps/chrome-extension/src/any-press.test.ts`.
 - [x] 6. Failure choices and Tell my helper. Test: `apps/chrome-extension/src/failure.test.ts`.
 - [x] 7. Compare: replay by spot. Test: `apps/chrome-extension/src/compare.test.ts`.
-- [ ] 8. Changing demo page. Test: `apps/screen-helper/src/pages-change.test.ts`.
+- [x] 8. Changing demo page. Test: `apps/screen-helper/src/pages-change.test.ts`.
 - [ ] 9. README. Test: `apps/chrome-extension/src/readme.test.ts`.
