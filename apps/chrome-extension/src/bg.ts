@@ -107,8 +107,7 @@ export function createBg() {
           continue;
         }
         if (choice === 'tell') {
-          await tellHelper(skill.name, out.reason);
-          say('I told your helper.');
+          if ((await tellHelper(skill.name, out.reason, undefined, say)) !== 'failed') say('I told your helper.');
           tell({ type: 'run-end', status: 'failed', reason: out.reason });
           return { status: 'failed', reason: out.reason, log };
         }
@@ -271,15 +270,26 @@ export function createBg() {
   }
 
   /** Tell my helper: a Chrome notification, and (only if a topic is set) the job name and reason to ntfy.sh. Nothing else is sent. */
-  async function tellHelper(job: string, reason: string, text?: string) {
+  const NTFY_FAILED = "I couldn't reach your helper's phone. I showed a notification instead.";
+  const ntfyMs = { value: 5000 };
+  async function tellHelper(job: string, reason: string, text?: string, say?: (t: string) => void): Promise<'ok' | 'off' | 'failed'> {
     const message = text ?? `${job}: ${reason}`;
     try {
       await chrome.notifications.create(`sio-${Date.now()}`, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title: 'Show It Once needs help', message, priority: 2 });
     } catch { /* the notification is best effort */ }
     const { ntfyTopic } = await getSettings();
-    if (/^[A-Za-z0-9_-]{1,64}$/.test(ntfyTopic)) {
-      try { await fetch(`https://ntfy.sh/${ntfyTopic}`, { method: 'POST', body: message }); } catch { /* offline: the notification already showed */ }
-    }
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(ntfyTopic)) return 'off';
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ntfyMs.value);
+    try {
+      const res = await fetch(`https://ntfy.sh/${ntfyTopic}`, { method: 'POST', body: message, signal: ctl.signal });
+      if (res && res.ok === false) throw new Error('ntfy said no');
+      return 'ok';
+    } catch {
+      // offline or too slow: the notification already showed
+      tell({ type: 'status', text: NTFY_FAILED }); say?.(NTFY_FAILED);
+      return 'failed';
+    } finally { clearTimeout(timer); }
   }
 
   /** Compare option: replay by stored click points first (no checks), and report what each click hit. */
@@ -335,7 +345,7 @@ export function createBg() {
       case 'broken-picked': {
         const job = (await listJobs()).find((j) => j.id === msg.id);
         const c = job ? (await getChecks())[job.id] : undefined;
-        if (job && c && !c.ok) await tellHelper(job.name, c.reason, `${job.name} needs a fix: ${c.reason} It was just picked. Fix it?`);
+        if (job && c && !c.ok) await tellHelper(job.name, c.reason, `${job.name} needs a fix: ${c.reason} It was just picked. Fix it?`, sender.tab?.id !== undefined ? (t) => { void sendToTab(sender.tab.id, { type: 'say', text: t }).catch(() => {}); } : undefined);
         return { ok: true };
       }
       case 'fix-start': return fixStart(String(msg.id));
@@ -352,5 +362,5 @@ export function createBg() {
       default: return undefined;
     }
   }
-  return { handle, install, onAlarm, scheduleMorning, rehearseAll, reportCutOff, checkJob, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs };
+  return { handle, install, onAlarm, scheduleMorning, rehearseAll, reportCutOff, ntfyMs, checkJob, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs };
 }

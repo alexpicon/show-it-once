@@ -42,7 +42,7 @@ describe('tell the helper first', () => {
     await setSettings({ ntfyTopic: 'mom-helper-7' });
     pages[A] = '<button>Resume</button>';
     await bg.checkJob(job('w', 'Watch my show', 'Play'));
-    expect(fetchMock).toHaveBeenCalledWith('https://ntfy.sh/mom-helper-7', { method: 'POST', body: "Watch my show broke: I can't find Play. Fix it?" });
+    expect(fetchMock).toHaveBeenCalledWith('https://ntfy.sh/mom-helper-7', { method: 'POST', body: "Watch my show broke: I can't find Play. Fix it?", signal: expect.any(AbortSignal) });
   });
   it('the switch menu tags a broken job quietly, and picking it says so, tells the helper and does not run it', async () => {
     const t = await sim.open('https://other.test/');

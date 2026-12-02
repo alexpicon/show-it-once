@@ -54,7 +54,7 @@ describe('the demo: Rename breaks the morning check, Fix it re-teaches Answer', 
     sim.chrome._fireAlarm('sio-morning'); await wait(100);
     expect(q('#jobs').textContent).toMatch(/Broken since today \d+:\d\d · I can't find Join\./);
     expect(sim.chrome._notes.map((n: any) => n[1].message)).toEqual(["Join the call broke: I can't find Join. Fix it?"]);
-    expect(fetchMock).toHaveBeenCalledWith('https://ntfy.sh/mom-helper-7', { method: 'POST', body: "Join the call broke: I can't find Join. Fix it?" });
+    expect(fetchMock).toHaveBeenCalledWith('https://ntfy.sh/mom-helper-7', { method: 'POST', body: "Join the call broke: I can't find Join. Fix it?", signal: expect.any(AbortSignal) });
     expect(sim.tabs).toHaveLength(0); // the background tab is closed
 
     // Fix it: show me Join again, press Answer

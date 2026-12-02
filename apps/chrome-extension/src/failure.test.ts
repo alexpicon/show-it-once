@@ -80,7 +80,7 @@ describe('when a step fails', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://ntfy.sh/mom-helper-7');
-    expect(init).toEqual({ method: 'POST', body: "Call Mom: I can't find Missing." });
+    expect(init).toEqual({ method: 'POST', body: "Call Mom: I can't find Missing.", signal: expect.any(AbortSignal) });
   });
   it('ignores a topic with odd characters', async () => {
     await setSettings({ ntfyTopic: 'a/b?x=1' });
