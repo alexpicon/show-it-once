@@ -4,7 +4,7 @@ import { describeStep } from './describe.js';
 import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
 import { RUN_TIMEOUT_MS, STOP_TIMEOUT_MS } from '../../../skeleton/src/safety.js';
 import { getChecks, getSettings, listJobs, saveJob, setCheck } from './storage.js';
-import { MORNING_ALARM, DAY_MS, nextRunAt } from './rehearsal.js';
+import { MORNING_ALARM, DAY_MS, nextRunAt, withFinal } from './rehearsal.js';
 
 const isWeb = (u?: string) => !!u && /^https?:\/\//.test(u);
 
@@ -122,7 +122,7 @@ export function createBg() {
     const adapter = new TabAdapter({ sendToTab, background: true, settleMs: settleMs.value });
     const engine = new Engine(adapter, { speak: () => {} }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
     rehearsing = engine;
-    try { return await engine.rehearse(skill); }
+    try { return await engine.rehearse(withFinal(skill)); }
     finally {
       rehearsing = null;
       if (adapter.tabId !== null) { try { await chrome.tabs.remove(adapter.tabId); } catch { /* already closed */ } }
@@ -260,7 +260,7 @@ export function createBg() {
     });
     const eng = new Engine(spot, { speak: () => {} }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
     spotEngine = eng;
-    try { await eng.run(skill); } finally { spotEngine = null; }
+    try { await eng.run(withFinal(skill)); } finally { spotEngine = null; }
     if (spot.tabId !== null && ours.tabId === null) ours.tabId = spot.tabId;
     tell({ type: 'compare-spot', rows });
   }
@@ -274,7 +274,7 @@ export function createBg() {
       case 'teach-start': return teachStart();
       case 'teach-save': return teachEnd({ name: String(msg.name ?? ''), by: String(msg.by ?? ''), finals: Array.isArray(msg.finals) ? msg.finals.map(Number) : undefined });
       case 'teach-cancel': return teachEnd();
-      case 'teach-state': { const t = await getTeach(); return { teaching: !!t && !t.fix, steps: t?.steps ?? [] }; }
+      case 'teach-state': { const t = await getTeach(); return { teaching: !!t && !t.fix, steps: t?.steps ?? [], lines: (t?.steps ?? []).map(describeStep) }; }
       case 'step-recorded': return queue(async () => {
         const t = await getTeach();
         if (!t || sender.tab?.id !== t.tabId) return undefined;

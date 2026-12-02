@@ -1,3 +1,11 @@
+import { isFinal, type Skill } from '../../../skeleton/src/skill.js';
+
+/** A job nobody marked final (helper unticked it, or an old job) counts its last step as final. */
+export function withFinal(skill: Skill): Skill {
+  if (skill.steps.length === 0 || skill.steps.some(isFinal)) return skill;
+  return { ...skill, steps: skill.steps.map((s, i) => (i === skill.steps.length - 1 ? { ...s, final: true } : s)) };
+}
+
 /** What the last rehearsal found, per job. */
 export interface JobCheck { at: number; ok: boolean; reason: string; stepId: string; /** when it first broke (this streak) */ since: number }
 
