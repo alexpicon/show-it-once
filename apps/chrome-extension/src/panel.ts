@@ -12,6 +12,7 @@ export function mountPanel(doc: Document) {
   <button type="button" id="teach" class="primary">Teach a job</button>
   <div id="teaching" hidden>
     <p class="rec" id="rec">Recording. Do the task on the page, once. I list each step below.</p>
+    <p class="quiet">Tick "Final step" on the step that does the real thing (Send, Call, Join, Play, Buy, Delete). The last step is ticked for you. A morning check never presses a final step.</p>
     <ol id="steps" class="lines" aria-label="Steps so far" aria-live="polite"></ol>
     <p id="note" class="quiet" role="status"></p>
     <form id="save" autocomplete="off">
@@ -56,7 +57,24 @@ export function mountPanel(doc: Document) {
   const send = (m: any): Promise<any> => Promise.resolve(chrome.runtime.sendMessage(m)).catch(() => undefined);
 
   const teachBtn = $('teach'), teaching = $('teaching'), stepsEl = $('steps'), noteEl = $('note'), msg = $('teach-msg');
-  const showLines = (lines: string[]) => stepsEl.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
+  // Final steps: the last step is final unless the helper ticks otherwise
+  let finals = new Set<number>(); let touched = false; let lastLines: string[] = [];
+  const finalList = () => (touched ? [...finals].sort((a, b) => a - b) : lastLines.length ? [lastLines.length - 1] : []);
+  const showLines = (lines: string[]) => {
+    lastLines = lines;
+    if (lines.length === 0) { finals = new Set(); touched = false; }
+    const on = new Set(finalList());
+    stepsEl.replaceChildren(...lines.map((t, i) => {
+      const li = doc.createElement('li');
+      const text = doc.createElement('span'); text.className = 'text'; text.textContent = t;
+      const lab = doc.createElement('label'); lab.className = 'inline final';
+      const box = doc.createElement('input'); box.type = 'checkbox'; box.checked = on.has(i);
+      box.setAttribute('aria-label', `Step ${i + 1} does the real thing (final step)`);
+      box.addEventListener('change', () => { if (!touched) { finals = new Set(finalList()); touched = true; } if (box.checked) finals.add(i); else finals.delete(i); });
+      const w = doc.createElement('span'); w.textContent = 'Final step';
+      lab.append(box, w); li.append(text, lab); return li;
+    }));
+  };
   const setTeaching = (on: boolean) => { teaching.hidden = !on; teachBtn.hidden = on; };
 
   const sw = $<HTMLInputElement>('switchmode');
@@ -111,7 +129,7 @@ export function mountPanel(doc: Document) {
   });
   $('save').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const r = await send({ type: 'teach-save', name: $<HTMLInputElement>('name').value, by: $<HTMLInputElement>('by').value });
+    const r = await send({ type: 'teach-save', name: $<HTMLInputElement>('name').value, by: $<HTMLInputElement>('by').value, finals: finalList() });
     if (!r?.ok) { msg.textContent = r?.reason ?? 'I could not save.'; return; }
     setTeaching(false); showLines([]); $<HTMLInputElement>('name').value = '';
     msg.textContent = `Saved ${r.skill.name}.`;

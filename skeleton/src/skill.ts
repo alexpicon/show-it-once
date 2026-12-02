@@ -5,7 +5,10 @@ export interface Step {
   action: string;
   params: Record<string, Json>;
   expect: Record<string, Json>;
+  /** The step that does the real thing (Send, Call, Join, Play, Buy, Delete). A rehearsal never runs it. */
+  final?: boolean;
 }
+export const isFinal = (s: Step): boolean => s.final === true;
 /** Who taught a skill, when (ISO date), and how many seconds the teaching took. */
 export interface Taught { by: string; at: string; seconds: number }
 export interface Skill {
@@ -44,6 +47,7 @@ export function validateSkill(input: unknown): SkillResult {
     if (!nonEmpty(s.id)) return { ok: false, reason: `Step ${n} is missing its id.` };
     if (!nonEmpty(s.action)) return { ok: false, reason: `Step ${n} is missing its action.` };
     if (!isObj(s.params)) return { ok: false, reason: `Step ${n} is missing its params.` };
+    if (s.final !== undefined && typeof s.final !== 'boolean') return { ok: false, reason: `Step ${n} has a bad final mark.` };
     if (!isObj(s.expect)) return { ok: false, reason: `Step ${n} is missing what to check.` };
   }
   return { ok: true, skill: input as unknown as Skill };

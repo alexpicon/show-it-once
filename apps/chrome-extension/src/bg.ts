@@ -35,7 +35,7 @@ export function createBg() {
     await sendToTab(tab.id, { type: 'teach-on', startAt: 0 });
     return { ok: true };
   }
-  async function teachEnd(save?: { name: string; by: string }) {
+  async function teachEnd(save?: { name: string; by: string; finals?: number[] }) {
     const t = await getTeach();
     if (!t) return { ok: false, reason: 'Nothing is being taught.' };
     try { await sendToTab(t.tabId, { type: 'teach-off' }); } catch { /* the tab is gone */ }
@@ -44,8 +44,11 @@ export function createBg() {
     const name = save.name.trim();
     if (!name) return { ok: false, reason: 'Give the job a name.' };
     if (t.steps.length === 0) return { ok: false, reason: 'No steps were taught.' };
+    // the last step is final unless the helper chose which steps are
+    const finals = new Set(Array.isArray(save.finals) ? save.finals : [t.steps.length - 1]);
+    const steps = t.steps.map((st, i) => { const { final: _drop, ...rest } = st; return finals.has(i) ? { ...rest, final: true } : rest; });
     const skill: Skill = {
-      version: 1, id: `ext-${Date.now().toString(36)}`, name, spokenLabel: name, kind: 'screen', steps: t.steps,
+      version: 1, id: `ext-${Date.now().toString(36)}`, name, spokenLabel: name, kind: 'screen', steps,
       taught: { by: save.by.trim() || 'a helper', at: new Date().toISOString(), seconds: Math.round((Date.now() - t.startedAt) / 1000) },
     };
     await saveJob(skill);
@@ -168,7 +171,7 @@ export function createBg() {
   async function handle(msg: any, sender: any = {}): Promise<any> {
     switch (msg?.type) {
       case 'teach-start': return teachStart();
-      case 'teach-save': return teachEnd({ name: String(msg.name ?? ''), by: String(msg.by ?? '') });
+      case 'teach-save': return teachEnd({ name: String(msg.name ?? ''), by: String(msg.by ?? ''), finals: Array.isArray(msg.finals) ? msg.finals.map(Number) : undefined });
       case 'teach-cancel': return teachEnd();
       case 'teach-state': { const t = await getTeach(); return { teaching: !!t, steps: t?.steps ?? [] }; }
       case 'step-recorded': return queue(async () => {

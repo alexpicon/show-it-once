@@ -12,7 +12,10 @@ const json: fc.Arbitrary<Json> = fc.letrec((t) => ({
 })).v as fc.Arbitrary<Json>;
 const rec = fc.dictionary(fc.string().filter((k) => k !== '__proto__'), json, { maxKeys: 3 });
 const ne = fc.string({ minLength: 1 }).filter((s) => s.trim() !== '');
-const step = fc.record({ id: ne, action: ne, params: rec, expect: rec });
+const step = fc.oneof(
+  fc.record({ id: ne, action: ne, params: rec, expect: rec }),
+  fc.record({ id: ne, action: ne, params: rec, expect: rec, final: fc.boolean() }),
+);
 const taught = fc.record({ by: fc.string(), at: fc.string(), seconds: fc.integer({ min: 0, max: 9999 }) });
 const base: fc.Arbitrary<Skill> = fc.record({
   version: fc.constant(1), id: ne, name: ne, spokenLabel: ne,
@@ -28,6 +31,13 @@ describe('skill format', () => {
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.skill).toEqual(s);
     }));
+  });
+  it('old skills without final still load, and a bad final is refused', () => {
+    const old = { version: 1, id: 'a', name: 'n', spokenLabel: 'l', kind: 'screen', steps: [{ id: 's', action: 'click', params: {}, expect: {} }] };
+    const r = loadSkill(JSON.stringify(old));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect('final' in r.skill.steps[0]).toBe(false);
+    expect(validateSkill({ ...old, steps: [{ ...old.steps[0], final: 'yes' }] }).ok).toBe(false);
   });
   const good: Skill = { version: 1, id: 'a', name: 'n', spokenLabel: 'l', kind: 'arm', steps: [] };
   it('rejects bad input with a reason', () => {

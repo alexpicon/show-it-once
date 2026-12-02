@@ -31,3 +31,5 @@ label.inline { display: flex; align-items: center; min-height: 48px; margin: 0; 
 .fail { color: #7a1a15; font-weight: 600; }
 details > summary { display: inline-flex; align-items: center; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+label.final { min-height: 48px; font-size: .9rem; }
