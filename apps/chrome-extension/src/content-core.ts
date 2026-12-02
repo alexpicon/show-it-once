@@ -6,6 +6,10 @@ import type { Speech } from '../../../skeleton/src/speech.js';
 import type { JobCheck } from './rehearsal.js';
 import { Overlay } from './overlay.js';
 import { DEFAULT_SETTINGS, type Settings } from './storage.js';
+import { newText, pageSays, snapshot } from './proof.js';
+
+/** How long after the last taught step the page is read for its "success" text. Tests shorten it. */
+export const successDelay = { ms: 700 };
 
 export interface ContentEnv {
   doc: Document;
@@ -43,16 +47,24 @@ export function createContent(env: ContentEnv) {
   const setRunning = (r: { name: string } | null) => { const was = running !== null; running = r; if (was !== (r !== null)) env.keepAlive?.(r !== null); };
   const overlay = new Overlay(doc, { speech: env.speech, dwellMs: settings.scanMs, onStop: () => { void env.send({ type: 'stop' }); } });
 
+  let guessTimer: ReturnType<typeof setTimeout> | null = null;
+  /** After the last taught step: what new text did the page show? Sent to the panel as a guess for "success". */
+  function guessSuccess() {
+    // the recorder runs before the page's own handlers, so this snapshot is the page as it was before the click
+    const before = snapshot(doc);
+    if (guessTimer) clearTimeout(guessTimer);
+    guessTimer = setTimeout(() => { guessTimer = null; if (teacher) void env.send({ type: 'success-guess', text: newText(before, doc) }); }, successDelay.ms);
+  }
   function startTeach(startAt: number) {
     teacher = new ScreenAdapter(
       doc,
       (t) => { env.speech.speak(t); void env.send({ type: 'note', text: t }); },
-      { url: env.url, spot: true, startAt, onStep: (step) => { void env.send({ type: 'step-recorded', step }); } },
+      { url: env.url, spot: true, startAt, onStep: (step) => { guessSuccess(); void env.send({ type: 'step-recorded', step }); } },
     );
     teacher.startTeaching();
     doc.addEventListener('click', onTeachClick, true);
   }
-  async function stopTeach() { doc.removeEventListener('click', onTeachClick, true); if (teacher) { await teacher.record(); teacher = null; } }
+  async function stopTeach() { if (guessTimer) { clearTimeout(guessTimer); guessTimer = null; } doc.removeEventListener('click', onTeachClick, true); if (teacher) { await teacher.record(); teacher = null; } }
   /** Tells the worker about a click the recorder should turn into a step (a named control, not a field or a secret), so it can notice if none arrives. */
   const onTeachClick = (e: Event) => {
     let el = e.target as Element | null;
@@ -61,23 +73,34 @@ export function createContent(env: ContentEnv) {
     if (el && nameOf(el)) void env.send({ type: 'teach-click' });
   };
 
+  /** What the last run proved, shown on the card until the next run (or 12 s when there is no menu). */
+  let notice: { title: string; lines: string[] } | null = null;
+  let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  const clearNotice = () => { notice = null; if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; } };
+
+  function menuItems() {
+    return jobs.map((j) => ({
+      label: j.name, spoken: j.spokenLabel, tag: checks[j.id] && !checks[j.id].ok ? 'Needs a fix' : undefined,
+      onPick: () => {
+        if (checks[j.id] && !checks[j.id].ok) {
+          // a broken job is never run: say so, and tell the helper
+          const t = 'This one needs a fix. I told your helper.';
+          env.speech.speak(t); overlay.announce(t);
+          void env.send({ type: 'broken-picked', id: j.id });
+          return;
+        }
+        clearNotice(); setRunning({ name: j.name }); void env.send({ type: 'run-job', id: j.id }); render(); },
+    }));
+  }
   function render() {
     if (choicesOpen) return;
     if (running) {
       overlay.show(`Running ${running.name}`, [], { hint: 'Press Space or Escape to stop.' });
+    } else if (notice) {
+      overlay.show(notice.title, switchOn ? menuItems() : [], { hint: notice.lines.join(' ') });
+      overlay.announce(`${notice.title}. ${notice.lines.join(' ')}`);
     } else if (switchOn) {
-      overlay.show('Choose a job', jobs.map((j) => ({
-        label: j.name, spoken: j.spokenLabel, tag: checks[j.id] && !checks[j.id].ok ? 'Needs a fix' : undefined,
-        onPick: () => {
-          if (checks[j.id] && !checks[j.id].ok) {
-            // a broken job is never run: say so, and tell the helper
-            const t = 'This one needs a fix. I told your helper.';
-            env.speech.speak(t); overlay.announce(t);
-            void env.send({ type: 'broken-picked', id: j.id });
-            return;
-          }
-          setRunning({ name: j.name }); void env.send({ type: 'run-job', id: j.id }); render(); },
-      })), { hint: jobs.length ? undefined : 'No jobs yet. Ask your helper to teach one.' });
+      overlay.show('Choose a job', menuItems(), { hint: jobs.length ? undefined : 'No jobs yet. Ask your helper to teach one.' });
     } else overlay.hide();
   }
 
@@ -95,7 +118,23 @@ export function createContent(env: ContentEnv) {
     return { hit };
   }
 
+  /** Waits until the page says the text. STOP, or a newer wait, ends it early. */
+  let waitCancel: (() => void) | null = null;
+  function waitText(text: string, ms: number): Promise<{ found: boolean; stopped?: boolean }> {
+    waitCancel?.();
+    return new Promise((resolve) => {
+      let timer: ReturnType<typeof setInterval>, limit: ReturnType<typeof setTimeout>;
+      const end = (r: { found: boolean; stopped?: boolean }) => { clearInterval(timer); clearTimeout(limit); if (waitCancel === cancel) waitCancel = null; resolve(r); };
+      const cancel = () => end({ found: false, stopped: true });
+      waitCancel = cancel;
+      const look = () => { if (pageSays(doc, text)) end({ found: true }); };
+      timer = setInterval(look, 150); limit = setTimeout(() => end({ found: false }), ms);
+      look();
+    });
+  }
+
   function stopNow() {
+    waitCancel?.();
     setRunning(null);
     env.speech.cancel();
     void env.send({ type: 'stop' });
@@ -146,11 +185,12 @@ export function createContent(env: ContentEnv) {
       case 'check': return adapter.check(msg.step as Step);
       case 'run': await adapter.run(msg.step as Step); return { ok: true };
       case 'run-spot': return runSpot(msg.step as Step);
-      case 'stop': await adapter.stop(); env.speech.cancel(); return { ok: true };
+      case 'wait-text': return waitText(String(msg.text ?? ''), Number(msg.ms) || 60000);
+      case 'stop': waitCancel?.(); await adapter.stop(); env.speech.cancel(); return { ok: true };
       case 'choices': {
         setRunning(null); choicesOpen = true;
         const labels = (msg.options as Array<{ id: string; label: string }>).map((o) => o.label).join(', ');
-        overlay.show('That step failed', (msg.options as Array<{ id: string; label: string }>).map((o) => ({
+        overlay.show(String(msg.title ?? 'That step failed'), (msg.options as Array<{ id: string; label: string }>).map((o) => ({
           label: o.label,
           onPick: () => { choicesOpen = false; overlay.hide(); void env.send({ type: 'choice', id: o.id }); },
         })), { reason: String(msg.reason), intro: `${msg.reason} Choose: ${labels}.`, startAfterMs: 4000, hint: 'Press Space when the right one lights up. Escape is STOP.' });
@@ -158,7 +198,8 @@ export function createContent(env: ContentEnv) {
       }
       case 'choices-off': choicesOpen = false; render(); return { ok: true };
       case 'rehearse-guard': guard = msg.on === true; return { ok: true };
-      case 'run-state': setRunning(msg.running ? { name: String(msg.name ?? '') } : null); render(); return { ok: true };
+      case 'proof': clearNotice(); notice = { title: String(msg.title ?? ''), lines: Array.isArray(msg.lines) ? msg.lines.map(String) : [] }; if (!switchOn) noticeTimer = setTimeout(() => { notice = null; noticeTimer = null; render(); }, 12000); render(); return { ok: true };
+      case 'run-state': if (msg.running) clearNotice(); setRunning(msg.running ? { name: String(msg.name ?? '') } : null); render(); return { ok: true };
       default: return undefined;
     }
   }

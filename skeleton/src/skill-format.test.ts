@@ -22,7 +22,7 @@ const base: fc.Arbitrary<Skill> = fc.record({
   kind: fc.constantFrom('arm' as const, 'screen' as const, 'mixed' as const, 'other' as const),
   steps: fc.array(step, { maxLength: 4 }),
 });
-const skill: fc.Arbitrary<Skill> = fc.oneof(base, fc.tuple(base, taught).map(([s, t]) => ({ ...s, taught: t })));
+const skill: fc.Arbitrary<Skill> = fc.oneof(base, fc.tuple(base, taught).map(([s, t]) => ({ ...s, taught: t })), fc.tuple(base, ne).map(([s, text]) => ({ ...s, success: { text } })));
 
 describe('skill format', () => {
   it('round trips', () => {

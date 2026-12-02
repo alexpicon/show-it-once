@@ -1,8 +1,8 @@
 import type { JobCheck } from './rehearsal.js';
 import { loadSkill, saveSkill, type Skill } from '../../../skeleton/src/skill.js';
 
-export interface Settings { ntfyTopic: string; compare: boolean; scanMs: number; speech: boolean; /** morning check time, hh:mm */ rehearseAt: string }
-export const DEFAULT_SETTINGS: Settings = { ntfyTopic: '', compare: false, scanMs: 2000, speech: true, rehearseAt: '07:00' };
+export interface Settings { ntfyTopic: string; compare: boolean; scanMs: number; speech: boolean; /** morning check time, hh:mm */ rehearseAt: string; /** how long to wait for the page to prove a job worked, seconds */ successSecs: number }
+export const DEFAULT_SETTINGS: Settings = { ntfyTopic: '', compare: false, scanMs: 2000, speech: true, rehearseAt: '07:00', successSecs: 60 };
 
 /** Jobs are kept as skill JSON strings (saveSkill), so what comes back is exactly what the skill format loads. */
 export async function listJobs(): Promise<Skill[]> {

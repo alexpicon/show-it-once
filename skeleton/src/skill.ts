@@ -19,6 +19,8 @@ export interface Skill {
   kind: 'arm' | 'screen' | 'mixed' | 'other';
   steps: Step[];
   taught?: Taught;
+  /** What the page says when the job worked. Checked after a run. */
+  success?: { text: string };
 }
 export type SkillResult = { ok: true; skill: Skill } | { ok: false; reason: string };
 
@@ -38,6 +40,10 @@ export function validateSkill(input: unknown): SkillResult {
     const t = input.taught;
     if (!isObj(t) || typeof t.by !== 'string' || typeof t.at !== 'string' || typeof t.seconds !== 'number')
       return { ok: false, reason: 'The skill has bad teaching info.' };
+  }
+  if (input.success !== undefined) {
+    const u = input.success;
+    if (!isObj(u) || typeof u.text !== 'string') return { ok: false, reason: 'The skill has a bad success text.' };
   }
   if (!Array.isArray(input.steps)) return { ok: false, reason: 'The skill has no list of steps.' };
   for (let i = 0; i < input.steps.length; i++) {

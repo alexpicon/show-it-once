@@ -13,13 +13,15 @@ export function mountDemoPage(doc: Document, opts: { storage?: Pick<Storage, 'ge
   // demo switches on the video call page: Redesign moves the controls (CSS), Rename turns Join into Answer.
   // Like a real site update they are saved in localStorage, applied on load, and applied in every open copy of the page (storage event).
   const store = opts.storage ?? safeStorage(w);
-  const apply = (key: 'redesign' | 'rename', on: boolean) => {
+  const KEYS = ['redesign', 'rename', 'noanswer'] as const;
+  type Key = typeof KEYS[number];
+  const apply = (key: Key, on: boolean) => {
     const box = doc.getElementById(key) as HTMLInputElement | null;
     if (box) box.checked = on;
-    if (key === 'redesign') doc.body.setAttribute('data-redesign', String(on)); else renameJoin(doc, on);
+    if (key === 'redesign') doc.body.setAttribute('data-redesign', String(on)); else if (key === 'noanswer') doc.body.setAttribute('data-noanswer', String(on)); else renameJoin(doc, on);
   };
-  const read = (key: 'redesign' | 'rename') => { try { return store?.getItem(DEMO_KEY + key) === '1'; } catch { return false; } };
-  for (const key of ['redesign', 'rename'] as const) {
+  const read = (key: Key) => { try { return store?.getItem(DEMO_KEY + key) === '1'; } catch { return false; } };
+  for (const key of KEYS) {
     if (read(key)) apply(key, true);
     doc.getElementById(key)?.addEventListener('change', (ev) => {
       const on = (ev.target as HTMLInputElement).checked;
@@ -29,17 +31,19 @@ export function mountDemoPage(doc: Document, opts: { storage?: Pick<Storage, 'ge
   }
   w?.addEventListener('storage', (ev) => {
     const k = (ev as StorageEvent).key;
-    if (k === null) { apply('redesign', read('redesign')); apply('rename', read('rename')); return; }
-    for (const key of ['redesign', 'rename'] as const) if (k === DEMO_KEY + key) apply(key, read(key));
+    if (k === null) { for (const key of KEYS) apply(key, read(key)); return; }
+    for (const key of KEYS) if (k === DEMO_KEY + key) apply(key, read(key));
   });
   doc.addEventListener('click', (ev) => {
     const el = (ev.target as Element | null)?.closest?.('[data-status]');
     if (!el) return;
-    if (status) status.textContent = el.getAttribute('data-status');
-    const state = el.getAttribute('data-state');
+    // No answer: Join keeps ringing and never connects (no "Joined" line, no timer)
+    const ringing = el.hasAttribute('data-timer') && doc.body.getAttribute('data-noanswer') === 'true';
+    if (status) status.textContent = ringing ? 'Calling Mom.' : el.getAttribute('data-status');
+    const state = ringing ? 'Ringing her tablet…' : el.getAttribute('data-state');
     if (state !== null) { const s = doc.getElementById('state'); if (s) s.textContent = state; }
     if (el.getAttribute('data-toggle') === 'muted') doc.body.setAttribute('data-muted', String(doc.body.getAttribute('data-muted') !== 'true'));
-    if (el.hasAttribute('data-timer')) startTimer(doc, w);
+    if (el.hasAttribute('data-timer') && !ringing) startTimer(doc, w);
   });
 }
 

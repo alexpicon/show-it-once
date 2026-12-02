@@ -28,7 +28,7 @@ export function createBg() {
   let chain: Promise<unknown> = Promise.resolve();
   const queue = <T>(f: () => Promise<T>): Promise<T> => { const p = chain.then(f, f); chain = p.catch(() => {}); return p; };
 
-  interface Teach { tabId: number; steps: Step[]; startedAt: number; /** Fix it: only the first step taught replaces step `index` of this job */ fix?: { jobId: string; index: number } }
+  interface Teach { tabId: number; steps: Step[]; startedAt: number; /** the page's new text after the last step: a guess for the job's success */ success?: string | null; /** Fix it: only the first step taught replaces step `index` of this job */ fix?: { jobId: string; index: number } }
   const getTeach = async (): Promise<Teach | null> => (await chrome.storage.local.get('teach')).teach ?? null;
   const setTeach = (t: Teach | null) => (t ? chrome.storage.local.set({ teach: t }) : chrome.storage.local.remove('teach'));
 
@@ -44,7 +44,7 @@ export function createBg() {
     }
     return { ok: true };
   }
-  async function teachEnd(save?: { name: string; by: string; finals?: number[] }) {
+  async function teachEnd(save?: { name: string; by: string; finals?: number[]; success?: string | null }) {
     const t = await getTeach();
     if (!t) return { ok: false, reason: 'Nothing is being taught.' };
     // check first: a Save that is refused keeps the teaching. Only Cancel or a real save clears it.
@@ -61,6 +61,9 @@ export function createBg() {
       version: 1, id: `ext-${Date.now().toString(36)}`, name, spokenLabel: name, kind: 'screen', steps,
       taught: { by: save.by.trim() || 'a helper', at: new Date().toISOString(), seconds: Math.round((Date.now() - t.startedAt) / 1000) },
     };
+    // the helper's own text wins (null = None); with no answer from the panel the page's guess is used
+    const proof = (save.success !== undefined ? save.success : t.success ?? null)?.trim();
+    if (proof) skill.success = { text: proof };
     await saveJob(skill);
     return { ok: true, skill };
   }
@@ -84,6 +87,8 @@ export function createBg() {
       onCheck: (step, r) => { n = skill.steps.findIndex((x) => x.id === step.id) + 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : r.reason }); },
     });
     const say = (text: string) => {
+      // a job with a proof says "Done" only after it has checked the page
+      if (skill.success && text === `Done. ${skill.name}`) return;
       tell({ type: 'status', text });
       if (adapter.tabId !== null) void sendToTab(adapter.tabId, { type: 'say', text }).catch(() => {});
     };
@@ -101,6 +106,29 @@ export function createBg() {
       for (;;) {
         const out = await engine.run({ ...skill, steps });
         log.push(...out.log);
+        if (out.status === 'done' && skill.success && adapter.tabId !== null) {
+          const proof = await waitForProof(adapter.tabId, skill.success.text, (await getSettings()).successSecs * 1000);
+          if (proof === 'found') {
+            const text = `Done: ${skill.name}. I checked: the page says ${skill.success.text}.`;
+            say(text);
+            void sendToTab(adapter.tabId, { type: 'proof', title: `Done: ${skill.name}`, lines: [`I checked: the page says ${skill.success.text}.`] }).catch(() => {});
+            tell({ type: 'run-end', status: 'done', reason: '', message: text });
+            return { ...out, log } as RunOutcome;
+          }
+          if (proof === 'stopped') { tell({ type: 'run-end', status: 'stopped', reason: '' }); return { status: 'stopped', log }; }
+          const why = `${skill.name} didn't finish. The page still doesn't say ${skill.success.text}.`;
+          tell({ type: 'status', text: why });
+          void sendToTab(adapter.tabId, { type: 'run-state', running: false }).catch(() => {});
+          const pick = await askChoice(adapter.tabId, why, false, { title: `${skill.name} didn't finish`, ids: ['retry', 'tell', 'stop'] });
+          if (pick === 'retry') { steps = skill.steps; void sendToTab(adapter.tabId, { type: 'run-state', running: true, name: skill.name }).catch(() => {}); continue; }
+          if (pick === 'tell') {
+            if ((await tellHelper(skill.name, why, undefined, say)) !== 'failed') say('I told your helper.');
+            tell({ type: 'run-end', status: 'failed', reason: why, message: why });
+            return { status: 'failed', reason: why, log };
+          }
+          tell({ type: 'run-end', status: 'stopped', reason: '' });
+          return { status: 'stopped', log };
+        }
         if (out.status !== 'failed') {
           tell({ type: 'run-end', status: out.status, reason: '' });
           return { ...out, log } as RunOutcome;
@@ -258,13 +286,33 @@ export function createBg() {
     tell({ type: 'fix-done', ok: out.status === 'ok', seconds, reason: out.status === 'broken' ? out.reason : out.status === 'ok' ? '' : 'I could not check it just now.' });
   }
 
+  /** After the steps: wait for the page to say the text. Survives a page change. 'stopped' if STOP came. */
+  let proofStop: (() => void) | null = null;
+  async function waitForProof(tabId: number, text: string, ms: number): Promise<'found' | 'missing' | 'stopped'> {
+    let stopped = false;
+    proofStop = () => { stopped = true; };
+    const end = Date.now() + ms;
+    try {
+      while (!stopped && Date.now() < end) {
+        try {
+          const r = await sendToTab(tabId, { type: 'wait-text', text, ms: end - Date.now() });
+          if (r?.found) return 'found';
+          if (r?.stopped || stopped) return 'stopped';
+          if (r && r.found === false) return 'missing';
+        } catch { /* the page is changing: look again in a moment */ }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      return stopped ? 'stopped' : 'missing';
+    } finally { proofStop = null; }
+  }
+
   type Choice = 'retry' | 'skip' | 'tell' | 'stop';
   let pending: ((c: Choice) => void) | null = null;
-  const CHOICE_LABELS: Record<string, string> = { retry: 'Try again', skip: 'Skip this step', tell: 'Tell my helper' };
+  const CHOICE_LABELS: Record<string, string> = { retry: 'Try again', skip: 'Skip this step', tell: 'Tell my helper', stop: 'Stop' };
 
   /** Shows and speaks the three choices on the page's scanning menu (and as buttons in the panel). */
-  function askChoice(tabId: number | null, reason: string, canSkip: boolean): Promise<Choice> {
-    const ids = ['retry', ...(canSkip ? ['skip'] : []), 'tell'];
+  function askChoice(tabId: number | null, reason: string, canSkip: boolean, o: { title?: string; ids?: string[] } = {}): Promise<Choice> {
+    const ids = o.ids ?? ['retry', ...(canSkip ? ['skip'] : []), 'tell'];
     const options = ids.map((id) => ({ id, label: CHOICE_LABELS[id] }));
     return new Promise<Choice>((resolve) => {
       pending = (c) => {
@@ -273,7 +321,7 @@ export function createBg() {
         tell({ type: 'choices-off' });
         resolve(c);
       };
-      if (tabId !== null) void sendToTab(tabId, { type: 'choices', reason, options }).catch(() => {});
+      if (tabId !== null) void sendToTab(tabId, { type: 'choices', reason, options, title: o.title }).catch(() => {});
       tell({ type: 'choices', reason, options });
     });
   }
@@ -322,14 +370,14 @@ export function createBg() {
   let spotEngine: Engine | null = null;
 
   /** STOP: works from anywhere, any time. */
-  async function stopRun() { pending?.('stop'); await fixEngine?.stop(); await rehearsing?.stop(); await spotEngine?.stop(); await current?.engine.stop(); }
+  async function stopRun() { pending?.('stop'); proofStop?.(); await fixEngine?.stop(); await rehearsing?.stop(); await spotEngine?.stop(); await current?.engine.stop(); }
 
   async function handle(msg: any, sender: any = {}): Promise<any> {
     switch (msg?.type) {
       case 'teach-start': return teachStart();
-      case 'teach-save': return teachEnd({ name: String(msg.name ?? ''), by: String(msg.by ?? ''), finals: Array.isArray(msg.finals) ? msg.finals.map(Number) : undefined });
+      case 'teach-save': return teachEnd({ name: String(msg.name ?? ''), by: String(msg.by ?? ''), finals: Array.isArray(msg.finals) ? msg.finals.map(Number) : undefined, success: typeof msg.success === 'string' || msg.success === null ? msg.success : undefined });
       case 'teach-cancel': return teachEnd();
-      case 'teach-state': { const t = await getTeach(); return { teaching: !!t && !t.fix, steps: t?.steps ?? [], lines: (t?.steps ?? []).map(describeStep) }; }
+      case 'teach-state': { const t = await getTeach(); return { teaching: !!t && !t.fix, success: t?.success ?? null, steps: t?.steps ?? [], lines: (t?.steps ?? []).map(describeStep) }; }
       case 'step-recorded': return queue(async () => {
         const t = await getTeach();
         if (!t) return undefined;
@@ -338,6 +386,14 @@ export function createBg() {
         t.steps.push(msg.step);
         await setTeach(t);
         tell({ type: 'teach-update', lines: t.steps.map(describeStep) });
+        return { ok: true };
+      });
+      case 'success-guess': return queue(async () => {
+        const t = await getTeach();
+        if (!t || t.fix || sender.tab?.id !== t.tabId) return undefined;
+        t.success = typeof msg.text === 'string' && msg.text ? msg.text : null;
+        await setTeach(t);
+        tell({ type: 'success-guess', text: t.success });
         return { ok: true };
       });
       case 'teach-click': {

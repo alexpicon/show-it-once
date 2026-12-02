@@ -15,6 +15,12 @@ export function mountPanel(doc: Document) {
     <p class="rec" id="rec">Recording. Do the task on the page, once. I list each step below.</p>
     <p class="quiet">Tick "Final step" on the step that does the real thing (Send, Call, Join, Play, Buy, Delete). The last step is ticked for you. A morning check never presses a final step.</p>
     <ol id="steps" class="lines" aria-label="Steps so far" aria-live="polite"></ol>
+    <div id="success-box">
+      <p id="success-line" class="quiet" role="status">Success looks like: nothing yet. Do the last step and I will look at the page.</p>
+      <label for="success-text">What the page should say (edit)</label>
+      <input id="success-text" type="text" autocomplete="off">
+      <button type="button" id="success-none">None</button>
+    </div>
     <p id="note" class="quiet" role="status"></p>
     <form id="save" autocomplete="off">
       <label for="name">Name of the job</label><input id="name" type="text">
@@ -45,6 +51,9 @@ export function mountPanel(doc: Document) {
     <label for="topic">Phone alert topic (optional)</label>
     <input type="text" id="topic" autocomplete="off" spellcheck="false">
     <p class="quiet" id="topic-help">Off by default. If you type a topic, "Tell my helper" also sends the job name and the reason to https://ntfy.sh/your-topic, so a phone with the free ntfy app can show it. Only those two things are sent, and only then. Anyone who knows the topic name can read them, so pick one that is hard to guess. Letters, numbers, - and _ only.</p>
+    <label for="proof-secs">Wait for the proof, seconds</label>
+    <input type="number" id="proof-secs" min="1" max="600" value="60">
+    <p class="quiet">After a job runs, I wait this long for the page to say what it said while you taught it.</p>
     <label class="inline" for="compare"><input type="checkbox" id="compare">Compare: replay by spot</label>
     <p class="quiet">For the demo: a replay that remembers where you clicked, like a screen recorder.</p>
   </details>
@@ -84,12 +93,25 @@ export function mountPanel(doc: Document) {
     }));
   };
   const setTeaching = (on: boolean) => { teaching.hidden = !on; teachBtn.hidden = on; };
+  // Success looks like: the page's new text, which the helper can edit or turn off (None)
+  const sText = $<HTMLInputElement>('success-text'), sLine = $('success-line');
+  let sNone = false, sEdited = false;
+  const showSuccess = () => {
+    const t = sText.value.trim();
+    sLine.textContent = sNone || !t ? (sNone ? "Success: none. I won't check the page." : 'Success looks like: nothing yet. Do the last step and I will look at the page.') : `Success looks like: the page says ${t}.`;
+  };
+  const successValue = (): string | null => (sNone ? null : sText.value.trim() || null);
+  const resetSuccess = (text = '') => { sNone = false; sEdited = false; sText.value = text; showSuccess(); };
+  sText.addEventListener('input', () => { sEdited = true; sNone = false; showSuccess(); });
+  $('success-none').addEventListener('click', () => { sNone = true; sEdited = true; sText.value = ''; showSuccess(); });
 
   const sw = $<HTMLInputElement>('switchmode');
   sw.addEventListener('change', () => { void chrome.storage.local.set({ switchMode: sw.checked }); });
   void chrome.storage.local.get('switchMode').then((r: any) => { sw.checked = r.switchMode === true; });
   const at = $<HTMLInputElement>('at');
   at.addEventListener('change', () => { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(at.value)) void patch({ rehearseAt: at.value }); });
+  const proofSecs = $<HTMLInputElement>('proof-secs');
+  proofSecs.addEventListener('change', () => { const n = Number(proofSecs.value); if (n >= 1 && n <= 600) void patch({ successSecs: n }); });
   const topic = $<HTMLInputElement>('topic'), scan = $<HTMLInputElement>('scan'), speechBox = $<HTMLInputElement>('speech'), compare = $<HTMLInputElement>('compare');
   const patch = async (p: Record<string, unknown>) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...(settings ?? {}), ...p } }); };
   topic.addEventListener('change', () => { const v = topic.value.trim(); if (v !== '' && !/^[A-Za-z0-9_-]{1,64}$/.test(v)) { topic.setAttribute('aria-invalid', 'true'); $('topic-help').textContent = 'That topic has characters I can\'t use. Letters, numbers, - and _ only.'; return; } topic.removeAttribute('aria-invalid'); void patch({ ntfyTopic: v }); });
@@ -97,7 +119,7 @@ export function mountPanel(doc: Document) {
   speechBox.addEventListener('change', () => { void patch({ speech: speechBox.checked }); });
   compare.addEventListener('change', () => { void patch({ compare: compare.checked }); });
   void chrome.storage.local.get('settings').then(({ settings }: any) => {
-    at.value = settings?.rehearseAt ?? '07:00'; topic.value = settings?.ntfyTopic ?? ''; scan.value = String(settings?.scanMs ?? 2000); speechBox.checked = settings?.speech !== false; compare.checked = settings?.compare === true;
+    at.value = settings?.rehearseAt ?? '07:00'; topic.value = settings?.ntfyTopic ?? ''; scan.value = String(settings?.scanMs ?? 2000); speechBox.checked = settings?.speech !== false; compare.checked = settings?.compare === true; proofSecs.value = String(settings?.successSecs ?? 60);
     $('scan-out').textContent = `${(Number(scan.value) / 1000).toFixed(1)} s`;
   });
   const choicesEl = $('choices');
@@ -147,18 +169,18 @@ export function mountPanel(doc: Document) {
     msg.textContent = '';
     const r = await send({ type: 'teach-start' });
     if (!r?.ok) { msg.textContent = r?.reason ?? 'I could not start. Try again.'; return; }
-    showLines([]); noteEl.textContent = ''; setTeaching(true);
+    showLines([]); resetSuccess(); noteEl.textContent = ''; setTeaching(true);
     $<HTMLInputElement>('name').focus();
   });
   $('cancel').addEventListener('click', async () => {
     await send({ type: 'teach-cancel' });
-    setTeaching(false); showLines([]); msg.textContent = 'Thrown away. Nothing was saved.';
+    setTeaching(false); showLines([]); resetSuccess(); msg.textContent = 'Thrown away. Nothing was saved.';
   });
   $('save').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const r = await send({ type: 'teach-save', name: $<HTMLInputElement>('name').value, by: $<HTMLInputElement>('by').value, finals: finalList() });
+    const r = await send({ type: 'teach-save', name: $<HTMLInputElement>('name').value, by: $<HTMLInputElement>('by').value, finals: finalList(), success: successValue() });
     if (!r?.ok) { msg.textContent = r?.reason ?? 'I could not save.'; return; }
-    setTeaching(false); showLines([]); $<HTMLInputElement>('name').value = '';
+    setTeaching(false); showLines([]); resetSuccess(); $<HTMLInputElement>('name').value = '';
     msg.textContent = `Saved ${r.skill.name}.`;
     await renderJobs();
   });
@@ -170,6 +192,7 @@ export function mountPanel(doc: Document) {
     else if (m?.type === 'fix-done') setFix(m.ok ? `Fixed · took ${m.seconds} s` : `Still broken. ${m.reason}`, false);
     else if (m?.type === 'rehearse-state') { $('rehearse-state').textContent = m.text; busy = m.text !== ''; }
     else if (m?.type === 'teach-update') showLines(m.lines);
+    else if (m?.type === 'success-guess') { if (!sEdited) { sNone = false; sText.value = m.text ?? ''; showSuccess(); } }
     else if (m?.type === 'note') noteEl.textContent = m.text;
     else if (m?.type === 'run-start') { spotRows = new Map(); checks.replaceChildren(); runStatus.textContent = `Running ${m.name}`; }
     else if (m?.type === 'compare-spot') { spotRows = new Map(m.rows.map((r: any) => [r.n, r])); }
@@ -196,7 +219,7 @@ export function mountPanel(doc: Document) {
     }
     else if (m?.type === 'choices-off') { choicesEl.hidden = true; choicesEl.replaceChildren(); }
     else if (m?.type === 'status') runStatus.textContent = m.text;
-    else if (m?.type === 'run-end') runStatus.textContent = { done: 'Done.', failed: `Stopped. ${m.reason}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? '';
+    else if (m?.type === 'run-end') runStatus.textContent = m.message ?? ({ done: 'Done.', failed: `Stopped. ${m.reason}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? '');
     return false;
   });
   chrome.storage?.onChanged?.addListener((c: any) => { if (c.jobs || c.checks) void renderJobs(); });
@@ -204,7 +227,7 @@ export function mountPanel(doc: Document) {
   void (async () => {
     await renderJobs();
     const s = await send({ type: 'teach-state' });
-    if (s?.teaching) { setTeaching(true); showLines(s.lines ?? []); }
+    if (s?.teaching) { setTeaching(true); showLines(s.lines ?? []); if (s.success) resetSuccess(s.success); }
   })();
   return { renderJobs };
 }
