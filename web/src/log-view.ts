@@ -29,6 +29,15 @@ export function secsText(secs: number): string {
   return secs < 0.05 ? 'under 0.1 s' : `${secs.toFixed(1)} s`;
 }
 
+const SVG = (inner: string) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">${inner}</svg>`;
+/** One shape per state, so the state is never colour only. */
+export const GLYPHS: Record<'pending' | 'passed' | 'failed' | 'stopped', { name: string; svg: string }> = {
+  passed: { name: 'check', svg: SVG('<path d="M3.5 8.5l3 3 6-7"/>') },
+  failed: { name: 'cross', svg: SVG('<path d="M4 4l8 8M12 4l-8 8"/>') },
+  stopped: { name: 'square', svg: SVG('<rect x="4.5" y="4.5" width="7" height="7" fill="currentColor"/>') },
+  pending: { name: 'ring', svg: SVG('<circle cx="8" cy="8" r="4.5"/>') },
+};
+
 export type TimelineState = 'pending' | 'passed' | 'failed' | 'stopped';
 export interface Entry { li: HTMLElement }
 
@@ -66,6 +75,8 @@ export class LogView {
     li.dataset.state = 'pending';
     const mk = (cls: string, text: string, tag: 'span' | 'p' = 'span') => { const e = doc.createElement(tag); e.className = cls; e.textContent = text; return e; };
     const dot = mk('tl-dot', '');
+    dot.dataset.glyph = GLYPHS.pending.name;
+    dot.innerHTML = GLYPHS.pending.svg;
     dot.setAttribute('aria-hidden', 'true');
     li.append(dot, mk('tl-state', 'Waiting.'), mk('tl-label', label), mk('tl-looked', looked), mk('tl-secs', ''));
     this.list.append(li);
@@ -73,6 +84,9 @@ export class LogView {
   }
   private set(e: Entry, state: TimelineState, word: string, secs?: number, reason?: string) {
     e.li.dataset.state = state;
+    const dot = e.li.querySelector('.tl-dot') as HTMLElement;
+    dot.dataset.glyph = GLYPHS[state].name;
+    dot.innerHTML = GLYPHS[state].svg;
     e.li.querySelector('.tl-state')!.textContent = word;
     if (secs !== undefined) e.li.querySelector('.tl-secs')!.textContent = secsText(secs);
     if (reason) {
