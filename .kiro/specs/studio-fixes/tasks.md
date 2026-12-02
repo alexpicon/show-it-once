@@ -7,7 +7,7 @@
 - [x] 5. One safety line in the jobs panel, full text in About. Test: `web/src/fix-safety.test.ts`.
 - [x] 6. Same quiet control style for the three helpers. Test: `web/src/fix-controls.test.ts`.
 - [x] 7. Row info for old jobs. Test: `web/src/fix-rowinfo.test.ts`.
-- [ ] 8. Speech token. Test: `skeleton/src/speech-race.test.ts`.
+- [x] 8. Speech token. Test: `skeleton/src/speech-race.test.ts`.
 - [ ] 9. SPEAKING in ink. Test: `web/src/fix-speaking.test.ts`.
 - [ ] 10. Dot glyphs and words. Test: `web/src/fix-dots.test.ts`.
 - [ ] 11. Run count rule. Test: `web/src/fix-runcount.test.ts`.
