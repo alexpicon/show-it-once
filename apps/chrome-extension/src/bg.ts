@@ -52,7 +52,7 @@ export function createBg() {
     return { ok: true, skill };
   }
 
-  let current: { engine: Engine; adapter: TabAdapter } | null = null;
+  let current: { engine: Engine; adapter: TabAdapter; name: string } | null = null;
   const settleMs = { value: 300 };
 
   /** Runs a job in a tab. The Engine does the check before every step, timeouts and plain reasons. */
@@ -62,6 +62,7 @@ export function createBg() {
     let n = 0;
     const adapter: TabAdapter = new TabAdapter({
       sendToTab, tabId: o.tabId, settleMs: settleMs.value,
+      onTab: (id) => { void sendToTab(id, { type: 'run-state', running: true, name: skill.name }).catch(() => {}); },
       onCheck: (step, r) => { n += 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : r.reason }); },
     });
     const say = (text: string) => {
@@ -69,14 +70,17 @@ export function createBg() {
       if (adapter.tabId !== null) void sendToTab(adapter.tabId, { type: 'say', text }).catch(() => {});
     };
     const engine = new Engine(adapter, { speak: say }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
-    current = { engine, adapter };
+    current = { engine, adapter, name: skill.name };
+    if (o.tabId !== undefined) void sendToTab(o.tabId, { type: 'run-state', running: true, name: skill.name }).catch(() => {});
     tell({ type: 'run-start', name: skill.name, total: skill.steps.length });
     try {
       const out = await engine.run(skill);
       tell({ type: 'run-end', status: out.status, reason: out.status === 'failed' ? out.reason : '' });
       return out;
     } finally {
+      const last = adapter.tabId;
       current = null;
+      if (last !== null) void sendToTab(last, { type: 'run-state', running: false }).catch(() => {});
       await chrome.alarms.clear('sio-keepalive');
     }
   }
@@ -111,6 +115,7 @@ export function createBg() {
       case 'hello': {
         const t = await getTeach();
         if (t && sender.tab?.id === t.tabId) return { teaching: true, startAt: t.steps.length };
+        if (current && current.adapter.tabId === sender.tab?.id) return { running: true, name: current.name };
         return {};
       }
       default: return undefined;

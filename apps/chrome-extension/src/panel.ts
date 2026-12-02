@@ -26,6 +26,11 @@ export function mountPanel(doc: Document) {
   <h2 id="h-jobs" class="label">Jobs</h2>
   <ul id="jobs" class="jobs"></ul>
 </section>
+<section aria-labelledby="h-switch">
+  <h2 id="h-switch" class="label">Switch mode</h2>
+  <label class="inline" for="switchmode"><input type="checkbox" id="switchmode">Switch mode</label>
+  <p class="quiet">Shows the scanning menu over the page. Space is the switch. Escape is STOP.</p>
+</section>
 <section aria-labelledby="h-checks">
   <h2 id="h-checks" class="label">Checks</h2>
   <p id="run-status" class="quiet" role="status"></p>
@@ -39,6 +44,9 @@ export function mountPanel(doc: Document) {
   const showLines = (lines: string[]) => stepsEl.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
   const setTeaching = (on: boolean) => { teaching.hidden = !on; teachBtn.hidden = on; };
 
+  const sw = $<HTMLInputElement>('switchmode');
+  sw.addEventListener('change', () => { void chrome.storage.local.set({ switchMode: sw.checked }); });
+  void chrome.storage.local.get('switchMode').then((r: any) => { sw.checked = r.switchMode === true; });
   const checks = $('checks'), runStatus = $('run-status');
   $('stop').addEventListener('click', () => { void send({ type: 'stop' }); });
 

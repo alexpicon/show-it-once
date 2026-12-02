@@ -1,13 +1,23 @@
 import { ScreenAdapter } from '../../screen-helper/src/adapter.js';
-import type { Step } from '../../../skeleton/src/skill.js';
+import { isTextField } from '../../screen-helper/src/recorder.js';
+import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import type { Speech } from '../../../skeleton/src/speech.js';
+import { Overlay } from './overlay.js';
+import { DEFAULT_SETTINGS, type Settings } from './storage.js';
 
 export interface ContentEnv {
   doc: Document;
   /** Sends a message to the service worker. */
   send(msg: any): Promise<any>;
-  speech: Pick<Speech, 'speak' | 'cancel'>;
+  speech: Speech;
   url(): string;
+}
+
+/** True where Space and Escape belong to the person typing. */
+function typing(target: EventTarget | null): boolean {
+  const t = target as HTMLElement | null;
+  if (!t || !t.tagName) return false;
+  return isTextField(t) || t.isContentEditable === true || t.tagName === 'SELECT';
 }
 
 /** Everything the content script does on one page. content.ts wires it to chrome; tests wire it to a fake. */
@@ -15,6 +25,13 @@ export function createContent(env: ContentEnv) {
   const { doc } = env;
   const adapter = new ScreenAdapter(doc);
   let teacher: ScreenAdapter | null = null;
+  let switchOn = false;
+  let running: { name: string } | null = null;
+  let choicesOpen = false;
+  let jobs: Skill[] = [];
+  let settings: Settings = DEFAULT_SETTINGS;
+
+  const overlay = new Overlay(doc, { speech: env.speech, dwellMs: settings.scanMs, onStop: () => { void env.send({ type: 'stop' }); } });
 
   function startTeach(startAt: number) {
     teacher = new ScreenAdapter(
@@ -26,6 +43,42 @@ export function createContent(env: ContentEnv) {
   }
   async function stopTeach() { if (teacher) { await teacher.record(); teacher = null; } }
 
+  function render() {
+    if (choicesOpen) return;
+    if (running) {
+      overlay.show(`Running ${running.name}`, [], { hint: 'Press Space or Escape to stop.' });
+    } else if (switchOn) {
+      overlay.show('Choose a job', jobs.map((j) => ({
+        label: j.name, spoken: j.spokenLabel,
+        onPick: () => { running = { name: j.name }; void env.send({ type: 'run-job', id: j.id }); render(); },
+      })), { hint: jobs.length ? undefined : 'No jobs yet. Ask your helper to teach one.' });
+    } else overlay.hide();
+  }
+
+  function stopNow() {
+    running = null;
+    env.speech.cancel();
+    void env.send({ type: 'stop' });
+    render();
+  }
+
+  const onKey = (e: KeyboardEvent) => {
+    const space = e.key === ' ' || e.code === 'Space';
+    if (!space && e.key !== 'Escape') return;
+    if (running) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) stopNow(); return; }
+    if (!switchOn && !choicesOpen) return;
+    if (typing(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat) return;
+    if (space) overlay.switchPress(); else overlay.stopPress();
+  };
+  // a focused button would also click on Space keyup
+  const onKeyUp = (e: KeyboardEvent) => {
+    if ((e.key === ' ' || e.code === 'Space') && (running || switchOn || choicesOpen) && !typing(e.target)) { e.preventDefault(); e.stopPropagation(); }
+  };
+  doc.addEventListener('keydown', onKey, true);
+  doc.addEventListener('keyup', onKeyUp, true);
+
   async function handle(msg: any): Promise<any> {
     switch (msg?.type) {
       case 'teach-on': startTeach(Number(msg.startAt) || 0); return { ok: true };
@@ -34,13 +87,39 @@ export function createContent(env: ContentEnv) {
       case 'check': return adapter.check(msg.step as Step);
       case 'run': await adapter.run(msg.step as Step); return { ok: true };
       case 'stop': await adapter.stop(); env.speech.cancel(); return { ok: true };
+      case 'run-state': running = msg.running ? { name: String(msg.name ?? '') } : null; render(); return { ok: true };
       default: return undefined;
     }
   }
 
+  function applySettings(s: Partial<Settings>) {
+    settings = { ...DEFAULT_SETTINGS, ...s };
+    env.speech.setEnabled(settings.speech);
+    overlay.setDwell(settings.scanMs);
+  }
+
   async function init() {
+    const st = await chrome.storage.local.get(['jobs', 'settings', 'switchMode']);
+    applySettings(st.settings ?? {});
+    jobs = parseJobs(st.jobs);
+    switchOn = st.switchMode === true;
+    chrome.storage.onChanged?.addListener((c: any) => {
+      if (c.settings) applySettings(c.settings.newValue ?? {});
+      if (c.jobs) jobs = parseJobs(c.jobs.newValue);
+      if (c.switchMode) switchOn = c.switchMode.newValue === true;
+      render();
+    });
     const h = await env.send({ type: 'hello' });
     if (h?.teaching) startTeach(Number(h.startAt) || 0);
+    if (h?.running) running = { name: String(h.name ?? '') };
+    render();
   }
-  return { handle, init };
+  return { handle, init, overlay, get state() { return { switchOn, running, choicesOpen }; } };
+}
+
+import { loadSkill, saveSkill } from '../../../skeleton/src/skill.js';
+function parseJobs(raw: unknown): Skill[] {
+  const out: Skill[] = [];
+  for (const t of Array.isArray(raw) ? raw : []) { const r = loadSkill(typeof t === 'string' ? t : saveSkill(t)); if (r.ok) out.push(r.skill); }
+  return out;
 }

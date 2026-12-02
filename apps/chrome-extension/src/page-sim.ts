@@ -1,6 +1,7 @@
 // Test helper: tabs that hold small fake web pages. Each page gets the real content core.
 import { makeFakeChrome, type FakeChrome } from './fake-chrome.js';
 import { createContent } from './content-core.js';
+import { Speech } from '../../../skeleton/src/speech.js';
 
 export interface SimTab { id: number; url: string; status: 'loading' | 'complete'; doc: Document; core: ReturnType<typeof createContent> | null; active: boolean }
 export interface Sim {
@@ -47,7 +48,7 @@ export function makeSim(pages: Record<string, string>): Sim {
     t.core = createContent({
       doc,
       send: (m) => chrome.runtime._fromTab(m, t.id),
-      speech: { speak: (x: string) => { spoken.push(x); }, cancel() {} },
+      speech: new Speech({ speak: (u: any) => { spoken.push(u.text); }, cancel() {} } as any),
       url: () => t.url,
     });
     void t.core.init();
