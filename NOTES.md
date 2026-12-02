@@ -130,3 +130,4 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 
 ## Step 12: Chrome extension
 - Task 1: extension skeleton in `apps/chrome-extension` (MV3 manifest, clock-hand icons made by `npm run icons`, vite build to `dist`, jobs in chrome.storage.local as skill JSON). Spec in `.kiro/specs/extension/`.
+- Task 2: teaching from the side panel (steps in plain words, `type` steps, no passwords or card/one-time-code fields, url per step, Save asks name + Taught by, Cancel discards). Recorder got optional `url`, `spot`, `onStep`; clicks on text boxes are no longer recorded (the typing is).

@@ -1,0 +1,77 @@
+import { Engine } from '../../../skeleton/src/engine.js';
+import type { Skill, Step } from '../../../skeleton/src/skill.js';
+import { describeStep } from './describe.js';
+import { listJobs, saveJob } from './storage.js';
+
+const isWeb = (u?: string) => !!u && /^https?:\/\//.test(u);
+
+/** The service worker's brain. background.ts wires it to chrome.runtime. */
+export function createBg() {
+  /** Sends to a tab's content script, injecting it first if the page was open before the extension was loaded. */
+  async function sendToTab(tabId: number, msg: any): Promise<any> {
+    try {
+      return await chrome.tabs.sendMessage(tabId, msg);
+    } catch {
+      await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+      return chrome.tabs.sendMessage(tabId, msg);
+    }
+  }
+  const tell = (msg: any) => { try { void Promise.resolve(chrome.runtime.sendMessage(msg)).catch(() => {}); } catch { /* panel closed */ } };
+
+  /** Steps arrive close together: handle them one at a time so none is lost. */
+  let chain: Promise<unknown> = Promise.resolve();
+  const queue = <T>(f: () => Promise<T>): Promise<T> => { const p = chain.then(f, f); chain = p.catch(() => {}); return p; };
+
+  interface Teach { tabId: number; steps: Step[]; startedAt: number }
+  const getTeach = async (): Promise<Teach | null> => (await chrome.storage.local.get('teach')).teach ?? null;
+  const setTeach = (t: Teach | null) => (t ? chrome.storage.local.set({ teach: t }) : chrome.storage.local.remove('teach'));
+
+  async function teachStart() {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (!tab || !isWeb(tab.url)) return { ok: false, reason: 'Open a website first, then press Teach a job.' };
+    await setTeach({ tabId: tab.id, steps: [], startedAt: Date.now() });
+    await sendToTab(tab.id, { type: 'teach-on', startAt: 0 });
+    return { ok: true };
+  }
+  async function teachEnd(save?: { name: string; by: string }) {
+    const t = await getTeach();
+    if (!t) return { ok: false, reason: 'Nothing is being taught.' };
+    try { await sendToTab(t.tabId, { type: 'teach-off' }); } catch { /* the tab is gone */ }
+    await setTeach(null);
+    if (!save) return { ok: true };
+    const name = save.name.trim();
+    if (!name) return { ok: false, reason: 'Give the job a name.' };
+    if (t.steps.length === 0) return { ok: false, reason: 'No steps were taught.' };
+    const skill: Skill = {
+      version: 1, id: `ext-${Date.now().toString(36)}`, name, spokenLabel: name, kind: 'screen', steps: t.steps,
+      taught: { by: save.by.trim() || 'a helper', at: new Date().toISOString(), seconds: Math.round((Date.now() - t.startedAt) / 1000) },
+    };
+    await saveJob(skill);
+    return { ok: true, skill };
+  }
+
+  async function handle(msg: any, sender: any = {}): Promise<any> {
+    switch (msg?.type) {
+      case 'teach-start': return teachStart();
+      case 'teach-save': return teachEnd({ name: String(msg.name ?? ''), by: String(msg.by ?? '') });
+      case 'teach-cancel': return teachEnd();
+      case 'teach-state': { const t = await getTeach(); return { teaching: !!t, steps: t?.steps ?? [] }; }
+      case 'step-recorded': return queue(async () => {
+        const t = await getTeach();
+        if (!t || sender.tab?.id !== t.tabId) return undefined;
+        t.steps.push(msg.step);
+        await setTeach(t);
+        tell({ type: 'teach-update', lines: t.steps.map(describeStep) });
+        return { ok: true };
+      });
+      case 'note': tell({ type: 'note', text: String(msg.text) }); return undefined;
+      case 'hello': {
+        const t = await getTeach();
+        if (t && sender.tab?.id === t.tabId) return { teaching: true, startAt: t.steps.length };
+        return {};
+      }
+      default: return undefined;
+    }
+  }
+  return { handle, sendToTab, tell, Engine, listJobs };
+}

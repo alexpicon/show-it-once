@@ -1,14 +1,14 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
 import type { Step } from '../../../skeleton/src/skill.js';
 import { findByRoleName, isEnabled, isVisible } from './a11y.js';
-import { Recorder } from './recorder.js';
+import { Recorder, type RecorderOptions } from './recorder.js';
 
 export class ScreenAdapter implements Adapter {
   private recorder: Recorder;
   private cancelled = false;
   private pending: Array<() => void> = [];
-  constructor(private root: Document, private speak: (t: string) => void = () => {}) {
-    this.recorder = new Recorder(root, speak);
+  constructor(private root: Document, private speak: (t: string) => void = () => {}, recorderOptions: RecorderOptions = {}) {
+    this.recorder = new Recorder(root, speak, recorderOptions);
   }
 
   /** Teach mode: call startTeaching(), let the helper click, then record() returns the steps. */
@@ -37,6 +37,7 @@ export class ScreenAdapter implements Adapter {
     if (!r.el) throw new Error(r.reason);
     if (this.cancelled) return;
     const el = r.el as HTMLElement;
+    if (step.action === 'type') { setValue(el, String(step.params.text ?? '')); return; }
     // no focus(): it would move focus into the iframe and the pedals (Space, Escape) would stop reaching the menu
     el.click();
   }
@@ -45,4 +46,19 @@ export class ScreenAdapter implements Adapter {
     this.cancelled = true;
     for (const f of this.pending.splice(0)) f();
   }
+}
+
+/** Sets a text box's value the way a person typing would: through the native setter (works for React boxes), then input and change events. */
+export function setValue(el: Element, text: string): void {
+  const win = el.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'input' || tag === 'textarea') {
+    const proto = tag === 'input' ? win?.HTMLInputElement.prototype : win?.HTMLTextAreaElement.prototype;
+    const set = proto && Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+    if (set) set.call(el, text); else (el as HTMLInputElement).value = text;
+  } else {
+    el.textContent = text;
+  }
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
 }
