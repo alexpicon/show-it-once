@@ -7,5 +7,9 @@
     "test": "vitest run --passWithNoTests",
     "build": "vite build",
     "dev": "vite"
+  },
+  "devDependencies": {
+    "@fontsource/hanken-grotesk": "^5.3.0",
+    "@fontsource/newsreader": "^5.3.0"
   }
 }
