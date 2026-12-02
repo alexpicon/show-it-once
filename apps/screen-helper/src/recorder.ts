@@ -25,12 +25,37 @@ export function isTextField(el: Element): boolean {
   return !NON_TEXT.includes((el.getAttribute('type') || 'text').toLowerCase());
 }
 
-/** Passwords, card fields and one-time codes are never recorded. */
-export function isSensitiveField(el: Element): boolean {
-  if (el.tagName.toLowerCase() === 'input' && (el.getAttribute('type') || '').toLowerCase() === 'password') return true;
-  const ac = (el.getAttribute('autocomplete') || '').toLowerCase();
-  return /(^|\s)(cc-[a-z-]+|one-time-code|current-password|new-password)(\s|$)/.test(ac);
+const SENSITIVE_WORDS = /(^|[^a-z])(card|cvc|cvv|otp)|credit.?card|security.?code|one.?time|verification.?code/i;
+const CODE_WORDS = /code|pin|digit|token|verif|secur/i;
+
+/** All the words a person or a script gave this field: name, id, label, placeholder. */
+function fieldWords(el: Element): string {
+  const doc = el.ownerDocument;
+  const parts = ['name', 'id', 'aria-label', 'placeholder', 'title'].map((a) => el.getAttribute(a) || '');
+  const id = el.getAttribute('id');
+  if (id) for (const l of Array.from(doc.querySelectorAll('label'))) if (l.getAttribute('for') === id) parts.push(l.textContent || '');
+  const wrap = el.closest('label'); if (wrap) parts.push(wrap.textContent || '');
+  for (const ref of (el.getAttribute('aria-labelledby') || '').split(/\s+/)) if (ref) parts.push(doc.getElementById(ref)?.textContent || '');
+  return parts.join(' ');
 }
+
+/** What kind of secret a field holds, if any. */
+export function sensitiveKind(el: Element): 'password' | 'card' | null {
+  if (el.tagName.toLowerCase() === 'input' && (el.getAttribute('type') || '').toLowerCase() === 'password') return 'password';
+  const ac = (el.getAttribute('autocomplete') || '').toLowerCase();
+  if (/(^|\s)(current-password|new-password)(\s|$)/.test(ac)) return 'password';
+  if (/(^|\s)(cc-[a-z-]+|one-time-code)(\s|$)/.test(ac)) return 'card';
+  const words = fieldWords(el);
+  if (SENSITIVE_WORDS.test(words)) return 'card';
+  const max = Number(el.getAttribute('maxlength'));
+  if ((el.getAttribute('inputmode') || '').toLowerCase() === 'numeric' && ((max >= 3 && max <= 4) || (max >= 6 && max <= 8)) && CODE_WORDS.test(words)) return 'card';
+  return null;
+}
+
+/** Passwords, card fields and one-time codes are never recorded. */
+export function isSensitiveField(el: Element): boolean { return sensitiveKind(el) !== null; }
+export const CARD_MESSAGE = "I don't record card numbers or codes.";
+const refuse = (el: Element) => (sensitiveKind(el) === 'card' ? CARD_MESSAGE : PASSWORD_MESSAGE);
 
 export class Recorder {
   steps: Step[] = [];
@@ -52,7 +77,7 @@ export class Recorder {
   private handler = (ev: Event) => {
     const target = this.target(ev);
     if (!target) return;
-    if (isSensitiveField(target)) { this.speak(PASSWORD_MESSAGE); return; }
+    if (isSensitiveField(target)) { this.speak(refuse(target)); return; }
     if (isTextField(target)) return; // the typing is recorded when the field changes
     let el: Element | null = target;
     while (el && !roleOf(el)) el = el.parentElement;
@@ -66,7 +91,7 @@ export class Recorder {
   private changeHandler = (ev: Event) => {
     const el = this.target(ev) as HTMLInputElement | null;
     if (!el || !isTextField(el)) return;
-    if (isSensitiveField(el)) { this.speak(PASSWORD_MESSAGE); return; }
+    if (isSensitiveField(el)) { this.speak(refuse(el)); return; }
     const role = roleOf(el) ?? 'textbox';
     const name = nameOf(el);
     if (!name) { this.speak(UNNAMED_MESSAGE); return; }

@@ -4,7 +4,7 @@ import { createContent } from './content-core.js';
 if ((window as any).__sioLoaded) throw new Error('already loaded');
 (window as any).__sioLoaded = true;
 const speech = new Speech();
-let port: chrome.runtime.Port | null = null; let pinger: ReturnType<typeof setInterval>;
+let port: { postMessage(m: any): void; disconnect(): void } | null = null; let pinger: ReturnType<typeof setInterval>;
 const core = createContent({
   doc: document,
   send: (m) => Promise.resolve(chrome.runtime.sendMessage(m)).catch(() => undefined),
