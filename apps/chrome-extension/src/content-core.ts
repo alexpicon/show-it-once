@@ -1,6 +1,6 @@
 import { ScreenAdapter, setValue } from '../../screen-helper/src/adapter.js';
 import { nameOf, roleOf } from '../../screen-helper/src/a11y.js';
-import { isTextField } from '../../screen-helper/src/recorder.js';
+import { isSensitiveField, isTextField } from '../../screen-helper/src/recorder.js';
 import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import type { Speech } from '../../../skeleton/src/speech.js';
 import type { JobCheck } from './rehearsal.js';
@@ -50,8 +50,16 @@ export function createContent(env: ContentEnv) {
       { url: env.url, spot: true, startAt, onStep: (step) => { void env.send({ type: 'step-recorded', step }); } },
     );
     teacher.startTeaching();
+    doc.addEventListener('click', onTeachClick, true);
   }
-  async function stopTeach() { if (teacher) { await teacher.record(); teacher = null; } }
+  async function stopTeach() { doc.removeEventListener('click', onTeachClick, true); if (teacher) { await teacher.record(); teacher = null; } }
+  /** Tells the worker about a click the recorder should turn into a step (a named control, not a field or a secret), so it can notice if none arrives. */
+  const onTeachClick = (e: Event) => {
+    let el = e.target as Element | null;
+    if (!el || !('closest' in el) || isSensitiveField(el) || isTextField(el)) return;
+    while (el && !roleOf(el)) el = el.parentElement;
+    if (el && nameOf(el)) void env.send({ type: 'teach-click' });
+  };
 
   function render() {
     if (choicesOpen) return;
@@ -122,6 +130,7 @@ export function createContent(env: ContentEnv) {
     doc.removeEventListener('keydown', onKey, true);
     doc.removeEventListener('keyup', onKeyUp, true);
     if (storageListener) { try { chrome.storage.onChanged?.removeListener?.(storageListener); } catch { /* dead */ } storageListener = null; }
+    doc.removeEventListener('click', onTeachClick, true);
     if (teacher) { void teacher.record(); teacher = null; }
     try { env.keepAlive?.(false); } catch { /* dead */ }
     overlay.hide();

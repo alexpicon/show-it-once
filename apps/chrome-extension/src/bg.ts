@@ -19,6 +19,9 @@ export function createBg() {
       return chrome.tabs.sendMessage(tabId, msg);
     }
   }
+  const WRONG_TAB = "You're clicking in a different tab. Go back to the page you started on.";
+  const NOT_CAUGHT = "I didn't catch that. Reload the page and press Teach a job again.";
+  const catchMs = { value: 2000 };
   const tell = (msg: any) => { try { void Promise.resolve(chrome.runtime.sendMessage(msg)).catch(() => {}); } catch { /* panel closed */ } };
 
   /** Steps arrive close together: handle them one at a time so none is lost. */
@@ -328,13 +331,22 @@ export function createBg() {
       case 'teach-state': { const t = await getTeach(); return { teaching: !!t && !t.fix, steps: t?.steps ?? [], lines: (t?.steps ?? []).map(describeStep) }; }
       case 'step-recorded': return queue(async () => {
         const t = await getTeach();
-        if (!t || sender.tab?.id !== t.tabId) return undefined;
+        if (!t) return undefined;
+        if (sender.tab?.id !== t.tabId) { tell({ type: 'note', text: WRONG_TAB }); return undefined; }
         if (t.fix) { await fixFinish(t, msg.step); return { ok: true }; }
         t.steps.push(msg.step);
         await setTeach(t);
         tell({ type: 'teach-update', lines: t.steps.map(describeStep) });
         return { ok: true };
       });
+      case 'teach-click': {
+        // the first click on a named control must show up as a step soon, or the page is not really recording
+        const t = await getTeach();
+        if (!t || t.fix || t.steps.length > 0 || sender.tab?.id !== t.tabId) return undefined;
+        const id = t.tabId;
+        setTimeout(() => { void (async () => { const n = await getTeach(); if (n && !n.fix && n.tabId === id && n.steps.length === 0) tell({ type: 'note', text: NOT_CAUGHT }); })(); }, catchMs.value);
+        return { ok: true };
+      }
       case 'run-job': {
         const job = (await listJobs()).find((j) => j.id === msg.id);
         if (!job) return { status: 'failed', reason: "I can't find that job." };
@@ -367,5 +379,5 @@ export function createBg() {
       default: return undefined;
     }
   }
-  return { handle, install, onAlarm, scheduleMorning, rehearseAll, reportCutOff, ntfyMs, checkJob, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs };
+  return { handle, install, onAlarm, scheduleMorning, rehearseAll, reportCutOff, ntfyMs, checkJob, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs, catchMs };
 }
