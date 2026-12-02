@@ -1,5 +1,7 @@
 import { getChecks, listJobs } from './storage.js';
+import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import { describeCheck } from './rehearsal.js';
+import { chooseSuggestion, logicPick, roleWord, type Candidate } from './suggest.js';
 import { savesLine } from './presses-text.js';
 
 const MARK = '<svg class="mark" viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12"/><path d="M16 16V8M16 16l5 3"/></svg>';
@@ -36,6 +38,7 @@ export function mountPanel(doc: Document) {
   <ul id="jobs" class="jobs"></ul>
   <button type="button" id="check-now">Check my jobs now</button>
   <p id="rehearse-state" class="quiet" role="status"></p>
+  <div id="suggest" class="card" role="group" aria-labelledby="suggest-label" hidden></div>
   <p id="fix-state" class="rec" role="status" hidden></p>
   <button type="button" id="fix-cancel" hidden>Cancel the fix</button>
 </section>
@@ -151,15 +154,46 @@ export function mountPanel(doc: Document) {
       li.append(name, by, ...(saves.textContent ? [saves] : []), last, run);
       if (checks[j.id] && !checks[j.id].ok) {
         const fix = doc.createElement('button'); fix.type = 'button'; fix.className = 'primary'; fix.textContent = 'Fix it'; fix.setAttribute('aria-label', `Fix ${j.name}`);
-        fix.addEventListener('click', async () => {
-          setFix('Opening the page…', true);
-          const r = await send({ type: 'fix-start', id: j.id });
-          if (!r?.ok) setFix(r?.reason ?? 'I could not start the fix.', false);
+        fix.addEventListener('click', () => {
+          const c = checks[j.id], step = j.steps.find((x) => x.id === c.stepId), cands = c.candidates ?? [];
+          // a look-alike worth suggesting: ask first (this runs inside the click, so Chrome's AI may start its download), else straight to "show me"
+          if (step && logicPick(cands)) void suggest(j, step, cands); else void startFix(j);
         });
         li.append(fix);
       }
       return li;
     }));
+  }
+
+  const startFix = async (j: Skill) => {
+    setFix('Opening the page…', true);
+    const r = await send({ type: 'fix-start', id: j.id });
+    if (!r?.ok) setFix(r?.reason ?? 'I could not start the fix.', false);
+  };
+  const card = $('suggest');
+  /** The suggestion card: what looks like the new control, why, and two choices. Nothing is pressed until the helper chooses. */
+  async function suggest(j: Skill, step: Step, cands: Candidate[]) {
+    card.hidden = true; setFix('Looking at the page…', false);
+    const pick = await chooseSuggestion({ name: String(step.params.name ?? ''), role: String(step.params.role ?? ''), traits: (step.expect ?? {}) as any }, cands);
+    const cand = pick && cands.find((c) => c.id === pick.id);
+    if (!pick || !cand) { void startFix(j); return; }
+    setFix('', false);
+    const el = (tag: string, text = '', cls = '') => { const e = doc.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+    const label = el('p', pick.by === 'logic' ? 'Best guess' : 'Suggestion', 'label'); label.id = 'suggest-label';
+    const line = el('p', `${step.params.name} is gone. I think ${cand.name} is the same ${roleWord(String(step.params.role ?? ''))}.`, 'lead');
+    const why = el('ul', '', 'why'); why.setAttribute('aria-label', 'Why'); for (const r of pick.reasons) why.append(el('li', r));
+    const use = el('button', `Use ${cand.name}`, 'primary') as HTMLButtonElement; use.type = 'button';
+    const no = el('button', "No, I'll show you") as HTMLButtonElement; no.type = 'button';
+    const row = el('div', '', 'row'); row.append(use, no);
+    const small = el('p', pick.by === 'ai' ? "Suggested by Chrome's built-in AI, on this computer. Nothing is sent anywhere. Nothing is pressed until you choose." : 'Suggested by matching place, icon and order. Nothing is sent anywhere. Nothing is pressed until you choose.', 'quiet');
+    card.replaceChildren(label, line, why, row, small); card.hidden = false;
+    use.focus();
+    use.addEventListener('click', async () => {
+      card.hidden = true; setFix('Checking the whole job…', false);
+      const r = await send({ type: 'fix-use', id: j.id, candidateId: cand.id });
+      if (!r?.ok) setFix(r?.reason ?? 'I could not use that.', false);
+    });
+    no.addEventListener('click', () => { card.hidden = true; void startFix(j); });
   }
 
   const fixEl = $('fix-state'), fixCancel = $('fix-cancel');
@@ -190,6 +224,7 @@ export function mountPanel(doc: Document) {
   chrome.runtime.onMessage.addListener((m: any) => {
     if (m?.type === 'run-start') { busy = true; if (!keep) { keep = chrome.runtime.connect?.({ name: 'sio-keepalive' }) ?? null; pinger = setInterval(() => { try { keep?.postMessage({ ping: true }); } catch { /* worker restarted */ } }, 20000); } }
     else if (m?.type === 'run-end') { busy = false; clearInterval(pinger); try { keep?.disconnect(); } catch { /* closed */ } keep = null; }
+    if (m?.type === 'fix-state' || m?.type === 'fix-done') card.hidden = true;
     if (m?.type === 'fix-state') setFix(m.text, m.teaching === true || m.text !== '');
     else if (m?.type === 'fix-done') setFix(m.ok ? `Fixed · took ${m.seconds} s` : `Still broken. ${m.reason}`, false);
     else if (m?.type === 'rehearse-state') { $('rehearse-state').textContent = m.text; busy = m.text !== ''; }

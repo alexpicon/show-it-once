@@ -4,6 +4,7 @@ import { describeStep } from './describe.js';
 import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
 import { RUN_TIMEOUT_MS, STOP_TIMEOUT_MS } from '../../../skeleton/src/safety.js';
 import { getChecks, getSettings, listJobs, saveJob, setCheck } from './storage.js';
+import { logicPick, type Candidate } from './suggest.js';
 import { pressesLine } from './presses-text.js';
 import { sumPresses } from './presses.js';
 import { MORNING_ALARM, DAY_MS, nextRunAt, withFinal } from './rehearsal.js';
@@ -154,7 +155,15 @@ export function createBg() {
           continue;
         }
         if (choice === 'tell') {
-          if ((await tellHelper(skill.name, out.reason, undefined, say)) !== 'failed') say('I told your helper.');
+          // a step that could not be found: keep the look-alikes with the failed check, and say what looks like the new one
+          const cands = adapter.lastCandidates, sid = out.log.at(-1)?.stepId;
+          let note: string | undefined;
+          if (cands.length && sid && /^I can't find /.test(out.reason)) {
+            const prev = (await getChecks())[skill.id], at = Date.now();
+            await setCheck(skill.id, { at, ok: false, reason: out.reason, stepId: sid, since: prev && !prev.ok ? prev.since : at, candidates: cands });
+            note = suggestionText(skill, sid, cands) ?? undefined;
+          }
+          if ((await tellHelper(skill.name, out.reason, note, say)) !== 'failed') say('I told your helper.');
           tell({ type: 'run-end', status: 'failed', reason: out.reason });
           return { status: 'failed', reason: out.reason, log };
         }
@@ -180,12 +189,23 @@ export function createBg() {
     // Space and Escape on the pages the person has open stop the rehearsal
     const watchers = (await chrome.tabs.query({ active: true })).filter((t: any) => isWeb(t.url)).map((t: any) => t.id as number);
     for (const id of watchers) void sendToTab(id, { type: 'rehearse-guard', on: true }).catch(() => {});
-    try { return await engine.rehearse(withFinal(skill)); }
+    try {
+      const out = await engine.rehearse(withFinal(skill));
+      return out.status === 'broken' && adapter.lastCandidates.length ? { ...out, candidates: adapter.lastCandidates } as RehearseOutcome : out;
+    }
     finally {
       rehearsing = null;
       for (const id of watchers) void sendToTab(id, { type: 'rehearse-guard', on: false }).catch(() => {});
       if (adapter.tabId !== null) { try { await chrome.tabs.remove(adapter.tabId); } catch { /* already closed */ } }
     }
+  }
+
+  /** "<job> broke: <Old> is now <New>? Fix it in one tap." when the best guess is good enough, else null. */
+  function suggestionText(skill: Skill, stepId: string, cands: Candidate[]): string | null {
+    const pick = logicPick(cands);
+    const to = pick && cands.find((c) => c.id === pick.id);
+    const from = skill.steps.find((x) => x.id === stepId)?.params.name;
+    return to && typeof from === 'string' ? `${skill.name} broke: ${from} is now ${to.name}? Fix it in one tap.` : null;
   }
 
   /** Rehearses one job and keeps what it found (last check, and when it first broke). */
@@ -194,11 +214,12 @@ export function createBg() {
     if (out.status === 'ok' || out.status === 'broken') {
       const at = Date.now();
       const prev = (await getChecks())[skill.id];
+      const cands: Candidate[] = out.status === 'broken' ? (out as { candidates?: Candidate[] }).candidates ?? [] : [];
       await setCheck(skill.id, out.status === 'ok'
         ? { at, ok: true, reason: '', stepId: '', since: at }
-        : { at, ok: false, reason: out.reason, stepId: out.stepId, since: prev && !prev.ok ? prev.since : at });
+        : { at, ok: false, reason: out.reason, stepId: out.stepId, since: prev && !prev.ok ? prev.since : at, ...(cands.length ? { candidates: cands } : {}) });
       // tell the helper first: before the person finds out by a job failing
-      if (out.status === 'broken') await tellHelper(skill.name, out.reason, `${skill.name} broke: ${out.reason} Fix it?`);
+      if (out.status === 'broken') await tellHelper(skill.name, out.reason, suggestionText(skill, out.stepId, cands) ?? `${skill.name} broke: ${out.reason} Fix it?`);
     }
     return out;
   }
@@ -288,12 +309,31 @@ export function createBg() {
     if (!job) return;
     const old = job.steps[t.fix!.index];
     const fresh: Step = { ...shown, id: old.id, ...(old.final ? { final: true } : {}) };
-    const fixed: Skill = { ...job, steps: job.steps.map((s, i) => (i === t.fix!.index ? fresh : s)) };
+    await finishFix({ ...job, steps: job.steps.map((s, i) => (i === t.fix!.index ? fresh : s)) }, t.startedAt);
+  }
+  /** Saves the fixed job, rehearses all of it again and tells the panel how it went. */
+  async function finishFix(fixed: Skill, startedAt: number) {
     await saveJob(fixed);
     tell({ type: 'fix-state', text: 'Checking the whole job…' });
     const out = await checkJob(fixed);
-    const seconds = Math.round((Date.now() - t.startedAt) / 1000);
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
     tell({ type: 'fix-done', ok: out.status === 'ok', seconds, reason: out.status === 'broken' ? out.reason : out.status === 'ok' ? '' : 'I could not check it just now.' });
+  }
+  /** "Use <New>": only that step's target changes (its name, spot and look). Final, URL, id and every other step stay. Nothing is pressed for the suggestion itself. */
+  async function fixUse(id: string, candidateId: string) {
+    const job = (await listJobs()).find((j) => j.id === id);
+    const c = (await getChecks())[id];
+    const index = job && c && !c.ok ? job.steps.findIndex((s) => s.id === c.stepId) : -1;
+    const cand = c?.candidates?.find((x) => x.id === candidateId);
+    if (!job || index < 0 || !cand) return { ok: false, reason: 'This job is not broken, so there is nothing to fix.' };
+    if (current || rehearsing || fixEngine || await getTeach()) return { ok: false, reason: 'I am busy. Try again in a moment.' };
+    const t0 = Date.now();
+    const old = job.steps[index];
+    const { icon: _i, before: _b, after: _a, index: _x, ...keep } = (old.expect ?? {}) as Record<string, any>;
+    const expect = { ...keep, name: cand.name, ...(cand.icon ? { icon: cand.icon } : {}), ...(cand.before ? { before: cand.before } : {}), ...(cand.after ? { after: cand.after } : {}), index: cand.index };
+    const fresh: Step = { ...old, params: { ...old.params, name: cand.name, ...(cand.x !== undefined && cand.y !== undefined ? { x: cand.x, y: cand.y } : {}) }, expect };
+    await finishFix({ ...job, steps: job.steps.map((s, i) => (i === index ? fresh : s)) }, t0);
+    return { ok: true };
   }
 
   /** A successful run counted the presses again on the real pages: keep the fresh number on the job. Returns it (or the old one). */
@@ -442,6 +482,7 @@ export function createBg() {
         return { ok: true };
       }
       case 'fix-start': return fixStart(String(msg.id));
+      case 'fix-use': return fixUse(String(msg.id), String(msg.candidateId));
       case 'rehearse-all': return { results: await rehearseAll() };
       case 'choice': pending?.(String(msg.id) as Choice); return { ok: true };
       case 'stop': await stopRun(); return { ok: true };

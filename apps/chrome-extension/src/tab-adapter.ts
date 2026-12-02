@@ -1,5 +1,6 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
 import { isFinal, type Step } from '../../../skeleton/src/skill.js';
+import type { Candidate } from './suggest.js';
 
 export const PAGE_LOAD_TIMEOUT_MS = 15000;
 /** The Engine's check timeout for this adapter. It includes opening and loading the page. */
@@ -29,6 +30,8 @@ export interface TabAdapterOptions {
 /** Runs steps in a browser tab, across page loads. The content script does the checking and the clicking. */
 export class TabAdapter implements Adapter {
   tabId: number | null;
+  /** When the last check said "I can't find": the controls the page has instead, best first. */
+  lastCandidates: Candidate[] = [];
   private first = true;
   /** A step just ran: its click may start a navigation any moment now. */
   private ran = false;
@@ -104,6 +107,7 @@ export class TabAdapter implements Adapter {
     await this.ensureTab(step);
     if (this.o.mode === 'spot') return { ok: true };
     const r: CheckResult = await this.o.sendToTab(this.tabId!, { type: 'check', step });
+    this.lastCandidates = !r.ok && Array.isArray((r as any).candidates) ? (r as any).candidates : [];
     this.o.onCheck?.(step, r);
     return r;
   }

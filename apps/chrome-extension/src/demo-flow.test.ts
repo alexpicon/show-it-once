@@ -53,12 +53,14 @@ describe('the demo: Rename breaks the morning check, Fix it re-teaches Answer', 
     pages[A] = renamed;
     sim.chrome._fireAlarm('sio-morning'); await wait(100);
     expect(q('#jobs').textContent).toMatch(/Broken since today \d+:\d\d · I can't find Join\./);
-    expect(sim.chrome._notes.map((n: any) => n[1].message)).toEqual(["Join the call broke: I can't find Join. Fix it?"]);
-    expect(fetchMock).toHaveBeenCalledWith('https://ntfy.sh/mom-helper-7', { method: 'POST', body: "Join the call broke: I can't find Join. Fix it?", signal: expect.any(AbortSignal) });
+    expect(sim.chrome._notes.map((n: any) => n[1].message)).toEqual(["Join the call broke: Join is now Answer? Fix it in one tap."]);
+    expect(fetchMock).toHaveBeenCalledWith('https://ntfy.sh/mom-helper-7', { method: 'POST', body: 'Join the call broke: Join is now Answer? Fix it in one tap.', signal: expect.any(AbortSignal) });
     expect(sim.tabs).toHaveLength(0); // the background tab is closed
 
     // Fix it: show me Join again, press Answer
     q<HTMLButtonElement>('#jobs button.primary').click(); await wait(100);
+    expect(q('#suggest').textContent).toContain('Join is gone. I think Answer is the same button.');
+    Array.from(q('#suggest').querySelectorAll('button')).find((b) => b.textContent === "No, I'll show you")!.click(); await wait(100);
     expect(q('#fix-state').textContent).toBe('Show me Join again');
     press(sim.tabs.at(-1)!.doc, 'Answer'); await wait(200);
     expect(q('#fix-state').textContent).toMatch(/^Fixed · took \d+ s$/);

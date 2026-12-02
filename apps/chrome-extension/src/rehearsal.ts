@@ -1,4 +1,5 @@
 import { isFinal, type Skill } from '../../../skeleton/src/skill.js';
+import type { Candidate } from './suggest.js';
 
 /** A job nobody marked final (helper unticked it, or an old job) counts its last step as final. */
 export function withFinal(skill: Skill): Skill {
@@ -7,7 +8,7 @@ export function withFinal(skill: Skill): Skill {
 }
 
 /** What the last rehearsal found, per job. */
-export interface JobCheck { at: number; ok: boolean; reason: string; stepId: string; /** when it first broke (this streak) */ since: number }
+export interface JobCheck { at: number; ok: boolean; reason: string; stepId: string; /** when it first broke (this streak) */ since: number; /** when a step could not be found: the best other controls on that page */ candidates?: Candidate[] }
 
 export const MORNING_ALARM = 'sio-morning';
 export const DAY_MS = 24 * 60 * 60 * 1000;

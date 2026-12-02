@@ -8,6 +8,7 @@ import { Overlay } from './overlay.js';
 import { DEFAULT_SETTINGS, type Settings } from './storage.js';
 import { newText, pageSays, snapshot } from './proof.js';
 import { pressesForStep } from './presses.js';
+import { collectCandidates, traitsForStep } from './suggest.js';
 
 /** How long after the last taught step the page is read for its "success" text. Tests shorten it. */
 export const successDelay = { ms: 700 };
@@ -60,7 +61,7 @@ export function createContent(env: ContentEnv) {
     teacher = new ScreenAdapter(
       doc,
       (t) => { env.speech.speak(t); void env.send({ type: 'note', text: t }); },
-      { url: env.url, spot: true, startAt, onStep: (step) => { guessSuccess(); void env.send({ type: 'step-recorded', step, presses: pressesForStep(doc, step) }); } },
+      { url: env.url, spot: true, startAt, onStep: (step) => { const traits = traitsForStep(doc, step); if (traits) step.expect = { ...step.expect, ...traits }; guessSuccess(); void env.send({ type: 'step-recorded', step, presses: pressesForStep(doc, step) }); } },
     );
     teacher.startTeaching();
     doc.addEventListener('click', onTeachClick, true);
@@ -185,7 +186,7 @@ export function createContent(env: ContentEnv) {
       case 'say': env.speech.speak(String(msg.text)); return { ok: true };
       case 'check': {
         const r = await adapter.check(msg.step as Step);
-        if (!r.ok) return r;
+        if (!r.ok) return /^I can't find /.test(r.reason) ? { ...r, candidates: collectCandidates(doc, msg.step as Step) } : r;
         const presses = pressesForStep(doc, msg.step as Step);
         return presses === null ? r : { ...r, presses };
       }
