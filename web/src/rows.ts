@@ -30,6 +30,7 @@ export function rowInfo(skill: Skill, runs: Runs): { line: string; tag: string }
     const day = Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', { weekday: 'long' });
     line = ['Taught by ' + (skill.taught.by.trim() || 'a helper'), day, `${Math.round(skill.taught.seconds)} s`, times(k)].filter(Boolean).join(' · ');
   } else if (skill.kind === 'arm') line = `Recording of the real arm · ${times(k)}`;
-  else line = `Comes with the app · ${times(k)}`;
+  else if (skill.id.startsWith('demo-')) line = `Comes with the app · ${times(k)}`;
+  else line = `Taught here · ${times(k)}`;
   return { line, tag };
 }
