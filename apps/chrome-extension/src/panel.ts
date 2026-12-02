@@ -179,7 +179,7 @@ export function mountPanel(doc: Document) {
       const pair = doc.createElement('div'); pair.className = 'pair';
       const side = (who: string, text: string, ok: boolean) => { const d = doc.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${who}: ${text}`; return d; };
       const ok = m.result === 'ok';
-      pair.append(side('By spot', spot ? spot.result : 'not replayed', !!spot && spot.result.startsWith('✓')), side('Ours', ok ? '✓ Found it by name' : `✗ ${m.result}`, ok));
+      pair.append(side('By spot', spot ? spot.result : 'not replayed', !!spot && /^(✓|Skipped)/.test(spot.result)), side('Ours', ok ? '✓ Found it by name' : `✗ ${m.result}`, ok));
       li.append(title, pair); checks.append(li);
     }
     else if (m?.type === 'check') {

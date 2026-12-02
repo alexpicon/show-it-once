@@ -7,7 +7,7 @@ import { mountPanel } from './panel.js';
 import { listJobs, setSettings } from './storage.js';
 
 const A = 'https://call.test/';
-const pages = { [A]: '<button data-box="10,10,40,40">Join</button><button data-box="60,10,40,40">Mute</button>' };
+const pages = { [A]: '<button data-box="10,10,40,40">Join</button><button data-box="60,10,40,40">Mute</button><button data-box="110,10,40,40">Done</button>' };
 let sim: Sim; let bg: ReturnType<typeof createBg>;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -21,6 +21,8 @@ async function taughtJoin() {
   await sim.chrome.runtime.sendMessage({ type: 'teach-start' });
   const join = t.doc.querySelector('button')!;
   join.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 20, clientY: 20 }));
+  await wait(20);
+  t.doc.querySelectorAll('button')[2].dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 120, clientY: 20 }));
   await wait(20);
   await sim.chrome.runtime.sendMessage({ type: 'teach-save', name: 'Join call', by: '' });
   return t;
@@ -43,9 +45,9 @@ describe('compare: replay by spot', () => {
     sim.clicks.length = 0;
     const out = await bg.runJob(job, { tabId: t.id });
     expect(out.status).toBe('done');
-    expect(rows).toEqual([{ n: 1, text: 'Pressed Join', result: '✗ Clicked Mute, not Join' }]);
+    expect(rows).toEqual([{ n: 1, text: 'Pressed Join', result: '✗ Clicked Mute, not Join' }, { n: 2, text: 'Pressed Done', result: 'Skipped: final step' }]);
     expect(checks[0].result).toBe('ok');
-    expect(sim.clicks).toEqual(['Mute', 'Join']); // spot hit Mute, ours pressed Join
+    expect(sim.clicks).toEqual(['Mute', 'Join', 'Done']); // spot hit Mute, ours pressed Join
   });
   it('the spot replay hits when nothing moved', async () => {
     const t = await taughtJoin(); await setSettings({ compare: true });
@@ -58,7 +60,7 @@ describe('compare: replay by spot', () => {
     const t = await taughtJoin(); redesign(t);
     const [job] = await listJobs(); sim.clicks.length = 0;
     await bg.runJob(job, { tabId: t.id });
-    expect(sim.clicks).toEqual(['Join']);
+    expect(sim.clicks).toEqual(['Join', 'Done']);
   });
   it('the panel shows both outcomes side by side, with the demo label', async () => {
     const t = await taughtJoin(); redesign(t);
@@ -71,7 +73,8 @@ describe('compare: replay by spot', () => {
     document.querySelector<HTMLElement>('#jobs button')!.click();
     await wait(300);
     const cells = Array.from(document.querySelectorAll('#checks .pair div')).map((d) => d.textContent);
-    expect(cells).toEqual(['By spot: ✗ Clicked Mute, not Join', 'Ours: ✓ Found it by name']);
+    expect(cells.slice(0, 2)).toEqual(['By spot: ✗ Clicked Mute, not Join', 'Ours: ✓ Found it by name']);
+    expect(cells.slice(2)).toEqual(['By spot: Skipped: final step', 'Ours: ✓ Found it by name']);
   });
   it('never names a phone maker', () => {
     for (const f of ['panel.ts', 'bg.ts', 'tab-adapter.ts', 'content-core.ts']) expect(readFileSync(new URL(f, `file://${process.cwd()}/src/`), 'utf8')).not.toMatch(/android|apple|ios/i);

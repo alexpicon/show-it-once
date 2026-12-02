@@ -1,5 +1,5 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
-import type { Step } from '../../../skeleton/src/skill.js';
+import { isFinal, type Step } from '../../../skeleton/src/skill.js';
 
 export const PAGE_LOAD_TIMEOUT_MS = 15000;
 /** The Engine's check timeout for this adapter. It includes opening and loading the page. */
@@ -16,7 +16,8 @@ export interface TabAdapterOptions {
   onTab?(tabId: number): void;
   /** 'spot' replays stored click points with no checks (only for the compare option). */
   mode?: 'name' | 'spot';
-  onSpot?(step: Step, hit: string | null): void;
+  /** skipped: a final step is never pressed by the spot replay. */
+  onSpot?(step: Step, hit: string | null, skipped?: boolean): void;
   /** Rehearsal: open its own inactive tab, never reuse one the person has open. */
   background?: boolean;
 }
@@ -81,6 +82,7 @@ export class TabAdapter implements Adapter {
     const id = this.tabId!;
     try {
       if (this.o.mode === 'spot') {
+        if (isFinal(step)) { this.o.onSpot?.(step, null, true); return; }
         const r = await this.o.sendToTab(id, { type: 'run-spot', step });
         this.o.onSpot?.(step, r?.hit ?? null);
       } else await this.o.sendToTab(id, { type: 'run', step });

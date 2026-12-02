@@ -251,8 +251,9 @@ export function createBg() {
     const rows: Array<{ n: number; text: string; result: string }> = [];
     const spot = new TabAdapter({
       sendToTab, tabId, mode: 'spot', settleMs: settleMs.value,
-      onSpot: (step, hit) => {
+      onSpot: (step, hit, skipped) => {
         const want = String(step.params.name ?? '');
+        if (skipped) { rows.push({ n: skill.steps.findIndex((x) => x.id === step.id) + 1, text: describeStep(step), result: 'Skipped: final step' }); return; }
         const ok = hit !== null && hit.toLowerCase() === want.toLowerCase();
         rows.push({ n: skill.steps.findIndex((x) => x.id === step.id) + 1, text: describeStep(step), result: ok ? `✓ Hit ${want}` : hit === null ? '✗ Clicked nothing' : `✗ Clicked ${hit}, not ${want}` });
       },
