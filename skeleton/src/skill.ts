@@ -6,6 +6,8 @@ export interface Step {
   params: Record<string, Json>;
   expect: Record<string, Json>;
 }
+/** Who taught a skill, when (ISO date), and how many seconds the teaching took. */
+export interface Taught { by: string; at: string; seconds: number }
 export interface Skill {
   version: number;
   id: string;
@@ -13,6 +15,7 @@ export interface Skill {
   spokenLabel: string;
   kind: 'arm' | 'screen' | 'mixed' | 'other';
   steps: Step[];
+  taught?: Taught;
 }
 export type SkillResult = { ok: true; skill: Skill } | { ok: false; reason: string };
 
@@ -28,6 +31,11 @@ export function validateSkill(input: unknown): SkillResult {
     if (!nonEmpty(input[f])) return { ok: false, reason: `The skill is missing its ${f}.` };
   if (input.kind !== 'arm' && input.kind !== 'screen' && input.kind !== 'mixed' && input.kind !== 'other')
     return { ok: false, reason: 'The skill kind must be arm, screen, mixed or other.' };
+  if (input.taught !== undefined) {
+    const t = input.taught;
+    if (!isObj(t) || typeof t.by !== 'string' || typeof t.at !== 'string' || typeof t.seconds !== 'number')
+      return { ok: false, reason: 'The skill has bad teaching info.' };
+  }
   if (!Array.isArray(input.steps)) return { ok: false, reason: 'The skill has no list of steps.' };
   for (let i = 0; i < input.steps.length; i++) {
     const s = input.steps[i];

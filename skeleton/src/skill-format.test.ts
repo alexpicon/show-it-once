@@ -13,11 +13,13 @@ const json: fc.Arbitrary<Json> = fc.letrec((t) => ({
 const rec = fc.dictionary(fc.string().filter((k) => k !== '__proto__'), json, { maxKeys: 3 });
 const ne = fc.string({ minLength: 1 }).filter((s) => s.trim() !== '');
 const step = fc.record({ id: ne, action: ne, params: rec, expect: rec });
-const skill: fc.Arbitrary<Skill> = fc.record({
+const taught = fc.record({ by: fc.string(), at: fc.string(), seconds: fc.integer({ min: 0, max: 9999 }) });
+const base: fc.Arbitrary<Skill> = fc.record({
   version: fc.constant(1), id: ne, name: ne, spokenLabel: ne,
   kind: fc.constantFrom('arm' as const, 'screen' as const, 'mixed' as const, 'other' as const),
   steps: fc.array(step, { maxLength: 4 }),
 });
+const skill: fc.Arbitrary<Skill> = fc.oneof(base, fc.tuple(base, taught).map(([s, t]) => ({ ...s, taught: t })));
 
 describe('skill format', () => {
   it('round trips', () => {
@@ -36,6 +38,11 @@ describe('skill format', () => {
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.reason.length).toBeGreaterThan(5);
     }
+  });
+  it('old skills without teaching info still load, bad teaching info is refused', () => {
+    expect(validateSkill(good).ok).toBe(true);
+    expect(validateSkill({ ...good, taught: { by: 'Ana', at: '2026-01-05T10:00:00Z', seconds: 12 } }).ok).toBe(true);
+    expect(validateSkill({ ...good, taught: 'Ana' }).ok).toBe(false);
   });
   it('rejects unreadable text and unknown version', () => {
     expect(loadSkill('{nope').ok).toBe(false);

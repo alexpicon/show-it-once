@@ -13,6 +13,7 @@ import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
 import { HelpChimeAdapter, type AudioContextLike } from '../../apps/help-chime/src/adapter.js';
 import { SwitchSetup, loadScanTime, saveScanTime, NOT_ENOUGH, secondsText, type SetupClock } from './switch-setup.js';
+import { rowInfo, loadRuns, countRun } from './rows.js';
 import { markFor } from './marks.js';
 import { loadTaught, saveTaught, labelled, plainName } from './store.js';
 
@@ -136,6 +137,11 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       engine = new Engine(track(adapter, skill), io);
       const out = await engine.run(skill);
       for (const e of out.log) logView.add(stepLabel(skill.steps.find((s) => s.id === e.stepId)) || e.stepId, e.check);
+      if (out.status === 'done') {
+        countRun(storage, skill.id);
+        const r = rowSubs.get(skill.id);
+        if (r) r.sub.textContent = rowInfo(r.skill, loadRuns(storage)).line;
+      }
       if (out.status === 'stopped') say('Stopped.');
     } finally {
       showPage();
@@ -146,6 +152,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     }
   }
 
+  const rowSubs = new Map<string, { sub: HTMLElement; skill: Skill }>();
   menu = createMenu(need(doc, 'menu'), {
     speech,
     clock: opts.clock,
@@ -159,8 +166,16 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       const name = doc.createElement('span');
       name.className = 'row-name';
       name.textContent = plainName(s.name);
-      body.append(name);
-      el.append(mark, body);
+      const sub = doc.createElement('span');
+      sub.className = 'row-sub';
+      const info = rowInfo(s, loadRuns(storage));
+      sub.textContent = info.line;
+      const tag = doc.createElement('span');
+      tag.className = 'row-tag';
+      tag.textContent = info.tag;
+      body.append(name, sub);
+      el.append(mark, body, tag);
+      rowSubs.set(s.id, { sub, skill: s });
     },
     onSelect: (s) => void run(s),
     onScan: () => { status.textContent = 'Scanning. Press Space when your job lights up.'; },

@@ -38,6 +38,8 @@ export class DemoFrame {
   private pageSel: HTMLSelectElement;
   private hideSel: HTMLSelectElement;
   private nameInput: HTMLInputElement;
+  private byInput: HTMLInputElement;
+  private startedAt = 0;
   private teaching = false;
   private count = 0;
   private countEl: HTMLElement;
@@ -56,6 +58,7 @@ export class DemoFrame {
     for (const [id, p] of Object.entries(PAGES)) this.pageSel.append(el('option', { value: id }, p.title));
     this.frame = el('iframe', { id: 'demo-iframe', title: 'Demo page: the screen helper works on this page' });
     this.hideSel = el('select', { id: 'hide-target' });
+    this.byInput = el('input', { id: 'teach-by', type: 'text', autocomplete: 'off' });
     this.nameInput = el('input', { id: 'teach-name', type: 'text', autocomplete: 'off' });
     const teachBtn = el('button', { type: 'button', id: 'teach-start' }, 'Start teaching') as HTMLButtonElement;
     this.startBtn = teachBtn;
@@ -87,7 +90,7 @@ export class DemoFrame {
     banner.replaceChildren(
       el('p', { class: 'teach-title' }, 'Recording... click buttons on the page'),
       this.countEl,
-      label('teach-name', 'Job name'), this.nameInput, saveBtn, cancelBtn,
+      label('teach-name', 'Job name'), this.nameInput, label('teach-by', 'Your name (optional)'), this.byInput, saveBtn, cancelBtn,
     );
     this.pageSel.addEventListener('change', () => this.show(this.pageSel.value));
     teachBtn.addEventListener('click', () => this.startTeaching());
@@ -147,6 +150,7 @@ export class DemoFrame {
     if (why) { this.io.announce(why); return; }
     this.adapter.startTeaching();
     this.teaching = true;
+    this.startedAt = Date.now();
     this.count = 0;
     this.countEl.textContent = 'Steps recorded: 0';
     this.banner.hidden = false;
@@ -172,7 +176,8 @@ export class DemoFrame {
     const steps = (await this.adapter.record()).map((s) => ({ ...s, params: { ...s.params, page: this.page } }));
     this.endTeaching();
     if (steps.length === 0) { this.io.announce('I saw no clicks. Press Start teaching and click a button.'); this.io.onDone?.(); return null; }
-    const skill: Skill = { version: 1, id: `taught-${Date.now()}`, name, spokenLabel: name, kind: 'screen', steps };
+    const skill: Skill = { version: 1, id: `taught-${Date.now()}`, name, spokenLabel: name, kind: 'screen', steps, taught: { by: this.byInput.value.trim() || 'a helper', at: new Date().toISOString(), seconds: Math.max(1, Math.round((Date.now() - this.startedAt) / 1000)) } };
+    this.byInput.value = '';
     this.nameInput.value = '';
     this.io.onSaved(skill);
     this.io.onDone?.();
