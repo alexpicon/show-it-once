@@ -41,3 +41,5 @@ input[type=time] { min-height: 48px; padding: 8px 12px; font: 1rem var(--sans); 
 .card .why { margin: 8px 0; padding-left: 22px; }
 .card .quiet { font-size: .9rem; }
 .saves { font-variant-numeric: tabular-nums; }
+.rec.good { border-color: var(--green); color: #1b3f31; }
+.quiet.good { color: #1b3f31; font-weight: 600; }

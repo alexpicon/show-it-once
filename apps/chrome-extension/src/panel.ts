@@ -148,13 +148,14 @@ export function mountPanel(doc: Document) {
       const name = doc.createElement('span'); name.className = 'job-name'; name.textContent = j.name;
       const by = doc.createElement('span'); by.className = 'quiet'; by.textContent = j.taught ? `Taught by ${j.taught.by}` : 'Taught here';
       const run = doc.createElement('button'); run.type = 'button'; run.textContent = 'Run'; run.setAttribute('aria-label', `Run ${j.name}`);
-      run.addEventListener('click', () => { void send({ type: 'run-job', id: j.id }); });
+      run.addEventListener('click', () => { msg.textContent = ''; void send({ type: 'run-job', id: j.id }); });
       const last = doc.createElement('span'); last.className = checks[j.id] && !checks[j.id].ok ? 'last broken' : 'last quiet'; last.textContent = describeCheck(checks[j.id], now);
       const saves = doc.createElement('span'); saves.className = 'saves quiet'; saves.textContent = savesLine(j.byHand);
       li.append(name, by, ...(saves.textContent ? [saves] : []), last, run);
       if (checks[j.id] && !checks[j.id].ok) {
         const fix = doc.createElement('button'); fix.type = 'button'; fix.className = 'primary'; fix.textContent = 'Fix it'; fix.setAttribute('aria-label', `Fix ${j.name}`);
         fix.addEventListener('click', () => {
+          msg.textContent = '';
           const c = checks[j.id], step = j.steps.find((x) => x.id === c.stepId), cands = c.candidates ?? [];
           // a look-alike worth suggesting: ask first (this runs inside the click, so Chrome's AI may start its download), else straight to "show me"
           if (step && logicPick(cands)) void suggest(j, step, cands); else void startFix(j);
@@ -197,9 +198,9 @@ export function mountPanel(doc: Document) {
   }
 
   const fixEl = $('fix-state'), fixCancel = $('fix-cancel');
-  const setFix = (text: string, cancel: boolean) => { fixEl.textContent = text; fixEl.hidden = text === ''; fixCancel.hidden = !cancel; };
+  const setFix = (text: string, cancel: boolean, good = false) => { fixEl.textContent = text; fixEl.hidden = text === ''; fixEl.classList.toggle('good', good); fixCancel.hidden = !cancel; };
   fixCancel.addEventListener('click', async () => { await send({ type: 'teach-cancel' }); setFix('Fix cancelled. Nothing was changed.', false); });
-  $('check-now').addEventListener('click', () => { void send({ type: 'rehearse-all' }); });
+  $('check-now').addEventListener('click', () => { msg.textContent = ''; void send({ type: 'rehearse-all' }); });
 
   teachBtn.addEventListener('click', async () => {
     msg.textContent = '';
@@ -226,7 +227,7 @@ export function mountPanel(doc: Document) {
     else if (m?.type === 'run-end') { busy = false; clearInterval(pinger); try { keep?.disconnect(); } catch { /* closed */ } keep = null; }
     if (m?.type === 'fix-state' || m?.type === 'fix-done') card.hidden = true;
     if (m?.type === 'fix-state') setFix(m.text, m.teaching === true || m.text !== '');
-    else if (m?.type === 'fix-done') setFix(m.ok ? `Fixed · took ${m.seconds} s` : `Still broken. ${m.reason}`, false);
+    else if (m?.type === 'fix-done') setFix(m.ok ? `Fixed · took ${m.seconds} s` : `Still broken. ${m.reason}`, false, m.ok === true);
     else if (m?.type === 'rehearse-state') { $('rehearse-state').textContent = m.text; busy = m.text !== ''; }
     else if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'success-guess') { if (!sEdited) { sNone = false; sText.value = m.text ?? ''; showSuccess(); } }
@@ -255,8 +256,8 @@ export function mountPanel(doc: Document) {
       choicesEl.hidden = false;
     }
     else if (m?.type === 'choices-off') { choicesEl.hidden = true; choicesEl.replaceChildren(); }
-    else if (m?.type === 'status') runStatus.textContent = m.text;
-    else if (m?.type === 'run-end') runStatus.textContent = m.message ?? ({ done: 'Done.', failed: `Stopped. ${m.reason}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? '');
+    else if (m?.type === 'status') { runStatus.classList.remove('good'); runStatus.textContent = m.text; }
+    else if (m?.type === 'run-end') { runStatus.classList.toggle('good', m.status === 'done'); runStatus.textContent = m.message ?? ({ done: 'Done.', failed: `Stopped. ${m.reason}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? ''); }
     return false;
   });
   chrome.storage?.onChanged?.addListener((c: any) => { if (c.jobs || c.checks) void renderJobs(); });
