@@ -127,3 +127,6 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 
 ## Step 11: demo pages fit the frame
 - Demo pages are now a full-height column (room flexible, round controls 80px, status at the bottom), no inner scrolling at the 300px wide-screen frame or the 560px phone frame; checked in headless Chrome at 800x300 (headless can't go below ~500px wide, so 360px wasn't truly checked); new test in `layout-columns.test.ts` checks the CSS layout and a height budget; round buttons went from 96 to 80px (still over 64).
+
+## Step 12: Chrome extension
+- Task 1: extension skeleton in `apps/chrome-extension` (MV3 manifest, clock-hand icons made by `npm run icons`, vite build to `dist`, jobs in chrome.storage.local as skill JSON). Spec in `.kiro/specs/extension/`.

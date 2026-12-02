@@ -1,0 +1,13 @@
+# Extension: requirements
+
+The screen helper ships as a Chrome extension (Manifest V3) that works on real websites. Terms: the helper teaches, the user runs jobs with one switch (Space).
+
+1. Skeleton. WHEN the extension is loaded, THE SYSTEM SHALL offer a side panel, run a content script on http and https pages, and keep a service worker. WHEN a job is saved, THE SYSTEM SHALL store it in chrome.storage.local in the shared skill JSON format, and loading it SHALL return the same skill.
+2. Teach. WHEN the helper presses "Teach a job", THE SYSTEM SHALL record on the current tab and list each step in plain words. IF a field is a password, a card field or a one-time code, THEN THE SYSTEM SHALL not record it and SHALL say "I don't record passwords." WHEN a step happens, THE SYSTEM SHALL keep the page URL with it. WHEN the helper saves, THE SYSTEM SHALL ask for a name and "Taught by" (default "a helper"). WHEN the helper cancels, THE SYSTEM SHALL throw the recording away.
+3. Run across pages. WHEN a job runs, THE SYSTEM SHALL open or reuse the tab at the step's start URL, wait for the page to load, and check then run each step through the Engine. IF a step's page differs from the tab's page, THEN THE SYSTEM SHALL navigate before the check.
+4. Switch mode. WHILE switch mode is on, THE SYSTEM SHALL show the scanning menu over the page, read each job out loud as it lights up, treat Space as the switch and Escape as STOP. IF the helper is typing in a field, THEN THE SYSTEM SHALL leave Space and Escape alone.
+5. Any press stops. WHILE a job runs, WHEN Space or Escape is pressed, THE SYSTEM SHALL stop the job at once.
+6. Failures. IF a step fails, THEN THE SYSTEM SHALL show and speak "Try again", "Skip this step" (not on the last step) and "Tell my helper". WHEN "Tell my helper" is picked, THE SYSTEM SHALL show a Chrome notification, and IF a phone alert topic is set, THEN THE SYSTEM SHALL post only the job name and reason to https://ntfy.sh/<topic>. WHERE no topic is set, THE SYSTEM SHALL send nothing off the computer.
+7. By name, not by spot. WHERE "Compare: replay by spot" is on, THE SYSTEM SHALL run the job by stored click points without checks, then by name with checks, and show both outcomes side by side. IF a button moved but kept its name, THEN THE SYSTEM SHALL still find it by name.
+8. Changing demo page. WHERE the video call page has "Redesign" on, THE SYSTEM SHALL move the round controls and keep their names. WHERE "Rename" is on, THE SYSTEM SHALL rename Join to "Answer", and a run SHALL fail with "I can't find Join."
+9. README. THE SYSTEM SHALL document installing the extension in 3 steps and a 2 minute test.
