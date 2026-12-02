@@ -38,8 +38,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; }
 .status { font: 400 1.125rem/1.4 var(--sans); min-height: 1.5em; margin: 0 0 12px; color: var(--ink); }
 .stage-view { border: 1px solid var(--rule); border-radius: 16px; overflow: hidden; background: var(--panel); }
 #demo { margin: 0; }
-#demo-title, #demo label[for="demo-page"] { position: absolute; left: -9999px; }
-#demo select { margin: 12px; }
+#demo-title { position: absolute; left: -9999px; }
 #demo-iframe { width: 100%; height: 300px; border: 0; display: block; background: var(--panel); }
 .under { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; margin-top: 20px; }
 .under > section { min-width: 0; }

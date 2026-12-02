@@ -1,7 +1,7 @@
 # Studio fixes: tasks
 
 - [x] 1. Above the fold. Test: `web/src/fix-fold.test.ts` (CSS: iframe 300px, `.under` inside the main column, jobs column present).
-- [ ] 2. Page picker in Teach a job. Test: `web/src/fix-picker.test.ts`.
+- [x] 2. Page picker in Teach a job. Test: `web/src/fix-picker.test.ts`.
 - [ ] 3. Plain step labels. Test: `web/src/fix-labels.test.ts`.
 - [ ] 4. Check times. Test: `web/src/fix-secs.test.ts`.
 - [ ] 5. One safety line in the jobs panel, full text in About. Test: `web/src/fix-safety.test.ts`.

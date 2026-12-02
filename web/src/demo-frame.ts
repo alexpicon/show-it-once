@@ -77,9 +77,10 @@ export class DemoFrame {
     this.countEl = el('p', { id: 'teach-count', class: 'teach-count' }, 'Steps recorded: 0');
     root.replaceChildren(
       el('h2', { id: 'demo-title' }, 'Screen helper demo'),
-      label('demo-page', 'Demo page'), this.pageSel, this.frame,
+      this.frame,
     );
     tools.replaceChildren(
+      label('demo-page', 'Demo page'), this.pageSel,
       el('p', {}, 'Press Start teaching, click buttons on the demo page, name the job, then press Save job. It then appears on the menu.'),
       teachBtn,
       (() => {
