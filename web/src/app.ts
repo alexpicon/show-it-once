@@ -173,9 +173,24 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       const tag = doc.createElement('span');
       tag.className = 'row-tag';
       tag.textContent = info.tag;
-      body.append(name, sub);
-      el.append(mark, body, tag);
+      const speaking = doc.createElement('span');
+      speaking.className = 'row-speaking';
+      speaking.setAttribute('aria-hidden', 'true');
+      speaking.innerHTML = '<span class="bars"><i></i><i></i><i></i><i></i></span>Speaking';
+      const caption = doc.createElement('span');
+      caption.className = 'row-caption';
+      caption.textContent = `“${s.spokenLabel}”`;
+      const next = doc.createElement('span');
+      next.className = 'row-next';
+      const dwell = doc.createElement('span');
+      dwell.className = 'row-dwell';
+      body.append(name, sub, speaking, caption, next);
+      el.append(mark, body, tag, dwell);
       rowSubs.set(s.id, { sub, skill: s });
+    },
+    onHighlight: (_i, _s, el) => {
+      const n = el?.querySelector('.row-next');
+      if (n) n.textContent = `next in ${(menu.scanner.dwellMs / 1000).toFixed(1)} s`;
     },
     onSelect: (s) => void run(s),
     onScan: () => { status.textContent = 'Scanning. Press Space when your job lights up.'; },
@@ -186,6 +201,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const controls = doc.querySelector('.sio-controls');
   if (controls) need(doc, 'speed-tools').append(controls);
   const jobsCount = () => { const t = doc.getElementById('sio-title'); if (t) t.textContent = `Jobs · ${doc.querySelectorAll('#sio-list [role="option"]').length} taught`; };
+  speech.onSpeaking = (on) => need(doc, 'menu').classList.toggle('is-speaking', on);
   menu.attachDocument(frame.pageDocument);
   const saved = loadScanTime(storage);
   if (saved) menu.setScanTime(saved);

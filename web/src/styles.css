@@ -114,3 +114,29 @@ footer p { max-width: 70ch; }
 .row-name { display: block; font: 400 1.375rem/1.2 var(--serif); }
 .row-sub { display: block; margin-top: 2px; font-size: 0.875rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .row-tag { flex: none; align-self: flex-start; margin-top: 6px; font: 600 0.6875rem var(--sans); letter-spacing: 0.12em; color: var(--quiet); }
+
+/* the lit job is a moment */
+.sio-item { position: relative; }
+.row-speaking, .row-caption, .row-next, .row-dwell { display: none; }
+.sio-item.sio-highlight {
+  background: var(--green-tint); color: var(--ink); font-weight: 400; font-size: 1rem; border: 0; border-radius: 14px;
+  outline: 3px solid var(--green); outline-offset: 0; padding: 28px 20px 30px; margin: 10px -8px; min-height: 140px; overflow: hidden;
+}
+.sio-item.sio-highlight + .sio-item { border-top-color: transparent; }
+.sio-item.sio-highlight .row-mark { width: 64px; height: 64px; }
+.sio-item.sio-highlight .row-name { font-size: 2rem; line-height: 1.1; }
+.sio-item.sio-highlight .row-sub, .sio-item.sio-highlight .row-tag { color: #2b2b28; }
+.sio-item.sio-highlight .row-caption { display: block; margin-top: 10px; font: italic 300 1.25rem/1.3 var(--serif); }
+.sio-item.sio-highlight .row-dwell { display: block; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--green); transform-origin: left; transform: scaleX(0); animation: sio-fill var(--sio-dwell, 2s) linear forwards; }
+.is-speaking .sio-item.sio-highlight .row-speaking { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font: 600 0.6875rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); }
+.bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.bars i { display: block; width: 2px; background: var(--green); height: 40%; animation: sio-bar 0.9s ease-in-out infinite; }
+.bars i:nth-child(2) { animation-delay: 0.15s; } .bars i:nth-child(3) { animation-delay: 0.3s; } .bars i:nth-child(4) { animation-delay: 0.45s; }
+@keyframes sio-fill { to { transform: scaleX(1); } }
+@keyframes sio-bar { 50% { height: 100%; } }
+@media (prefers-reduced-motion: no-preference) { .row-next { display: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .sio-item.sio-highlight .row-dwell { display: none; }
+  .sio-item.sio-highlight .row-next { display: block; margin-top: 8px; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bars i { height: 70%; }
+}
