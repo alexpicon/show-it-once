@@ -6,4 +6,4 @@
 - [x] 1d. First click not recorded in 2 s: "I didn't catch that…". Test: `apps/chrome-extension/src/fix-teach-catch.test.ts`.
 - [x] 2. Save with no name or steps keeps the teaching. Test: `apps/chrome-extension/src/fix-save-keeps.test.ts`.
 - [x] 3. Failure card shows the reason as the dialog description. Test: `apps/chrome-extension/src/fix-reason.test.ts`.
-- [ ] 4. Demo switches saved, applied on load, applied across tabs; the morning check sees Rename. Tests: `apps/screen-helper/src/pages-change.test.ts` (load, other tab) and `apps/chrome-extension/src/fix-morning-switch.test.ts`.
+- [x] 4. Demo switches saved, applied on load, applied across tabs; the morning check sees Rename. Tests: `apps/screen-helper/src/pages-change.test.ts` (load, other tab) and `apps/chrome-extension/src/fix-morning-switch.test.ts`.

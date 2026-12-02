@@ -3,13 +3,35 @@ export { roleOf, nameOf, findByRoleName } from './a11y.js';
 
 /** Shows each clicked control's data-status text in the #status live region.
  *  Also: data-state fills #state (the call line), data-timer starts the call timer in #timer, data-toggle="muted" flips body[data-muted]. */
-export function mountDemoPage(doc: Document): void {
+const DEMO_KEY = 'sio-demo-';
+const safeStorage = (w: Window | null): Pick<Storage, 'getItem' | 'setItem'> | null => { try { return w?.localStorage ?? null; } catch { return null; } };
+
+export function mountDemoPage(doc: Document, opts: { storage?: Pick<Storage, 'getItem' | 'setItem'> } = {}): void {
   const status = doc.getElementById('status');
   const w = doc.defaultView as (Window & { __sioTimer?: number }) | null;
   if (w?.__sioTimer) { w.clearInterval(w.__sioTimer); w.__sioTimer = undefined; }
-  // demo switches on the video call page: Redesign moves the controls (CSS), Rename turns Join into Answer
-  doc.getElementById('redesign')?.addEventListener('change', (ev) => doc.body.setAttribute('data-redesign', String((ev.target as HTMLInputElement).checked)));
-  doc.getElementById('rename')?.addEventListener('change', (ev) => renameJoin(doc, (ev.target as HTMLInputElement).checked));
+  // demo switches on the video call page: Redesign moves the controls (CSS), Rename turns Join into Answer.
+  // Like a real site update they are saved in localStorage, applied on load, and applied in every open copy of the page (storage event).
+  const store = opts.storage ?? safeStorage(w);
+  const apply = (key: 'redesign' | 'rename', on: boolean) => {
+    const box = doc.getElementById(key) as HTMLInputElement | null;
+    if (box) box.checked = on;
+    if (key === 'redesign') doc.body.setAttribute('data-redesign', String(on)); else renameJoin(doc, on);
+  };
+  const read = (key: 'redesign' | 'rename') => { try { return store?.getItem(DEMO_KEY + key) === '1'; } catch { return false; } };
+  for (const key of ['redesign', 'rename'] as const) {
+    if (read(key)) apply(key, true);
+    doc.getElementById(key)?.addEventListener('change', (ev) => {
+      const on = (ev.target as HTMLInputElement).checked;
+      try { store?.setItem(DEMO_KEY + key, on ? '1' : '0'); } catch { /* storage blocked: this copy still changes */ }
+      apply(key, on);
+    });
+  }
+  w?.addEventListener('storage', (ev) => {
+    const k = (ev as StorageEvent).key;
+    if (k === null) { apply('redesign', read('redesign')); apply('rename', read('rename')); return; }
+    for (const key of ['redesign', 'rename'] as const) if (k === DEMO_KEY + key) apply(key, read(key));
+  });
   doc.addEventListener('click', (ev) => {
     const el = (ev.target as Element | null)?.closest?.('[data-status]');
     if (!el) return;

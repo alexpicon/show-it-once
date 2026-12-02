@@ -163,3 +163,8 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Ten review fixes in the Chrome extension, each with its own test, spec in `.kiro/specs/extension-fixes/`.
 - One commit per fix, tests green before each; nothing pushed.
 - Not checked in a real browser (see above).
+
+## Step 15: teach fixes
+- Spec in `.kiro/specs/teach-fixes/` (bugfix, design, tasks), one commit per fix, tests green before each. Fixed: teaching on a tab open before install/reload (a new content copy replaces a dead one via `takeover.ts`; `teach-on` must answer `recording: true`, else inject once, else "I can't record on this page…"; clicks from another tab and an uncaught first click now tell the panel); a refused Save keeps the teaching; the failure card shows the reason as the dialog description; Redesign/Rename saved in localStorage, applied on load and on the storage event, so "Check my jobs now" sees Rename.
+- Choices: 1c and 1d share one commit; the 2 s "didn't catch that" check only arms on a first click on a named control (not fields, passwords, unnamed); it uses a new `teach-click` message. Node 25's own `localStorage` breaks jsdom's, so the page tests use an in-memory one (`mountDemoPage(doc, { storage })`). README step 2 and 6 updated.
+- Not checked in a real Chrome: that the dead-copy takeover really happens after an extension reload, the real injection, and the storage event between two real tabs.

@@ -19,6 +19,8 @@ export interface Sim {
   loadMs: number;
   /** A click starts its navigation this many ms late (a slow page). */
   navDelayMs: number;
+  /** Runs for each page as it loads (a test can mount the page's own script here). */
+  onLoad?: (doc: Document) => void;
 }
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
@@ -47,6 +49,7 @@ export function makeSim(pages: Record<string, string>): Sim {
       if (go) setTimeout(() => void sim.navigate(t.id, go.getAttribute('data-go')!), sim.navDelayMs);
     });
     t.doc = doc; t.url = url;
+    sim.onLoad?.(doc);
     t.core = createContent({
       doc,
       send: (m) => chrome.runtime._fromTab(m, t.id),
