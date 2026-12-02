@@ -27,7 +27,7 @@ describe('live pages', () => {
     expect(doc().querySelector('.selfview')).not.toBeNull();
     expect(doc().querySelectorAll('button.round').length).toBe(3);
     expect(css).toMatch(/\.round\s*\{[^}]*border-radius: 50%/);
-    expect(css).toMatch(/\.round\s*\{[^}]*width: 96px; height: 96px/);
+    expect(css).toMatch(/\.round\s*\{[^}]*width: 80px; height: 80px/);
     expect(css).toMatch(/\.timer\s*\{[^}]*tabular-nums/);
   });
   it('state line and timer follow the call', () => {
