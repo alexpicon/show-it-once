@@ -1,3 +1,21 @@
+import type { Step } from '../../skeleton/src/skill.js';
+
+/** What a check looks for, in plain words. */
+export function lookedFor(step: Step): string {
+  const role = step.expect.role ?? step.params.role;
+  const name = step.expect.name ?? step.params.name;
+  if (typeof name === 'string' && typeof role === 'string') return `Looked for the '${name}' ${role}`;
+  if (step.action === 'alert') return 'Checked that the sound can play';
+  if (step.action === 'grip') return 'Checked that the gripper closed on something';
+  const c = step.expect.check;
+  if (typeof c === 'string' && c.trim()) return `Checked: ${c}`;
+  return 'Checked that the world matches the teaching';
+}
+
+export type TimelineState = 'pending' | 'passed' | 'failed' | 'stopped';
+export interface Entry { li: HTMLElement }
+
+/** The one log: a vertical timeline of checks. */
 export class LogView {
   private title: HTMLElement;
   private badge: HTMLElement;
@@ -7,11 +25,12 @@ export class LogView {
     root.replaceChildren();
     this.title = doc.createElement('h2');
     this.title.id = 'log-title';
-    this.title.textContent = 'Step and check log';
+    this.title.textContent = 'Checks';
     this.badge = doc.createElement('p');
     this.badge.className = 'badge';
     this.badge.hidden = true;
     this.list = doc.createElement('ol');
+    this.list.className = 'timeline';
     this.list.setAttribute('role', 'log');
     this.list.setAttribute('aria-live', 'polite');
     this.list.setAttribute('aria-labelledby', 'log-title');
@@ -23,9 +42,37 @@ export class LogView {
     this.badge.hidden = !recording;
     this.badge.textContent = recording ? 'Recording, not live. The arm is not moving now.' : '';
   }
-  add(label: string, check: 'ok' | string) {
-    const li = this.list.ownerDocument.createElement('li');
-    li.textContent = check === 'ok' ? `${label}: check passed (OK)` : `${label}: check failed, STOPPED. ${check}`;
+  /** Adds a pending step: a ring dot, its label and what it looks for. */
+  begin(label: string, looked = ''): Entry {
+    const doc = this.list.ownerDocument;
+    const li = doc.createElement('li');
+    li.dataset.state = 'pending';
+    const mk = (cls: string, text: string, tag: 'span' | 'p' = 'span') => { const e = doc.createElement(tag); e.className = cls; e.textContent = text; return e; };
+    const dot = mk('tl-dot', '');
+    dot.setAttribute('aria-hidden', 'true');
+    li.append(dot, mk('tl-state', 'Waiting.'), mk('tl-label', label), mk('tl-looked', looked), mk('tl-secs', ''));
     this.list.append(li);
+    return { li };
+  }
+  private set(e: Entry, state: TimelineState, word: string, secs?: number, reason?: string) {
+    e.li.dataset.state = state;
+    e.li.querySelector('.tl-state')!.textContent = word;
+    if (secs !== undefined) e.li.querySelector('.tl-secs')!.textContent = `${secs.toFixed(1)} s`;
+    if (reason) {
+      const p = e.li.ownerDocument.createElement('span');
+      p.className = 'tl-reason';
+      p.textContent = reason;
+      e.li.insertBefore(p, e.li.querySelector('.tl-secs'));
+    }
+  }
+  pass(e: Entry, secs: number) { this.set(e, 'passed', 'Passed.', secs); }
+  fail(e: Entry, reason: string, secs: number) { this.set(e, 'failed', 'Failed, stopped.', secs, reason); }
+  /** Steps still pending when the job ends were never reached. */
+  settle() {
+    for (const li of Array.from(this.list.querySelectorAll('li[data-state="pending"]'))) this.set({ li: li as HTMLElement }, 'stopped', 'Stopped.');
+  }
+  add(label: string, check: 'ok' | string, secs = 0, looked = '') {
+    const e = this.begin(label, looked);
+    if (check === 'ok') this.pass(e, secs); else this.fail(e, check, secs);
   }
 }

@@ -28,7 +28,7 @@ describe('recorded failed check', () => {
     await p;
     expect(spoken).toContain("The clock isn't on its spot.");
     expect(document.getElementById('status')!.textContent).toBe("The clock isn't on its spot.");
-    expect(document.getElementById('log')!.textContent).toMatch(/STOPPED. The clock isn't on its spot./);
+    expect(document.getElementById('log')!.textContent).toMatch(/Failed, stopped.*The clock isn't on its spot./);
     expect(document.getElementById('log')!.textContent).toMatch(/Recording, not live/);
   });
 });

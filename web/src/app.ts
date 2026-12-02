@@ -7,7 +7,7 @@ import type { Skill, Step } from '../../skeleton/src/skill.js';
 import { ARM_SKILLS, ARM_LOGS, DEMO_SCREEN_SKILLS } from './skills/demo-skills.js';
 import { RecordedArmAdapter } from './recorded-arm-adapter.js';
 import { ClipPlayer } from './clip-player.js';
-import { LogView } from './log-view.js';
+import { LogView, lookedFor, type Entry } from './log-view.js';
 import { DemoFrame } from './demo-frame.js';
 import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
@@ -54,6 +54,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const player = new ClipPlayer(video, !reduced);
   let engine: Engine | null = null;
   let running = false;
+  let halted = false;
   let menu!: Menu;
   let setup!: SwitchSetup;
   let setupKey: ((e: KeyboardEvent) => void) | undefined;
@@ -75,15 +76,35 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     stop: () => inner.stop(),
   });
 
+  const entries = new Map<string, { entry: Entry; t0: number }>();
   /** Keeps "STEP n OF m" and the title in step with the engine. */
   const track = (inner: Adapter, skill: Skill): Adapter => ({
     record: () => inner.record(),
-    check: (st) => {
+    check: async (st) => {
       const n = skill.steps.indexOf(st) + 1;
       runLabel.textContent = `Running now · Step ${n} of ${skill.steps.length}`;
-      return inner.check(st);
+      const entry = logView.begin(stepLabel(st) || st.id, lookedFor(st));
+      entries.set(st.id, { entry, t0: Date.now() });
+      const secs = () => (Date.now() - entries.get(st.id)!.t0) / 1000;
+      try {
+        const res = await inner.check(st);
+        if (!res.ok) logView.fail(entry, res.reason, secs());
+        return res;
+      } catch (e) {
+        logView.fail(entry, e instanceof Error && e.message ? e.message : 'I could not check this step.', secs());
+        throw e;
+      }
     },
-    run: (st) => inner.run(st),
+    run: async (st) => {
+      const rec = entries.get(st.id);
+      try {
+        await inner.run(st);
+        if (rec && !halted) logView.pass(rec.entry, (Date.now() - rec.t0) / 1000);
+      } catch (e) {
+        if (rec) logView.fail(rec.entry, e instanceof Error && e.message ? e.message : 'This step failed.', (Date.now() - rec.t0) / 1000);
+        throw e;
+      }
+    },
     stop: () => inner.stop(),
   });
 
@@ -131,12 +152,14 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
         if (typeof page === 'string' && page !== frame.page) await frame.show(page);
         adapter = frame.adapter;
       }
-      logView.clear(`Step and check log: ${skill.name}`, recording);
+      halted = false;
+      entries.clear();
+      logView.clear(`Checks · ${plainName(skill.name)}`, recording);
       setTitle(...splitName(skill.name));
       runLabel.textContent = `Running now · Step 1 of ${skill.steps.length}`;
       engine = new Engine(track(adapter, skill), io);
       const out = await engine.run(skill);
-      for (const e of out.log) logView.add(stepLabel(skill.steps.find((s) => s.id === e.stepId)) || e.stepId, e.check);
+      logView.settle();
       if (out.status === 'done') {
         countRun(storage, skill.id);
         const r = rowSubs.get(skill.id);
@@ -194,7 +217,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     },
     onSelect: (s) => void run(s),
     onScan: () => { status.textContent = 'Scanning. Press Space when your job lights up.'; },
-    onStop: () => { void engine?.stop(); player.cancel(); setup?.cancel(); },
+    onStop: () => { halted = true; void engine?.stop(); player.cancel(); setup?.cancel(); },
   });
   // STOP lives in the top bar, always visible. The scan and voice controls live in the Scan speed panel.
   need(doc, 'topbar-stop').append(need(doc, 'sio-stop'));
