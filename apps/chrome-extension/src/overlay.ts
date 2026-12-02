@@ -20,6 +20,7 @@ li.lit { background: #2f5d4a; color: #fff; font-weight: 700; outline: 3px solid 
 .bar i { display: block; height: 100%; width: 100%; background: #2f5d4a; transform-origin: left; animation: fill var(--dwell, 2s) linear infinite; }
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .bar { display: none; } .bar i { animation: none; } }
+.reason { margin: 0 0 12px; font-size: 18px; font-weight: 700; color: #1d1d1b; }
 .hint { margin: 8px 0 0; color: #3f3e39; font-size: 16px; }
 .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 button { min-height: 48px; min-width: 48px; margin-top: 12px; padding: 8px 20px; font: 700 18px 'Hanken Grotesk', system-ui, sans-serif; border-radius: 12px; border: 1px solid #b3261e; background: #b3261e; color: #fff; cursor: pointer; }
@@ -55,7 +56,7 @@ export class Overlay {
   private reduced() { return !!this.doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches; }
 
   /** Shows a list. With autostart the scan begins at once (used for choices after a failure). */
-  show(title: string, items: OverlayItem[], opts: { autostart?: boolean; /** start scanning by itself after this many ms */ startAfterMs?: number; hint?: string; intro?: string } = {}) {
+  show(title: string, items: OverlayItem[], opts: { autostart?: boolean; /** start scanning by itself after this many ms */ startAfterMs?: number; hint?: string; intro?: string; /** why, in words: shown under the title and read as the dialog's description */ reason?: string } = {}) {
     this.scanner?.stop();
     this.items = items;
     const style = this.el('style'); style.textContent = OVERLAY_CSS;
@@ -63,6 +64,8 @@ export class Overlay {
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', `Show It Once: ${title}`);
     const label = this.el('p', 'label', 'Switch mode');
     const h = this.el('h2', '', title);
+    let reason: HTMLElement | null = null;
+    if (opts.reason) { reason = this.el('p', 'reason', opts.reason); reason.id = 'sio-reason'; card.setAttribute('aria-describedby', 'sio-reason'); }
     this.list = this.el('ul'); this.list.setAttribute('role', 'listbox'); this.list.setAttribute('aria-label', title); this.list.tabIndex = 0;
     items.forEach((it, i) => {
       const li = this.el('li', '', it.label); if (it.tag) li.append(this.el('span', 'tag', it.tag)); li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false'); li.id = `sio-item-${i}`;
@@ -72,7 +75,7 @@ export class Overlay {
     const hint = this.el('p', 'hint', opts.hint ?? 'Press Space to start, and again when the right one lights up. Escape is STOP.');
     const stop = this.el('button', '', 'STOP'); stop.type = 'button';
     stop.addEventListener('click', () => this.stopPress());
-    card.append(label, h, this.list, this.dwell, hint, stop, this.live);
+    card.append(label, h, ...(reason ? [reason] : []), this.list, this.dwell, hint, stop, this.live);
     this.root.replaceChildren(style, card);
     if (!this.host.isConnected) (this.doc.body ?? this.doc.documentElement).append(this.host);
     this.visible = true;

@@ -153,7 +153,7 @@ export function createContent(env: ContentEnv) {
         overlay.show('That step failed', (msg.options as Array<{ id: string; label: string }>).map((o) => ({
           label: o.label,
           onPick: () => { choicesOpen = false; overlay.hide(); void env.send({ type: 'choice', id: o.id }); },
-        })), { intro: `${msg.reason} Choose: ${labels}.`, startAfterMs: 4000, hint: 'Press Space when the right one lights up. Escape is STOP.' });
+        })), { reason: String(msg.reason), intro: `${msg.reason} Choose: ${labels}.`, startAfterMs: 4000, hint: 'Press Space when the right one lights up. Escape is STOP.' });
         return { ok: true };
       }
       case 'choices-off': choicesOpen = false; render(); return { ok: true };
