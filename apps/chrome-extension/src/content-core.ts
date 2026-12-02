@@ -105,14 +105,14 @@ export function createContent(env: ContentEnv) {
     }
     if (running) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) stopNow(); return; }
     if (!switchOn && !choicesOpen) return;
-    if (typing(e.target)) return;
+    if (typing(e.target) && !choicesOpen) return; // the failure choices need the switch even from a text box
     e.preventDefault(); e.stopPropagation();
     if (e.repeat) return;
     if (space) overlay.switchPress(); else overlay.stopPress();
   };
   // a focused button would also click on Space keyup
   const onKeyUp = (e: KeyboardEvent) => {
-    if ((e.key === ' ' || e.code === 'Space') && (!ready || guard || running || switchOn || choicesOpen) && !typing(e.target)) { e.preventDefault(); e.stopPropagation(); }
+    if ((e.key === ' ' || e.code === 'Space') && (!ready || guard || running || switchOn || choicesOpen) && (choicesOpen || !typing(e.target))) { e.preventDefault(); e.stopPropagation(); }
   };
   doc.addEventListener('keydown', onKey, true);
   doc.addEventListener('keyup', onKeyUp, true);
