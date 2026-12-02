@@ -144,3 +144,4 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Reuses skeleton Engine/Skill/Scanner/Speech and screen-helper ScreenAdapter/Recorder by import; recorder gained `type` steps, url, spot. Live link and old tests untouched and green.
 - Not checked in a real Chrome: loading `dist`, real navigation timing, speech, the overlay on real sites, the demo page header at the 300px frame.
 - Task 2: `Engine.rehearse` (skeleton): checks all, runs safe steps only, final and arm steps never run, arm only pinged if configured; extension rehearses in an inactive tab it never shares and closes it.
+- Task 3: daily `sio-morning` alarm (default 7:00, time in Settings), `Check my jobs now`, last check per job in storage and shown as 'Checked today 7:00 · OK' / 'Broken since … · reason'.

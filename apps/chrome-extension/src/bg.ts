@@ -3,7 +3,8 @@ import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import { describeStep } from './describe.js';
 import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
 import { RUN_TIMEOUT_MS, STOP_TIMEOUT_MS } from '../../../skeleton/src/safety.js';
-import { getSettings, listJobs, saveJob } from './storage.js';
+import { getChecks, getSettings, listJobs, saveJob, setCheck } from './storage.js';
+import { MORNING_ALARM, DAY_MS, nextRunAt } from './rehearsal.js';
 
 const isWeb = (u?: string) => !!u && /^https?:\/\//.test(u);
 
@@ -128,6 +129,43 @@ export function createBg() {
     }
   }
 
+  /** Rehearses one job and keeps what it found (last check, and when it first broke). */
+  async function checkJob(skill: Skill): Promise<RehearseOutcome> {
+    const out = await rehearseJob(skill);
+    if (out.status === 'ok' || out.status === 'broken') {
+      const at = Date.now();
+      const prev = (await getChecks())[skill.id];
+      await setCheck(skill.id, out.status === 'ok'
+        ? { at, ok: true, reason: '', stepId: '', since: at }
+        : { at, ok: false, reason: out.reason, stepId: out.stepId, since: prev && !prev.ok ? prev.since : at });
+    }
+    return out;
+  }
+  /** Every job, one after another. */
+  async function rehearseAll(): Promise<Array<{ id: string; status: string }>> {
+    const results: Array<{ id: string; status: string }> = [];
+    tell({ type: 'rehearse-state', text: 'Checking my jobs…' });
+    try { for (const job of await listJobs()) results.push({ id: job.id, status: (await checkJob(job)).status }); }
+    finally { tell({ type: 'rehearse-state', text: '' }); }
+    return results;
+  }
+  /** One alarm, once a day at the set time. Set again each time so a changed time or a clock change is picked up. */
+  async function scheduleMorning() {
+    const { rehearseAt } = await getSettings();
+    await chrome.alarms.create(MORNING_ALARM, { when: nextRunAt(rehearseAt, new Date()), periodInMinutes: DAY_MS / 60000 });
+  }
+  async function onAlarm(a: { name: string }) {
+    if (a.name !== MORNING_ALARM) return;
+    await scheduleMorning();
+    await rehearseAll();
+  }
+  /** Listeners for the morning check. background.ts calls this once. */
+  function install() {
+    chrome.alarms.onAlarm.addListener((a: any) => { void onAlarm(a); });
+    chrome.storage.onChanged?.addListener((c: any) => { if (c.settings && c.settings.newValue?.rehearseAt !== c.settings.oldValue?.rehearseAt) void scheduleMorning(); });
+    void scheduleMorning();
+  }
+
   type Choice = 'retry' | 'skip' | 'tell' | 'stop';
   let pending: ((c: Choice) => void) | null = null;
   const CHOICE_LABELS: Record<string, string> = { retry: 'Try again', skip: 'Skip this step', tell: 'Tell my helper' };
@@ -206,8 +244,9 @@ export function createBg() {
       }
       case 'rehearse-job': {
         const job = (await listJobs()).find((j) => j.id === msg.id);
-        return job ? rehearseJob(job) : { status: 'broken', reason: "I can't find that job.", log: [] };
+        return job ? checkJob(job) : { status: 'broken', reason: "I can't find that job.", log: [] };
       }
+      case 'rehearse-all': return { results: await rehearseAll() };
       case 'choice': pending?.(String(msg.id) as Choice); return { ok: true };
       case 'stop': await stopRun(); return { ok: true };
       case 'note': tell({ type: 'note', text: String(msg.text) }); return undefined;
@@ -220,5 +259,5 @@ export function createBg() {
       default: return undefined;
     }
   }
-  return { handle, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs };
+  return { handle, install, onAlarm, scheduleMorning, rehearseAll, checkJob, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs };
 }

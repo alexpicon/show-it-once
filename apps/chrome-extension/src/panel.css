@@ -33,3 +33,6 @@ details > summary { display: inline-flex; align-items: center; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 label.final { min-height: 48px; font-size: .9rem; }
+.jobs .last { font-size: .95rem; }
+.jobs .last.broken { color: #7a1a15; font-weight: 700; }
+input[type=time] { min-height: 48px; padding: 8px 12px; font: 1rem var(--sans); border: 1px solid #8d8a7e; border-radius: 10px; }

@@ -1,7 +1,8 @@
+import type { JobCheck } from './rehearsal.js';
 import { loadSkill, saveSkill, type Skill } from '../../../skeleton/src/skill.js';
 
-export interface Settings { ntfyTopic: string; compare: boolean; scanMs: number; speech: boolean }
-export const DEFAULT_SETTINGS: Settings = { ntfyTopic: '', compare: false, scanMs: 2000, speech: true };
+export interface Settings { ntfyTopic: string; compare: boolean; scanMs: number; speech: boolean; /** morning check time, hh:mm */ rehearseAt: string }
+export const DEFAULT_SETTINGS: Settings = { ntfyTopic: '', compare: false, scanMs: 2000, speech: true, rehearseAt: '07:00' };
 
 /** Jobs are kept as skill JSON strings (saveSkill), so what comes back is exactly what the skill format loads. */
 export async function listJobs(): Promise<Skill[]> {
@@ -37,4 +38,12 @@ export async function setSettings(patch: Partial<Settings>): Promise<Settings> {
   const next = { ...(await getSettings()), ...patch };
   await chrome.storage.local.set({ settings: next });
   return next;
+}
+
+export async function getChecks(): Promise<Record<string, JobCheck>> {
+  const { checks } = await chrome.storage.local.get('checks');
+  return checks ?? {};
+}
+export async function setCheck(id: string, c: JobCheck): Promise<void> {
+  await chrome.storage.local.set({ checks: { ...(await getChecks()), [id]: c } });
 }

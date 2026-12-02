@@ -1,4 +1,5 @@
-import { listJobs } from './storage.js';
+import { getChecks, listJobs } from './storage.js';
+import { describeCheck } from './rehearsal.js';
 
 const MARK = '<svg class="mark" viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12"/><path d="M16 16V8M16 16l5 3"/></svg>';
 
@@ -26,6 +27,8 @@ export function mountPanel(doc: Document) {
 <section aria-labelledby="h-jobs">
   <h2 id="h-jobs" class="label">Jobs</h2>
   <ul id="jobs" class="jobs"></ul>
+  <button type="button" id="check-now">Check my jobs now</button>
+  <p id="rehearse-state" class="quiet" role="status"></p>
 </section>
 <section aria-labelledby="h-settings">
   <h2 id="h-settings" class="label">Settings</h2>
@@ -34,6 +37,9 @@ export function mountPanel(doc: Document) {
     <label class="inline" for="speech"><input type="checkbox" id="speech" checked>Speak aloud</label>
     <label for="scan">Scan time per item: <output id="scan-out" for="scan">2.0 s</output></label>
     <input type="range" id="scan" min="500" max="5000" step="250" value="2000">
+    <label for="at">Morning check time</label>
+    <input type="time" id="at" value="07:00">
+    <p class="quiet">Every day at this time I rehearse each job in a background tab. I press the safe steps and only look for the final one.</p>
     <label for="topic">Phone alert topic (optional)</label>
     <input type="text" id="topic" autocomplete="off" spellcheck="false">
     <p class="quiet" id="topic-help">Off by default. If you type a topic, "Tell my helper" also sends the job name and the reason to https://ntfy.sh/your-topic, so a phone with the free ntfy app can show it. Only those two things are sent, and only then. Anyone who knows the topic name can read them, so pick one that is hard to guess. Letters, numbers, - and _ only.</p>
@@ -80,6 +86,8 @@ export function mountPanel(doc: Document) {
   const sw = $<HTMLInputElement>('switchmode');
   sw.addEventListener('change', () => { void chrome.storage.local.set({ switchMode: sw.checked }); });
   void chrome.storage.local.get('switchMode').then((r: any) => { sw.checked = r.switchMode === true; });
+  const at = $<HTMLInputElement>('at');
+  at.addEventListener('change', () => { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(at.value)) void patch({ rehearseAt: at.value }); });
   const topic = $<HTMLInputElement>('topic'), scan = $<HTMLInputElement>('scan'), speechBox = $<HTMLInputElement>('speech'), compare = $<HTMLInputElement>('compare');
   const patch = async (p: Record<string, unknown>) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...(settings ?? {}), ...p } }); };
   topic.addEventListener('change', () => { const v = topic.value.trim(); if (v !== '' && !/^[A-Za-z0-9_-]{1,64}$/.test(v)) { topic.setAttribute('aria-invalid', 'true'); $('topic-help').textContent = 'That topic has characters I can\'t use. Letters, numbers, - and _ only.'; return; } topic.removeAttribute('aria-invalid'); void patch({ ntfyTopic: v }); });
@@ -87,7 +95,7 @@ export function mountPanel(doc: Document) {
   speechBox.addEventListener('change', () => { void patch({ speech: speechBox.checked }); });
   compare.addEventListener('change', () => { void patch({ compare: compare.checked }); });
   void chrome.storage.local.get('settings').then(({ settings }: any) => {
-    topic.value = settings?.ntfyTopic ?? ''; scan.value = String(settings?.scanMs ?? 2000); speechBox.checked = settings?.speech !== false; compare.checked = settings?.compare === true;
+    at.value = settings?.rehearseAt ?? '07:00'; topic.value = settings?.ntfyTopic ?? ''; scan.value = String(settings?.scanMs ?? 2000); speechBox.checked = settings?.speech !== false; compare.checked = settings?.compare === true;
     $('scan-out').textContent = `${(Number(scan.value) / 1000).toFixed(1)} s`;
   });
   const choicesEl = $('choices');
@@ -104,6 +112,7 @@ export function mountPanel(doc: Document) {
 
   async function renderJobs() {
     const jobs = await listJobs();
+    const checks = await getChecks(); const now = new Date();
     $('h-jobs').textContent = `Jobs · ${jobs.length} taught`;
     $('jobs').replaceChildren(...jobs.map((j) => {
       const li = doc.createElement('li');
@@ -111,10 +120,13 @@ export function mountPanel(doc: Document) {
       const by = doc.createElement('span'); by.className = 'quiet'; by.textContent = j.taught ? `Taught by ${j.taught.by}` : 'Taught here';
       const run = doc.createElement('button'); run.type = 'button'; run.textContent = 'Run'; run.setAttribute('aria-label', `Run ${j.name}`);
       run.addEventListener('click', () => { void send({ type: 'run-job', id: j.id }); });
-      li.append(name, by, run);
+      const last = doc.createElement('span'); last.className = checks[j.id] && !checks[j.id].ok ? 'last broken' : 'last quiet'; last.textContent = describeCheck(checks[j.id], now);
+      li.append(name, by, last, run);
       return li;
     }));
   }
+
+  $('check-now').addEventListener('click', () => { void send({ type: 'rehearse-all' }); });
 
   teachBtn.addEventListener('click', async () => {
     msg.textContent = '';
@@ -139,7 +151,8 @@ export function mountPanel(doc: Document) {
   chrome.runtime.onMessage.addListener((m: any) => {
     if (m?.type === 'run-start') busy = true;
     else if (m?.type === 'run-end') busy = false;
-    if (m?.type === 'teach-update') showLines(m.lines);
+    if (m?.type === 'rehearse-state') $('rehearse-state').textContent = m.text;
+    else if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'note') noteEl.textContent = m.text;
     else if (m?.type === 'run-start') { spotRows = new Map(); checks.replaceChildren(); runStatus.textContent = `Running ${m.name}`; }
     else if (m?.type === 'compare-spot') { spotRows = new Map(m.rows.map((r: any) => [r.n, r])); }
@@ -169,7 +182,7 @@ export function mountPanel(doc: Document) {
     else if (m?.type === 'run-end') runStatus.textContent = { done: 'Done.', failed: `Stopped. ${m.reason}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? '';
     return false;
   });
-  chrome.storage?.onChanged?.addListener((c: any) => { if (c.jobs) void renderJobs(); });
+  chrome.storage?.onChanged?.addListener((c: any) => { if (c.jobs || c.checks) void renderJobs(); });
 
   void (async () => {
     await renderJobs();
