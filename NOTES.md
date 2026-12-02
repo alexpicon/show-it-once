@@ -143,3 +143,4 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - The screen helper is now a Chrome extension (`apps/chrome-extension`, spec in `.kiro/specs/extension/`): teach on any site, run across pages, switch mode overlay, any press stops, failure choices, compare by spot; 9 tasks, one commit each, all tests green.
 - Reuses skeleton Engine/Skill/Scanner/Speech and screen-helper ScreenAdapter/Recorder by import; recorder gained `type` steps, url, spot. Live link and old tests untouched and green.
 - Not checked in a real Chrome: loading `dist`, real navigation timing, speech, the overlay on real sites, the demo page header at the 300px frame.
+- Task 2: `Engine.rehearse` (skeleton): checks all, runs safe steps only, final and arm steps never run, arm only pinged if configured; extension rehearses in an inactive tab it never shares and closes it.

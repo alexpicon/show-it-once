@@ -1,5 +1,5 @@
 import type { Adapter, CheckResult } from './adapter.js';
-import type { Skill, Step } from './skill.js';
+import { isFinal, type Skill, type Step } from './skill.js';
 import { CHECK_TIMEOUT_MS, RUN_TIMEOUT_MS, STOP_TIMEOUT_MS, clampSpeed } from './safety.js';
 
 export interface LogEntry { stepId: string; check: 'ok' | string; at: number }
@@ -15,6 +15,17 @@ export type RunOutcome =
   | { status: 'stopped'; log: LogEntry[] }
   | { status: 'busy'; log: LogEntry[] };
 export interface Timeouts { check: number; run: number; stop: number }
+
+export type RehearseOutcome =
+  | { status: 'ok'; log: LogEntry[] }
+  | { status: 'broken'; stepIndex: number; stepId: string; reason: string; log: LogEntry[] }
+  | { status: 'stopped' | 'busy'; log: LogEntry[] };
+export interface RehearseOptions {
+  /** Only when an arm service is configured: resolves true if it answers. The arm itself is never moved. */
+  pingArm?: () => Promise<boolean>;
+}
+/** Actions that move the arm. A rehearsal never runs them. */
+export const ARM_ACTIONS: readonly string[] = ['move', 'grip'];
 
 class Stopped extends Error {}
 class TimedOut extends Error {}
@@ -83,6 +94,60 @@ export class Engine {
       }
       this.say(`Done. ${skill.name}`);
       return { status: 'done', log };
+    } catch (e) {
+      if (e instanceof Stopped) return { status: 'stopped', log };
+      throw e;
+    } finally {
+      this.abort = null;
+    }
+  }
+
+  /** A dry run: checks every step, runs only the safe ones. A final step is only checked, never run.
+   *  An arm step is never run or checked on the arm: if pingArm is given, it only asks the arm service if it answers.
+   *  Silent (no speech): it can run while nobody is there. */
+  async rehearse(skill: Skill, opts: RehearseOptions = {}): Promise<RehearseOutcome> {
+    const log: LogEntry[] = [];
+    if (this.abort) return { status: 'busy', log };
+    const ctl = (this.abort = new AbortController());
+    const now = () => (this.io.now ? this.io.now() : Date.now());
+    let armAsked = false;
+    try {
+      for (let i = 0; i < skill.steps.length; i++) {
+        const step = skill.steps[i];
+        const broken = async (reason: string): Promise<RehearseOutcome> => {
+          log.push({ stepId: step.id, check: reason, at: now() });
+          await this.haltAdapter();
+          return { status: 'broken', stepIndex: i, stepId: step.id, reason, log };
+        };
+        if (skill.kind === 'arm' || ARM_ACTIONS.includes(step.action)) {
+          if (opts.pingArm && !armAsked) {
+            armAsked = true;
+            let ok = false;
+            try { ok = await this.guard(Promise.resolve().then(() => opts.pingArm!()), this.timeouts.check, ctl.signal); }
+            catch (e) { if (e instanceof Stopped) throw e; }
+            if (!ok) return await broken('The arm does not answer.');
+          }
+          log.push({ stepId: step.id, check: 'ok', at: now() });
+          continue;
+        }
+        let res: CheckResult;
+        try {
+          res = await this.guard(Promise.resolve().then(() => this.adapter.check(step)), this.timeouts.check, ctl.signal);
+        } catch (e) {
+          if (e instanceof Stopped) throw e;
+          return await broken(reasonOf(e, 'I could not check this step in time.', 'I could not check this step.'));
+        }
+        if (!res.ok) return await broken(res.reason);
+        log.push({ stepId: step.id, check: 'ok', at: now() });
+        if (isFinal(step)) continue;
+        try {
+          await this.guard(Promise.resolve().then(() => this.adapter.run(this.clampStep(step))), this.timeouts.run, ctl.signal);
+        } catch (e) {
+          if (e instanceof Stopped) throw e;
+          return await broken(reasonOf(e, 'This step took too long.', 'This step failed.'));
+        }
+      }
+      return { status: 'ok', log };
     } catch (e) {
       if (e instanceof Stopped) return { status: 'stopped', log };
       throw e;

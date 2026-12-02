@@ -74,7 +74,8 @@ export function makeSim(pages: Record<string, string>): Sim {
   chrome.tabs = {
     async query(q: any) { return tabs.filter((t) => (q.active === undefined || t.active === q.active) && (!q.url || t.url.startsWith(q.url.replace('*', '')))).map(view); },
     async get(id: number) { return view(tabs.find((t) => t.id === id)!); },
-    async create({ url }: any) { const t = await sim.open(url); return view(t); },
+    async create({ url, active }: any) { const t = await sim.open(url); if (active === false) { t.active = false; const prev = tabs.filter((o) => o !== t).at(-1); if (prev) prev.active = true; } return view(t); },
+    async remove(id: number) { const i = tabs.findIndex((t) => t.id === id); if (i >= 0) { tabs[i].core = null; tabs.splice(i, 1); } },
     async update(id: number, { url }: any) { void sim.navigate(id, url); return view(tabs.find((t) => t.id === id)!); },
     async sendMessage(id: number, msg: any) {
       const t = tabs.find((x) => x.id === id);

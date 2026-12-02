@@ -1,4 +1,4 @@
-import { Engine, type LogEntry, type RunOutcome } from '../../../skeleton/src/engine.js';
+import { Engine, type LogEntry, type RehearseOutcome, type RunOutcome } from '../../../skeleton/src/engine.js';
 import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import { describeStep } from './describe.js';
 import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
@@ -114,6 +114,20 @@ export function createBg() {
     }
   }
 
+  /** A rehearsal: opens the job in a background tab, runs only the safe steps, only checks the final ones, then closes the tab. */
+  let rehearsing: Engine | null = null;
+  async function rehearseJob(skill: Skill): Promise<RehearseOutcome> {
+    if (current || rehearsing) return { status: 'busy', log: [] };
+    const adapter = new TabAdapter({ sendToTab, background: true, settleMs: settleMs.value });
+    const engine = new Engine(adapter, { speak: () => {} }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
+    rehearsing = engine;
+    try { return await engine.rehearse(skill); }
+    finally {
+      rehearsing = null;
+      if (adapter.tabId !== null) { try { await chrome.tabs.remove(adapter.tabId); } catch { /* already closed */ } }
+    }
+  }
+
   type Choice = 'retry' | 'skip' | 'tell' | 'stop';
   let pending: ((c: Choice) => void) | null = null;
   const CHOICE_LABELS: Record<string, string> = { retry: 'Try again', skip: 'Skip this step', tell: 'Tell my helper' };
@@ -166,7 +180,7 @@ export function createBg() {
   let spotEngine: Engine | null = null;
 
   /** STOP: works from anywhere, any time. */
-  async function stopRun() { pending?.('stop'); await spotEngine?.stop(); await current?.engine.stop(); }
+  async function stopRun() { pending?.('stop'); await rehearsing?.stop(); await spotEngine?.stop(); await current?.engine.stop(); }
 
   async function handle(msg: any, sender: any = {}): Promise<any> {
     switch (msg?.type) {
@@ -190,6 +204,10 @@ export function createBg() {
         const out = await runJob(job, { tabId });
         return { status: out.status };
       }
+      case 'rehearse-job': {
+        const job = (await listJobs()).find((j) => j.id === msg.id);
+        return job ? rehearseJob(job) : { status: 'broken', reason: "I can't find that job.", log: [] };
+      }
       case 'choice': pending?.(String(msg.id) as Choice); return { ok: true };
       case 'stop': await stopRun(); return { ok: true };
       case 'note': tell({ type: 'note', text: String(msg.text) }); return undefined;
@@ -202,5 +220,5 @@ export function createBg() {
       default: return undefined;
     }
   }
-  return { handle, sendToTab, tell, runJob, stopRun, settleMs };
+  return { handle, sendToTab, tell, runJob, rehearseJob, stopRun, settleMs };
 }

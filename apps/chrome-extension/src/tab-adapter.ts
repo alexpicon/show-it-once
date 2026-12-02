@@ -17,6 +17,8 @@ export interface TabAdapterOptions {
   /** 'spot' replays stored click points with no checks (only for the compare option). */
   mode?: 'name' | 'spot';
   onSpot?(step: Step, hit: string | null): void;
+  /** Rehearsal: open its own inactive tab, never reuse one the person has open. */
+  background?: boolean;
 }
 
 /** Runs steps in a browser tab, across page loads. The content script does the checking and the clicking. */
@@ -58,11 +60,14 @@ export class TabAdapter implements Adapter {
       return;
     }
     if (!url) throw new Error('I have no page to work on.');
-    const found = (await chrome.tabs.query({})).find((t: any) => same(t.url, url));
-    const tab = found ?? (await chrome.tabs.create({ url }));
+    const found = this.o.background ? undefined : (await chrome.tabs.query({})).find((t: any) => same(t.url, url));
+    const tab = found ?? (await chrome.tabs.create({ url, ...(this.o.background ? { active: false } : {}) }));
     this.tabId = tab.id; this.o.onTab?.(tab.id);
     if (tab.status !== 'complete' || !found) await this.waitComplete(tab.id).catch((e) => { if (!found) throw e; });
   }
+
+  /** Gets the tab on the step's page, loaded, without checking or running anything. */
+  open(step: Step): Promise<void> { return this.ensureTab(step); }
 
   async check(step: Step): Promise<CheckResult> {
     await this.ensureTab(step);
