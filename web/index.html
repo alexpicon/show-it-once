@@ -3,34 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f1ea">
 <title>Show It Once</title>
 </head>
 <body>
 <a class="skip" href="#menu">Skip to the menu</a>
-<header>
-<h1>Show It Once</h1>
-<p id="tagline">Someone shows a task once. Then a person who can't use their hands runs it with one button.</p>
-<p id="keys">Space = switch. Escape = STOP.</p>
+<header class="topbar">
+<p class="wordmark">
+<svg class="wordmark-mark" viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12"/><path d="M16 16V8M16 16l5 3"/></svg>
+<span>Show It Once</span>
+</p>
+<div id="topbar-stop" class="topbar-stop"></div>
 </header>
-<main class="layout">
-<div class="col-menu">
-<section id="menu" aria-label="Job menu"></section>
-<details id="teach-section">
-<summary>Teach a new job</summary>
-<div id="teach-tools"></div>
-</details>
-<button type="button" id="setup-open">Set up my switch</button>
-<section id="setup" class="setup" aria-labelledby="setup-title" hidden tabindex="-1">
-<h2 id="setup-title">Set up my switch</h2>
-<p>Press your switch when you hear the beep.</p>
-<p id="setup-cue" class="setup-cue" aria-hidden="true">Wait for the beep...</p>
-<p id="setup-progress">Cue 0 of 5</p>
-<button type="button" id="setup-press">Press here (same as your switch)</button>
-<button type="button" id="setup-cancel">Cancel (Escape)</button>
-</section>
-<p id="setup-result" class="setup-result"></p>
-</div>
-<div class="col-stage">
+<main class="studio">
+<div class="col-main">
+<p id="tagline" class="tagline">Someone shows a task once. Then a person who can't use their hands runs it with one button.</p>
+<p id="running-label" class="eyebrow">Ready · Press Space</p>
+<h1 id="job-title" class="job-title">Pick a job <em>with one press</em></h1>
 <div id="teach-banner" class="teach-banner"></div>
 <p id="status" class="status">Press Space to start.</p>
 <div id="stage-view" class="stage-view">
@@ -43,10 +32,40 @@
 <p id="arm-note"></p>
 </section>
 </div>
-<section id="log" aria-labelledby="log-title"></section>
+<div class="under">
+<section id="log" aria-labelledby="log-title" class="under-checks"></section>
+<section id="clip-card" class="under-clip" aria-labelledby="clip-card-title"></section>
 </div>
+</div>
+<aside class="col-jobs">
+<div class="jobs-panel"><section id="menu" aria-label="Job menu"></section></div>
+</aside>
 </main>
+<section class="helpers" aria-label="Helpers">
+<details id="teach-section" class="helper">
+<summary>Teach a job</summary>
+<div id="teach-tools"></div>
+</details>
+<div class="helper helper-setup">
+<button type="button" id="setup-open" class="linklike">Set up my switch</button>
+<section id="setup" class="setup" aria-labelledby="setup-title" hidden tabindex="-1">
+<h2 id="setup-title">Set up my switch</h2>
+<p>Press your switch when you hear the beep.</p>
+<p id="setup-cue" class="setup-cue" aria-hidden="true">Wait for the beep...</p>
+<p id="setup-progress">Cue 0 of 5</p>
+<button type="button" id="setup-press">Press here (same as your switch)</button>
+<button type="button" id="setup-cancel">Cancel (Escape)</button>
+</section>
+<p id="setup-result" class="setup-result"></p>
+</div>
+<details id="speed-section" class="helper">
+<summary>Scan speed</summary>
+<div id="speed-tools"></div>
+</details>
+</section>
 <footer>
+<p id="statusbar" class="statusbar" aria-label="Settings now"></p>
+<p id="keys" class="keys">Space = switch. Escape = STOP.</p>
 <section id="about" aria-labelledby="about-title">
 <h2 id="about-title">About</h2>
 <p>Arm jobs on this site are recordings of the real arm, not live. Each plays its clip with a step and check log. The clips are placeholders until the real ones are added.</p>

@@ -17,8 +17,8 @@ describe('one log', () => {
     const { app } = boot();
     const job = DEMO_SCREEN_SKILLS[0];
     await app.run(job);
-    expect($('log').parentElement).toBe($('stage-view').parentElement);
-    expect($('stage-view').nextElementSibling).toBe($('log'));
+    expect($('log').closest('.col-main')!.contains($('stage-view'))).toBe(true);
+    expect($('stage-view').nextElementSibling!.contains($('log'))).toBe(true);
     expect($('log-title').textContent).toContain(job.name);
     expect($('log').querySelectorAll('li').length).toBe(job.steps.length);
   });

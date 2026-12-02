@@ -13,7 +13,7 @@ import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
 import { HelpChimeAdapter, type AudioContextLike } from '../../apps/help-chime/src/adapter.js';
 import { SwitchSetup, loadScanTime, saveScanTime, NOT_ENOUGH, secondsText, type SetupClock } from './switch-setup.js';
-import { loadTaught, saveTaught, labelled } from './store.js';
+import { loadTaught, saveTaught, labelled, plainName } from './store.js';
 
 export interface AppOptions { speech?: Speech; storage?: Storage; clock?: Clock; dwellMs?: number; createAudio?: () => AudioContextLike | null; chimeMs?: number; setupClock?: SetupClock; random?: () => number; beep?: () => void }
 
@@ -22,6 +22,7 @@ const need = (doc: Document, id: string) => {
   if (!e) throw new Error(`Missing #${id} in the page.`);
   return e;
 };
+const IDLE_TITLE = ['Pick a job ', 'with one press'] as const;
 const stepLabel = (s?: Step) => (s ? String(s.params.label ?? `${s.action} ${s.params.name ?? ''}`.trim()) : '');
 
 export function mountApp(doc: Document, opts: AppOptions = {}) {
@@ -32,6 +33,21 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const armNote = need(doc, 'arm-note');
   const clipView = need(doc, 'clip-view');
   const logView = new LogView(need(doc, 'log'));
+  const runLabel = need(doc, 'running-label');
+  const jobTitle = need(doc, 'job-title');
+  const setTitle = (head: string, tail: string) => {
+    jobTitle.replaceChildren(doc.createTextNode(head));
+    const em = doc.createElement('em');
+    em.textContent = tail;
+    jobTitle.append(em);
+  };
+  /** "Start a video call with Mom" -> head "Start a video call ", tail "with Mom". */
+  const splitName = (name: string): [string, string] => {
+    const w = plainName(name).split(' ');
+    const n = w.length >= 3 ? 2 : 1;
+    return [w.slice(0, w.length - n).join(' ') + (w.length > n ? ' ' : ''), w.slice(-n).join(' ')];
+  };
+  const setIdle = () => { runLabel.textContent = 'Ready · Press Space'; setTitle(IDLE_TITLE[0], IDLE_TITLE[1]); };
   const reduced = !!doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const player = new ClipPlayer(video, !reduced);
   let engine: Engine | null = null;
@@ -57,6 +73,18 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     stop: () => inner.stop(),
   });
 
+  /** Keeps "STEP n OF m" and the title in step with the engine. */
+  const track = (inner: Adapter, skill: Skill): Adapter => ({
+    record: () => inner.record(),
+    check: (st) => {
+      const n = skill.steps.indexOf(st) + 1;
+      runLabel.textContent = `Running now · Step ${n} of ${skill.steps.length}`;
+      return inner.check(st);
+    },
+    run: (st) => inner.run(st),
+    stop: () => inner.stop(),
+  });
+
   const frame = new DemoFrame(need(doc, 'demo'), {
     speak: io.speak,
     announce: say,
@@ -65,6 +93,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     onSaved(skill) {
       saveTaught(storage, skill);
       menu.addSkill(labelled(skill));
+      jobsCount();
       say(`Saved ${skill.name}. It is now on the menu.`);
       menu.spotlight(labelled(skill).name);
     },
@@ -101,12 +130,15 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
         adapter = frame.adapter;
       }
       logView.clear(`Step and check log: ${skill.name}`, recording);
-      engine = new Engine(adapter, io);
+      setTitle(...splitName(skill.name));
+      runLabel.textContent = `Running now · Step 1 of ${skill.steps.length}`;
+      engine = new Engine(track(adapter, skill), io);
       const out = await engine.run(skill);
       for (const e of out.log) logView.add(stepLabel(skill.steps.find((s) => s.id === e.stepId)) || e.stepId, e.check);
       if (out.status === 'stopped') say('Stopped.');
     } finally {
       showPage();
+      setIdle();
       engine = null;
       running = false;
       menu.setBusy(false);
@@ -121,6 +153,11 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     onScan: () => { status.textContent = 'Scanning. Press Space when your job lights up.'; },
     onStop: () => { void engine?.stop(); player.cancel(); setup?.cancel(); },
   });
+  // STOP lives in the top bar, always visible. The scan and voice controls live in the Scan speed panel.
+  need(doc, 'topbar-stop').append(need(doc, 'sio-stop'));
+  const controls = doc.querySelector('.sio-controls');
+  if (controls) need(doc, 'speed-tools').append(controls);
+  const jobsCount = () => { const t = doc.getElementById('sio-title'); if (t) t.textContent = `Jobs · ${doc.querySelectorAll('#sio-list [role="option"]').length} taught`; };
   menu.attachDocument(frame.pageDocument);
   const saved = loadScanTime(storage);
   if (saved) menu.setScanTime(saved);
@@ -194,5 +231,6 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   need(doc, 'setup-press').addEventListener('click', () => setup.press());
   need(doc, 'setup-cancel').addEventListener('click', () => setup.cancel());
   for (const s of [...ARM_SKILLS, ...DEMO_SCREEN_SKILLS, CALL_FOR_HELP, HELP_CHIME, ...loadTaught(storage)]) menu.addSkill(labelled(s));
+  jobsCount();
   return { menu, frame, speech, run, runSetup, setup, get busy() { return engine !== null; } };
 }

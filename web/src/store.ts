@@ -31,3 +31,8 @@ export function labelled(skill: Skill): Skill {
   const kind = skill.kind === 'arm' ? 'arm recording' : skill.kind === 'mixed' ? 'mixed job' : skill.kind === 'other' ? 'sound' : 'screen';
   return { ...skill, name: `${skill.name} (${kind})`, spokenLabel: `${skill.spokenLabel}, ${kind}` };
 }
+
+/** The name without the kind suffix that labelled() adds. */
+export function plainName(name: string): string {
+  return name.replace(/ \((arm recording|mixed job|sound|screen)\)$/, '');
+}

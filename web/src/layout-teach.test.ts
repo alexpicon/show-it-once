@@ -13,8 +13,8 @@ describe('teaching state', () => {
     const d = $('teach-section') as HTMLDetailsElement;
     expect(d.tagName).toBe('DETAILS');
     expect(d.open).toBe(false);
-    expect(d.querySelector('summary')!.textContent).toBe('Teach a new job');
-    expect($('menu').nextElementSibling).toBe(d);
+    expect(d.querySelector('summary')!.textContent).toBe('Teach a job');
+    expect(d.closest('.helpers')).not.toBeNull();
     expect(d.contains($('teach-start'))).toBe(true);
     const fail = [...d.querySelectorAll('h3')].find((h) => h.textContent === 'Make a check fail')!;
     expect(fail.parentElement!.contains($('hide-btn'))).toBe(true);
@@ -33,7 +33,7 @@ describe('teaching state', () => {
     expect($('teach-count').textContent).toBe('Steps recorded: 2');
     expect($('teach-banner').contains($('teach-save'))).toBe(true);
     expect($('teach-banner').contains($('teach-cancel'))).toBe(true);
-    expect($('teach-banner').closest('.col-stage')).not.toBeNull();
+    expect($('teach-banner').closest('.col-main')).not.toBeNull();
   });
   it('Cancel throws the recording away and nothing lands on the menu or in storage', () => {
     const { app } = boot();
