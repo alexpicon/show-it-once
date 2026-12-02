@@ -25,7 +25,7 @@ export function createBg() {
   let chain: Promise<unknown> = Promise.resolve();
   const queue = <T>(f: () => Promise<T>): Promise<T> => { const p = chain.then(f, f); chain = p.catch(() => {}); return p; };
 
-  interface Teach { tabId: number; steps: Step[]; startedAt: number }
+  interface Teach { tabId: number; steps: Step[]; startedAt: number; /** Fix it: only the first step taught replaces step `index` of this job */ fix?: { jobId: string; index: number } }
   const getTeach = async (): Promise<Teach | null> => (await chrome.storage.local.get('teach')).teach ?? null;
   const setTeach = (t: Teach | null) => (t ? chrome.storage.local.set({ teach: t }) : chrome.storage.local.remove('teach'));
 
@@ -168,6 +168,52 @@ export function createBg() {
     void scheduleMorning();
   }
 
+  /** Fix it: runs the safe steps before the broken one, opens that page and asks the helper to show only that step again. */
+  let fixEngine: Engine | null = null;
+  async function fixStart(id: string) {
+    const job = (await listJobs()).find((j) => j.id === id);
+    const c = (await getChecks())[id];
+    const index = job && c && !c.ok ? job.steps.findIndex((s) => s.id === c.stepId) : -1;
+    if (!job || index < 0) return { ok: false, reason: 'This job is not broken, so there is nothing to fix.' };
+    if (current || rehearsing || fixEngine || await getTeach()) return { ok: false, reason: 'I am busy. Try again in a moment.' };
+    const t0 = Date.now();
+    tell({ type: 'fix-state', text: 'Opening the page…' });
+    const adapter = new TabAdapter({ sendToTab, settleMs: settleMs.value });
+    const engine = new Engine(adapter, { speak: () => {} }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
+    fixEngine = engine;
+    try {
+      const before = await engine.rehearse({ ...job, steps: job.steps.slice(0, index) });
+      if (before.status === 'broken') { tell({ type: 'fix-state', text: '' }); return { ok: false, reason: `An earlier step is broken too. ${before.reason}` }; }
+      if (before.status !== 'ok') { tell({ type: 'fix-state', text: '' }); return { ok: false, reason: 'Stopped.' }; }
+      const step = job.steps[index];
+      await adapter.open(step);
+      await setTeach({ tabId: adapter.tabId!, steps: [], startedAt: t0, fix: { jobId: id, index } });
+      await sendToTab(adapter.tabId!, { type: 'teach-on', startAt: 0 });
+      const text = `Show me ${String(step.params.name ?? 'this step')} again`;
+      tell({ type: 'fix-state', text, teaching: true });
+      void sendToTab(adapter.tabId!, { type: 'say', text }).catch(() => {});
+      return { ok: true };
+    } catch (e) {
+      tell({ type: 'fix-state', text: '' });
+      return { ok: false, reason: e instanceof Error && e.message ? e.message : 'I could not open the page.' };
+    } finally { fixEngine = null; }
+  }
+  /** The one step was shown: replace just that step, rehearse the whole job again, and say how long it took. */
+  async function fixFinish(t: Teach, shown: Step) {
+    await setTeach(null);
+    try { await sendToTab(t.tabId, { type: 'teach-off' }); } catch { /* the tab is gone */ }
+    const job = (await listJobs()).find((j) => j.id === t.fix!.jobId);
+    if (!job) return;
+    const old = job.steps[t.fix!.index];
+    const fresh: Step = { ...shown, id: old.id, ...(old.final ? { final: true } : {}) };
+    const fixed: Skill = { ...job, steps: job.steps.map((s, i) => (i === t.fix!.index ? fresh : s)) };
+    await saveJob(fixed);
+    tell({ type: 'fix-state', text: 'Checking the whole job…' });
+    const out = await checkJob(fixed);
+    const seconds = Math.round((Date.now() - t.startedAt) / 1000);
+    tell({ type: 'fix-done', ok: out.status === 'ok', seconds, reason: out.status === 'broken' ? out.reason : out.status === 'ok' ? '' : 'I could not check it just now.' });
+  }
+
   type Choice = 'retry' | 'skip' | 'tell' | 'stop';
   let pending: ((c: Choice) => void) | null = null;
   const CHOICE_LABELS: Record<string, string> = { retry: 'Try again', skip: 'Skip this step', tell: 'Tell my helper' };
@@ -220,17 +266,18 @@ export function createBg() {
   let spotEngine: Engine | null = null;
 
   /** STOP: works from anywhere, any time. */
-  async function stopRun() { pending?.('stop'); await rehearsing?.stop(); await spotEngine?.stop(); await current?.engine.stop(); }
+  async function stopRun() { pending?.('stop'); await fixEngine?.stop(); await rehearsing?.stop(); await spotEngine?.stop(); await current?.engine.stop(); }
 
   async function handle(msg: any, sender: any = {}): Promise<any> {
     switch (msg?.type) {
       case 'teach-start': return teachStart();
       case 'teach-save': return teachEnd({ name: String(msg.name ?? ''), by: String(msg.by ?? ''), finals: Array.isArray(msg.finals) ? msg.finals.map(Number) : undefined });
       case 'teach-cancel': return teachEnd();
-      case 'teach-state': { const t = await getTeach(); return { teaching: !!t, steps: t?.steps ?? [] }; }
+      case 'teach-state': { const t = await getTeach(); return { teaching: !!t && !t.fix, steps: t?.steps ?? [] }; }
       case 'step-recorded': return queue(async () => {
         const t = await getTeach();
         if (!t || sender.tab?.id !== t.tabId) return undefined;
+        if (t.fix) { await fixFinish(t, msg.step); return { ok: true }; }
         t.steps.push(msg.step);
         await setTeach(t);
         tell({ type: 'teach-update', lines: t.steps.map(describeStep) });
@@ -254,6 +301,7 @@ export function createBg() {
         if (job && c && !c.ok) await tellHelper(job.name, c.reason, `${job.name} needs a fix: ${c.reason} It was just picked. Fix it?`);
         return { ok: true };
       }
+      case 'fix-start': return fixStart(String(msg.id));
       case 'rehearse-all': return { results: await rehearseAll() };
       case 'choice': pending?.(String(msg.id) as Choice); return { ok: true };
       case 'stop': await stopRun(); return { ok: true };

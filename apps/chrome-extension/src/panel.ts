@@ -29,6 +29,8 @@ export function mountPanel(doc: Document) {
   <ul id="jobs" class="jobs"></ul>
   <button type="button" id="check-now">Check my jobs now</button>
   <p id="rehearse-state" class="quiet" role="status"></p>
+  <p id="fix-state" class="rec" role="status" hidden></p>
+  <button type="button" id="fix-cancel" hidden>Cancel the fix</button>
 </section>
 <section aria-labelledby="h-settings">
   <h2 id="h-settings" class="label">Settings</h2>
@@ -122,10 +124,22 @@ export function mountPanel(doc: Document) {
       run.addEventListener('click', () => { void send({ type: 'run-job', id: j.id }); });
       const last = doc.createElement('span'); last.className = checks[j.id] && !checks[j.id].ok ? 'last broken' : 'last quiet'; last.textContent = describeCheck(checks[j.id], now);
       li.append(name, by, last, run);
+      if (checks[j.id] && !checks[j.id].ok) {
+        const fix = doc.createElement('button'); fix.type = 'button'; fix.className = 'primary'; fix.textContent = 'Fix it'; fix.setAttribute('aria-label', `Fix ${j.name}`);
+        fix.addEventListener('click', async () => {
+          setFix('Opening the page…', true);
+          const r = await send({ type: 'fix-start', id: j.id });
+          if (!r?.ok) setFix(r?.reason ?? 'I could not start the fix.', false);
+        });
+        li.append(fix);
+      }
       return li;
     }));
   }
 
+  const fixEl = $('fix-state'), fixCancel = $('fix-cancel');
+  const setFix = (text: string, cancel: boolean) => { fixEl.textContent = text; fixEl.hidden = text === ''; fixCancel.hidden = !cancel; };
+  fixCancel.addEventListener('click', async () => { await send({ type: 'teach-cancel' }); setFix('Fix cancelled. Nothing was changed.', false); });
   $('check-now').addEventListener('click', () => { void send({ type: 'rehearse-all' }); });
 
   teachBtn.addEventListener('click', async () => {
@@ -151,7 +165,9 @@ export function mountPanel(doc: Document) {
   chrome.runtime.onMessage.addListener((m: any) => {
     if (m?.type === 'run-start') busy = true;
     else if (m?.type === 'run-end') busy = false;
-    if (m?.type === 'rehearse-state') $('rehearse-state').textContent = m.text;
+    if (m?.type === 'fix-state') setFix(m.text, m.teaching === true || m.text !== '');
+    else if (m?.type === 'fix-done') setFix(m.ok ? `Fixed · took ${m.seconds} s` : `Still broken. ${m.reason}`, false);
+    else if (m?.type === 'rehearse-state') $('rehearse-state').textContent = m.text;
     else if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'note') noteEl.textContent = m.text;
     else if (m?.type === 'run-start') { spotRows = new Map(); checks.replaceChildren(); runStatus.textContent = `Running ${m.name}`; }
