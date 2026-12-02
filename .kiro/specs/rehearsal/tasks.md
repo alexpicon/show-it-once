@@ -5,4 +5,4 @@
 - [x] 3. Every morning: alarm, setting, "Check my jobs now", last-check line. Test: `apps/chrome-extension/src/morning.test.ts`.
 - [x] 4. Tell the helper first: notification, ntfy, "Needs a fix" tag, blocked pick. Test: `apps/chrome-extension/src/tell-first.test.ts`.
 - [x] 5. Fix one step. Test: `apps/chrome-extension/src/fix-step.test.ts` (other steps unchanged).
-- [ ] 6. Demo flow with the video call page and README. Test: `apps/chrome-extension/src/demo-flow.test.ts`.
+- [x] 6. Demo flow with the video call page and README. Test: `apps/chrome-extension/src/demo-flow.test.ts`.
