@@ -25,7 +25,7 @@ describe('Call for help (mixed job)', () => {
     expect(frameDoc().getElementById('status')!.textContent).toBe('Joined call with Mom.');
     expect(spoken.at(-1)).toBe('Done. Call for help');
     expect(document.querySelectorAll('#log').length).toBe(1);
-    expect(log()).toMatch(/Call Mom[\s\S]*Join[\s\S]*Press the big call button/);
+    expect(log()).toMatch(/Call Mom[\s\S]*Join[\s\S]*Moved the arm/);
   });
   it('stops the whole job and says why when the screen check fails', async () => {
     const { app, spoken } = boot();

@@ -12,6 +12,23 @@ export function lookedFor(step: Step): string {
   return 'Checked that the world matches the teaching';
 }
 
+/** A step in plain words for the timeline ("Pressed Join", not "click Join"). */
+export function plainStep(step: Step): string {
+  const name = String(step.params.name ?? step.expect.name ?? '').trim();
+  switch (step.action) {
+    case 'click': return name ? `Pressed ${name}` : 'Pressed a button';
+    case 'move': return 'Moved the arm';
+    case 'grip': return 'Closed the gripper';
+    case 'alert': return 'Played the chime';
+    default: return String(step.params.label ?? `${step.action} ${name}`.trim());
+  }
+}
+
+/** Seconds for a check: one decimal, or "under 0.1 s" when it was too quick to measure. */
+export function secsText(secs: number): string {
+  return secs < 0.05 ? 'under 0.1 s' : `${secs.toFixed(1)} s`;
+}
+
 export type TimelineState = 'pending' | 'passed' | 'failed' | 'stopped';
 export interface Entry { li: HTMLElement }
 
@@ -57,7 +74,7 @@ export class LogView {
   private set(e: Entry, state: TimelineState, word: string, secs?: number, reason?: string) {
     e.li.dataset.state = state;
     e.li.querySelector('.tl-state')!.textContent = word;
-    if (secs !== undefined) e.li.querySelector('.tl-secs')!.textContent = `${secs.toFixed(1)} s`;
+    if (secs !== undefined) e.li.querySelector('.tl-secs')!.textContent = secsText(secs);
     if (reason) {
       const p = e.li.ownerDocument.createElement('span');
       p.className = 'tl-reason';

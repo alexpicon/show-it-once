@@ -16,9 +16,9 @@ describe('checks timeline', () => {
     const { app } = boot();
     await app.run(DEMO_SCREEN_SKILLS[0]);
     expect(rows().map((r) => r.dataset.state)).toEqual(['passed', 'passed']);
-    expect(rows()[1].querySelector('.tl-label')!.textContent).toBe('click Join');
+    expect(rows()[1].querySelector('.tl-label')!.textContent).toBe('Pressed Join');
     expect(rows()[1].querySelector('.tl-looked')!.textContent).toBe("Looked for the 'Join' button");
-    expect(rows()[0].querySelector('.tl-secs')!.textContent).toMatch(/^\d+\.\d s$/);
+    expect(rows()[0].querySelector('.tl-secs')!.textContent).toMatch(/^(\d+\.\d|under 0\.1) s$/);
     expect($('log-title').textContent).toBe('Checks · Start a video call with Mom');
   });
   it('a failed check shows a red dot and the spoken reason, and later steps stay unreached', async () => {

@@ -30,7 +30,7 @@ describe('Help chime job', () => {
     expect(spoken).toContain('I need help');
     expect(c.log).toContain('start');
     expect(c.log).toContain('stop');
-    expect(document.getElementById('log')!.textContent).toMatch(/Play the help chime/);
+    expect(document.getElementById('log')!.textContent).toMatch(/Played the chime/);
   });
   it('says "I can\'t play sound." when audio is missing', async () => {
     const { app, spoken } = boot2(() => null);

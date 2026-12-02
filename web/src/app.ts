@@ -7,7 +7,7 @@ import type { Skill, Step } from '../../skeleton/src/skill.js';
 import { ARM_SKILLS, ARM_LOGS, DEMO_SCREEN_SKILLS } from './skills/demo-skills.js';
 import { RecordedArmAdapter } from './recorded-arm-adapter.js';
 import { ClipPlayer } from './clip-player.js';
-import { LogView, lookedFor, type Entry } from './log-view.js';
+import { LogView, lookedFor, plainStep, type Entry } from './log-view.js';
 import { DemoFrame } from './demo-frame.js';
 import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
@@ -27,7 +27,7 @@ const need = (doc: Document, id: string) => {
   return e;
 };
 const IDLE_TITLE = ['Pick a job ', 'with one press'] as const;
-const stepLabel = (s?: Step) => (s ? String(s.params.label ?? `${s.action} ${s.params.name ?? ''}`.trim()) : '');
+const stepLabel = (s?: Step) => (s ? plainStep(s) : '');
 
 export function mountApp(doc: Document, opts: AppOptions = {}) {
   const speech = opts.speech ?? new Speech();
