@@ -11,4 +11,4 @@
 - [x] 9. SPEAKING in ink. Test: `web/src/fix-speaking.test.ts`.
 - [x] 10. Dot glyphs and words. Test: `web/src/fix-dots.test.ts`.
 - [x] 11. Run count rule. Test: `web/src/fix-runcount.test.ts`.
-- [ ] 12. Font licences and README. Test: `web/src/fix-fonts.test.ts`.
+- [x] 12. Font licences and README. Test: `web/src/fix-fonts.test.ts`.

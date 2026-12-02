@@ -80,6 +80,7 @@ Speed in a step is a 0..1 fraction of the Python cap in `motion.py`. Replay defa
 - npm: `vite`, `typescript`, `vitest`, `fast-check`, `jsdom`.
 - Python: `websockets`, `pytest`, `pytest-asyncio`. `opencv-python` (`cv2`) is used for the camera check on real hardware only (`hiwonder_camera.py`). It never loads in `--fake` mode or in tests.
 - The browser Web Speech API (`speechSynthesis`) for speech. No cloud services.
+- Fonts, from the local `@fontsource` packages (no CDN): Newsreader and Hanken Grotesk, both SIL Open Font License 1.1. The licence text is in `web/public/fonts/<font>/OFL.txt` and ships with the build.
 - ffmpeg, only to make the placeholder arm clips.
 
 All the project code is new, written for this hackathon. I did not reuse my old robot code.
