@@ -26,6 +26,20 @@ export function mountPanel(doc: Document) {
   <h2 id="h-jobs" class="label">Jobs</h2>
   <ul id="jobs" class="jobs"></ul>
 </section>
+<section aria-labelledby="h-settings">
+  <h2 id="h-settings" class="label">Settings</h2>
+  <details id="settings">
+    <summary>Settings</summary>
+    <label class="inline" for="speech"><input type="checkbox" id="speech" checked>Speak aloud</label>
+    <label for="scan">Scan time per item: <output id="scan-out" for="scan">2.0 s</output></label>
+    <input type="range" id="scan" min="500" max="5000" step="250" value="2000">
+    <label for="topic">Phone alert topic (optional)</label>
+    <input type="text" id="topic" autocomplete="off" spellcheck="false">
+    <p class="quiet" id="topic-help">Off by default. If you type a topic, "Tell my helper" also sends the job name and the reason to https://ntfy.sh/your-topic, so a phone with the free ntfy app can show it. Only those two things are sent, and only then. Anyone who knows the topic name can read them, so pick one that is hard to guess. Letters, numbers, - and _ only.</p>
+    <label class="inline" for="compare"><input type="checkbox" id="compare">Compare: replay by spot</label>
+    <p class="quiet">For the demo: a replay that remembers where you clicked, like a screen recorder.</p>
+  </details>
+</section>
 <section aria-labelledby="h-switch">
   <h2 id="h-switch" class="label">Switch mode</h2>
   <label class="inline" for="switchmode"><input type="checkbox" id="switchmode">Switch mode</label>
@@ -35,6 +49,7 @@ export function mountPanel(doc: Document) {
   <h2 id="h-checks" class="label">Checks</h2>
   <p id="run-status" class="quiet" role="status"></p>
   <ol id="checks" class="checks" aria-label="Checks"></ol>
+  <div id="choices" class="row" role="group" aria-label="What now?" hidden></div>
   <button type="button" id="stop" class="stop">STOP</button>
 </section>`;
   const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
@@ -47,6 +62,17 @@ export function mountPanel(doc: Document) {
   const sw = $<HTMLInputElement>('switchmode');
   sw.addEventListener('change', () => { void chrome.storage.local.set({ switchMode: sw.checked }); });
   void chrome.storage.local.get('switchMode').then((r: any) => { sw.checked = r.switchMode === true; });
+  const topic = $<HTMLInputElement>('topic'), scan = $<HTMLInputElement>('scan'), speechBox = $<HTMLInputElement>('speech'), compare = $<HTMLInputElement>('compare');
+  const patch = async (p: Record<string, unknown>) => { const { settings } = await chrome.storage.local.get('settings'); await chrome.storage.local.set({ settings: { ...(settings ?? {}), ...p } }); };
+  topic.addEventListener('change', () => { const v = topic.value.trim(); if (v !== '' && !/^[A-Za-z0-9_-]{1,64}$/.test(v)) { topic.setAttribute('aria-invalid', 'true'); $('topic-help').textContent = 'That topic has characters I can\'t use. Letters, numbers, - and _ only.'; return; } topic.removeAttribute('aria-invalid'); void patch({ ntfyTopic: v }); });
+  scan.addEventListener('input', () => { $('scan-out').textContent = `${(Number(scan.value) / 1000).toFixed(1)} s`; void patch({ scanMs: Number(scan.value) }); });
+  speechBox.addEventListener('change', () => { void patch({ speech: speechBox.checked }); });
+  compare.addEventListener('change', () => { void patch({ compare: compare.checked }); });
+  void chrome.storage.local.get('settings').then(({ settings }: any) => {
+    topic.value = settings?.ntfyTopic ?? ''; scan.value = String(settings?.scanMs ?? 2000); speechBox.checked = settings?.speech !== false; compare.checked = settings?.compare === true;
+    $('scan-out').textContent = `${(Number(scan.value) / 1000).toFixed(1)} s`;
+  });
+  const choicesEl = $('choices');
   // any switch press stops a running job, also when the panel has focus
   let busy = false;
   doc.addEventListener('keydown', (e) => {
@@ -104,6 +130,11 @@ export function mountPanel(doc: Document) {
       li.textContent = ok ? `✓ Checked: ${m.text}` : `✗ ${m.text}: ${m.result}`;
       checks.append(li);
     }
+    else if (m?.type === 'choices') {
+      choicesEl.replaceChildren(...m.options.map((o: any) => { const b = doc.createElement('button'); b.type = 'button'; b.textContent = o.label; b.addEventListener('click', () => { void send({ type: 'choice', id: o.id }); }); return b; }));
+      choicesEl.hidden = false;
+    }
+    else if (m?.type === 'choices-off') { choicesEl.hidden = true; choicesEl.replaceChildren(); }
     else if (m?.type === 'status') runStatus.textContent = m.text;
     else if (m?.type === 'run-end') runStatus.textContent = { done: 'Done.', failed: `Stopped. ${m.reason}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? '';
     return false;

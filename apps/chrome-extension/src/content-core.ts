@@ -87,6 +87,16 @@ export function createContent(env: ContentEnv) {
       case 'check': return adapter.check(msg.step as Step);
       case 'run': await adapter.run(msg.step as Step); return { ok: true };
       case 'stop': await adapter.stop(); env.speech.cancel(); return { ok: true };
+      case 'choices': {
+        running = null; choicesOpen = true;
+        const labels = (msg.options as Array<{ id: string; label: string }>).map((o) => o.label).join(', ');
+        overlay.show('That step failed', (msg.options as Array<{ id: string; label: string }>).map((o) => ({
+          label: o.label,
+          onPick: () => { choicesOpen = false; overlay.hide(); void env.send({ type: 'choice', id: o.id }); },
+        })), { intro: `${msg.reason} Choose: ${labels}.`, startAfterMs: 4000, hint: 'Press Space when the right one lights up. Escape is STOP.' });
+        return { ok: true };
+      }
+      case 'choices-off': choicesOpen = false; render(); return { ok: true };
       case 'run-state': running = msg.running ? { name: String(msg.name ?? '') } : null; render(); return { ok: true };
       default: return undefined;
     }

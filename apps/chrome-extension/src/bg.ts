@@ -1,9 +1,9 @@
-import { Engine, type RunOutcome } from '../../../skeleton/src/engine.js';
+import { Engine, type LogEntry, type RunOutcome } from '../../../skeleton/src/engine.js';
 import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import { describeStep } from './describe.js';
 import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
 import { RUN_TIMEOUT_MS, STOP_TIMEOUT_MS } from '../../../skeleton/src/safety.js';
-import { listJobs, saveJob } from './storage.js';
+import { getSettings, listJobs, saveJob } from './storage.js';
 
 const isWeb = (u?: string) => !!u && /^https?:\/\//.test(u);
 
@@ -74,9 +74,34 @@ export function createBg() {
     if (o.tabId !== undefined) void sendToTab(o.tabId, { type: 'run-state', running: true, name: skill.name }).catch(() => {});
     tell({ type: 'run-start', name: skill.name, total: skill.steps.length });
     try {
-      const out = await engine.run(skill);
-      tell({ type: 'run-end', status: out.status, reason: out.status === 'failed' ? out.reason : '' });
-      return out;
+      let steps = skill.steps;
+      const log: LogEntry[] = [];
+      for (;;) {
+        const out = await engine.run({ ...skill, steps });
+        log.push(...out.log);
+        if (out.status !== 'failed') {
+          tell({ type: 'run-end', status: out.status, reason: '' });
+          return { ...out, log } as RunOutcome;
+        }
+        // a step failed: the user picks what happens next, on the scanning menu
+        const at = Math.max(0, out.log.length - 1);
+        const canSkip = at < steps.length - 1;
+        if (adapter.tabId !== null) void sendToTab(adapter.tabId, { type: 'run-state', running: false }).catch(() => {});
+        const choice = await askChoice(adapter.tabId, out.reason, canSkip);
+        if (choice === 'retry' || choice === 'skip') {
+          steps = steps.slice(choice === 'retry' ? at : at + 1);
+          if (adapter.tabId !== null) void sendToTab(adapter.tabId, { type: 'run-state', running: true, name: skill.name }).catch(() => {});
+          continue;
+        }
+        if (choice === 'tell') {
+          await tellHelper(skill.name, out.reason);
+          say('I told your helper.');
+          tell({ type: 'run-end', status: 'failed', reason: out.reason });
+          return { status: 'failed', reason: out.reason, log };
+        }
+        tell({ type: 'run-end', status: 'stopped', reason: '' });
+        return { status: 'stopped', log };
+      }
     } finally {
       const last = adapter.tabId;
       current = null;
@@ -85,8 +110,40 @@ export function createBg() {
     }
   }
 
+  type Choice = 'retry' | 'skip' | 'tell' | 'stop';
+  let pending: ((c: Choice) => void) | null = null;
+  const CHOICE_LABELS: Record<string, string> = { retry: 'Try again', skip: 'Skip this step', tell: 'Tell my helper' };
+
+  /** Shows and speaks the three choices on the page's scanning menu (and as buttons in the panel). */
+  function askChoice(tabId: number | null, reason: string, canSkip: boolean): Promise<Choice> {
+    const ids = ['retry', ...(canSkip ? ['skip'] : []), 'tell'];
+    const options = ids.map((id) => ({ id, label: CHOICE_LABELS[id] }));
+    return new Promise<Choice>((resolve) => {
+      pending = (c) => {
+        pending = null;
+        if (tabId !== null) void sendToTab(tabId, { type: 'choices-off' }).catch(() => {});
+        tell({ type: 'choices-off' });
+        resolve(c);
+      };
+      if (tabId !== null) void sendToTab(tabId, { type: 'choices', reason, options }).catch(() => {});
+      tell({ type: 'choices', reason, options });
+    });
+  }
+
+  /** Tell my helper: a Chrome notification, and (only if a topic is set) the job name and reason to ntfy.sh. Nothing else is sent. */
+  async function tellHelper(job: string, reason: string) {
+    const message = `${job}: ${reason}`;
+    try {
+      await chrome.notifications.create(`sio-${Date.now()}`, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title: 'Show It Once needs help', message, priority: 2 });
+    } catch { /* the notification is best effort */ }
+    const { ntfyTopic } = await getSettings();
+    if (/^[A-Za-z0-9_-]{1,64}$/.test(ntfyTopic)) {
+      try { await fetch(`https://ntfy.sh/${ntfyTopic}`, { method: 'POST', body: message }); } catch { /* offline: the notification already showed */ }
+    }
+  }
+
   /** STOP: works from anywhere, any time. */
-  async function stopRun() { await current?.engine.stop(); }
+  async function stopRun() { pending?.('stop'); await current?.engine.stop(); }
 
   async function handle(msg: any, sender: any = {}): Promise<any> {
     switch (msg?.type) {
@@ -110,6 +167,7 @@ export function createBg() {
         const out = await runJob(job, { tabId });
         return { status: out.status };
       }
+      case 'choice': pending?.(String(msg.id) as Choice); return { ok: true };
       case 'stop': await stopRun(); return { ok: true };
       case 'note': tell({ type: 'note', text: String(msg.text) }); return undefined;
       case 'hello': {

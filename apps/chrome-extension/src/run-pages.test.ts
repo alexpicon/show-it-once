@@ -50,7 +50,10 @@ describe('running across pages', () => {
     const t = await sim.open('https://other.test/');
     const said: string[] = [];
     sim.chrome.runtime.onMessage.addListener((m: any) => { if (m.type === 'status') said.push(m.text); return false; });
-    const out = await bg.runJob(job([A, B], 'Buy now'), { tabId: t.id });
+    const run = bg.runJob(job([A, B], 'Buy now'), { tabId: t.id });
+    await new Promise((r) => setTimeout(r, 300));
+    await bg.handle({ type: 'choice', id: 'tell' });
+    const out = await run;
     expect(out).toMatchObject({ status: 'failed', reason: "I can't find Buy now." });
     expect(sim.clicks).toEqual(['Search']);
     expect(said).toContain("I can't find Buy now.");

@@ -52,7 +52,7 @@ export class Overlay {
   private reduced() { return !!this.doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches; }
 
   /** Shows a list. With autostart the scan begins at once (used for choices after a failure). */
-  show(title: string, items: OverlayItem[], opts: { autostart?: boolean; hint?: string; intro?: string } = {}) {
+  show(title: string, items: OverlayItem[], opts: { autostart?: boolean; /** start scanning by itself after this many ms */ startAfterMs?: number; hint?: string; intro?: string } = {}) {
     this.scanner?.stop();
     this.items = items;
     const style = this.el('style'); style.textContent = OVERLAY_CSS;
@@ -87,6 +87,11 @@ export class Overlay {
     }, this.o.clock);
     if (opts.intro) { this.announce(opts.intro); this.o.speech.speak(opts.intro); }
     if (opts.autostart) this.scanner.start();
+    else if (opts.startAfterMs !== undefined) {
+      const sc = this.scanner;
+      const clock = this.o.clock ?? { setTimeout: (f: () => void, ms: number) => setTimeout(f, ms), clearTimeout: (id: unknown) => clearTimeout(id as never) };
+      clock.setTimeout(() => { if (this.scanner === sc && sc.state === 'idle') sc.start(); }, opts.startAfterMs);
+    }
   }
 
   private setDwellLine() {
