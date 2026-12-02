@@ -16,9 +16,10 @@ describe('pages.css', () => {
   });
   it('respects reduced motion', () => expect(css).toMatch(/prefers-reduced-motion: reduce/));
   it('contrast AAA for text and AA for focus ring', () => {
-    expect(ratio('#ffffff', '#000000')).toBeGreaterThanOrEqual(7);
-    expect(ratio('#ffffff', '#1a1a1a')).toBeGreaterThanOrEqual(7);
-    expect(ratio('#ffffff', '#333333')).toBeGreaterThanOrEqual(7);
-    expect(ratio('#00e5ff', '#000000')).toBeGreaterThanOrEqual(3);
+    expect(ratio('#1d1d1b', '#f4f1ea')).toBeGreaterThanOrEqual(7);
+    expect(ratio('#1d1d1b', '#ffffff')).toBeGreaterThanOrEqual(7);
+    expect(ratio('#ffffff', '#2f5d4a')).toBeGreaterThanOrEqual(7);
+    expect(ratio('#54534d', '#f4f1ea')).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('#1d1d1b', '#f4f1ea')).toBeGreaterThanOrEqual(3);
   });
 });

@@ -9,10 +9,19 @@
 <body>
 <main>
 <h1>Video call</h1>
-<div class="controls">
-<button type="button" data-status="Calling Mom.">Call Mom</button>
-<button type="button" data-status="Joined call with Mom.">Join</button>
-<button type="button" data-status="Microphone muted.">Mute</button>
+<div class="room">
+<i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i><div class="shelf"></div>
+<div class="callcopy">
+<p class="big">Mom</p>
+<p id="state" class="state">Ready to call</p>
+<p id="timer" class="timer" hidden>0:00</p>
+</div>
+<div class="selfview" aria-hidden="true"><i class="s1"></i><i class="s2"></i><span>You</span></div>
+</div>
+<div class="controls rounds">
+<button type="button" class="round go" data-status="Calling Mom." data-state="Ringing her tablet…"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6h4l2 6-3 2a14 14 0 0 0 6 6l2-3 6 2v4a2 2 0 0 1-2 2A20 20 0 0 1 7 8a2 2 0 0 1 2-2z"/></svg>Call Mom</button>
+<button type="button" class="round" data-status="Joined call with Mom." data-state="Connected" data-timer><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="8" width="17" height="16" rx="3"/><path d="M20.5 14.5 28.5 10v12l-8-4.5"/></svg>Join</button>
+<button type="button" class="round mute" data-status="Microphone muted." data-toggle="muted"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="12" y="4" width="8" height="15" rx="4"/><path d="M8 15a8 8 0 0 0 16 0M16 23v4M4 4l24 24"/></svg>Mute</button>
 </div>
 <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
 </main>

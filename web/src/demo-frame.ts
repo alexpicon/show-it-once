@@ -5,6 +5,14 @@ import music from '../../apps/screen-helper/src/pages/music.html?raw';
 import messages from '../../apps/screen-helper/src/pages/messages.html?raw';
 import css from '../../apps/screen-helper/src/pages/pages.css?raw';
 
+/** The iframe is its own document, so it gets its own @font-face rules (same local font files, no CDN). */
+export const PAGE_FONTS = [
+  `@font-face{font-family:'Newsreader';font-weight:300;src:url(${new URL('../../node_modules/@fontsource/newsreader/files/newsreader-latin-300-normal.woff2', import.meta.url).href}) format('woff2')}`,
+  `@font-face{font-family:'Newsreader';font-style:italic;font-weight:300;src:url(${new URL('../../node_modules/@fontsource/newsreader/files/newsreader-latin-300-italic.woff2', import.meta.url).href}) format('woff2')}`,
+  `@font-face{font-family:'Hanken Grotesk';font-weight:400;src:url(${new URL('../../node_modules/@fontsource/hanken-grotesk/files/hanken-grotesk-latin-400-normal.woff2', import.meta.url).href}) format('woff2')}`,
+  `@font-face{font-family:'Hanken Grotesk';font-weight:600;src:url(${new URL('../../node_modules/@fontsource/hanken-grotesk/files/hanken-grotesk-latin-600-normal.woff2', import.meta.url).href}) format('woff2')}`,
+].join('');
+
 export const PAGES: Record<string, { title: string; html: string }> = {
   'video-call': { title: 'Video call', html: videoCall },
   music: { title: 'Music', html: music },
@@ -16,7 +24,7 @@ function prepare(raw: string): string {
   return raw
     .replace(/<link[^>]*>/g, '')
     .replace(/<script[\s\S]*?<\/script>/g, '')
-    .replace('</head>', `<style>${css}</style></head>`);
+    .replace('</head>', `<style>${PAGE_FONTS}${css}</style></head>`);
 }
 
 export interface FrameIO {

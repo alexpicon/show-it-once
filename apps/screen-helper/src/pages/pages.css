@@ -1,12 +1,47 @@
-body { margin: 0; background: #000; color: #fff; font: 20px/1.4 system-ui, sans-serif; }
-main { max-width: 720px; margin: 0 auto; padding: 24px; }
-h1 { font-size: 2rem; }
-.controls { display: grid; gap: 16px; }
+/* Demo pages, Studio look (see .kiro/steering/design.md). Fonts are added by the host page. */
+:root { --page: #f4f1ea; --panel: #ffffff; --ink: #1d1d1b; --quiet: #54534d; --rule: #dcd7cb; --green: #2f5d4a; --stop: #b3261e; --serif: 'Newsreader', Georgia, serif; --sans: 'Hanken Grotesk', system-ui, sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 18px/1.5 var(--sans); }
+main { max-width: 760px; margin: 0 auto; padding: 28px 24px 32px; }
+h1 { margin: 0 0 12px; font: 600 0.75rem/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--quiet); }
+.big { margin: 0 0 4px; font: 300 clamp(2.25rem, 8vw, 3.5rem)/1.05 var(--serif); letter-spacing: -0.01em; }
+.big em { font-style: italic; color: var(--green); }
+.state { margin: 0 0 4px; font: 400 1.25rem var(--sans); }
+.timer { margin: 0; font: 400 1.25rem var(--sans); font-variant-numeric: tabular-nums; color: var(--quiet); }
+.room .timer { color: var(--ink); }
+.controls { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
+.status { min-height: 1.5em; margin: 20px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--quiet); font-size: 0.95rem; }
+
+/* buttons: names stay exactly as saved skills expect */
 button, a.btn {
-  min-height: 64px; min-width: 64px; padding: 12px 20px; font-size: 1.25rem; font-weight: 700;
-  border: 3px solid #fff; border-radius: 8px; background: #1a1a1a; color: #fff; cursor: pointer;
+  min-height: 64px; min-width: 64px; padding: 12px 22px; font: 600 1.125rem var(--sans);
+  border: 1px solid #8d8a7e; border-radius: 12px; background: var(--panel); color: var(--ink); cursor: pointer;
 }
-button:hover { background: #333; }
-button:focus-visible, a:focus-visible { outline: 4px solid #00e5ff; outline-offset: 3px; }
-.status { min-height: 1.5em; margin-top: 24px; padding: 12px; border: 2px solid #fff; border-radius: 8px; font-weight: 700; }
+button:hover { background: #ece8de; }
+button:focus-visible, a:focus-visible { outline: 4px solid #1d1d1b; outline-offset: 3px; box-shadow: 0 0 0 7px #fff; }
+.controls.wide button { flex: 1 1 180px; text-align: left; font-family: var(--serif); font-weight: 400; font-size: 1.5rem; padding: 18px 22px; }
+.controls.wide button:first-child { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* video call: a soft room made of CSS, no face */
+.room { position: relative; height: 300px; border-radius: 16px; overflow: hidden; background: #e9dfce; margin-bottom: 24px; border: 1px solid var(--rule); }
+.room i { position: absolute; border-radius: 50%; filter: blur(34px); }
+.room .b1 { width: 55%; height: 80%; left: -8%; top: 10%; background: #d9a77a; opacity: 0.75; }
+.room .b2 { width: 45%; height: 60%; right: 4%; top: -12%; background: #f3d9a8; opacity: 0.95; }
+.room .b3 { width: 40%; height: 50%; right: 18%; bottom: -16%; background: #9fb59a; opacity: 0.7; }
+.room .b4 { width: 22%; height: 36%; left: 36%; top: 8%; background: #fff3dc; opacity: 0.9; }
+.room .shelf { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: #b8946f; opacity: 0.35; }
+.callcopy { position: absolute; left: 24px; bottom: 20px; right: 150px; }
+.selfview { position: absolute; right: 16px; bottom: 16px; width: 112px; height: 84px; border-radius: 10px; overflow: hidden; background: #c9b79b; border: 2px solid #fff; }
+.selfview i { filter: blur(14px); }
+.selfview .s1 { width: 70%; height: 90%; left: -10%; top: 20%; background: #8a6f55; opacity: 0.8; }
+.selfview .s2 { width: 50%; height: 60%; right: -6%; top: -10%; background: #efe0c2; }
+.selfview span { position: absolute; left: 8px; bottom: 4px; font: 600 0.6875rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: #1d1d1b; }
+.round { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 96px; height: 96px; padding: 8px; border-radius: 50%; font-size: 0.8125rem; line-height: 1.15; text-align: center; }
+.round svg { width: 28px; height: 28px; flex: none; }
+.round.go { background: var(--green); border-color: var(--green); color: #fff; }
+.round.go:hover { background: #244a3b; }
+body[data-muted="true"] .round.mute { background: var(--ink); color: #fff; }
+.controls.rounds { justify-content: center; gap: 24px; }
+@media (max-width: 480px) { .room { height: 260px; } .callcopy { right: 16px; bottom: 112px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
