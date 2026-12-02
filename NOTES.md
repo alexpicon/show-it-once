@@ -153,3 +153,13 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Jobs now rehearse themselves (spec `.kiro/specs/rehearsal/`, one commit per task, all tests green): `final` steps, `Engine.rehearse` (never runs final or arm steps), daily 7:00 alarm, helper alerts, "Needs a fix" tag, "Fix it" for one step.
 - Choices: the notification repeats on every rehearsal that finds the job broken (no once-only rule); the arm is only pinged if a `pingArm` is passed (the extension has none); Fix it replaces the step but keeps its id and final mark; a fix re-rehearses and may notify again if still broken.
 - Not checked in a real Chrome: the alarm firing, background tabs, notification click (no action yet), speech, the "Needs a fix" tag by eye.
+
+## Step 14: extension fixes
+- Spec in `.kiro/specs/extension-fixes/`, ten tasks, one commit each, all tests green. Fixed: compare mode pressing final steps twice (spot replay shows "Skipped: final step"); a job with no final step now counts its last step as final; panel reads `lines` again; one run at a time (also not during a rehearsal); STOP keys captured before content init and during rehearsals; late navigation no longer force-navigated over; worker kept awake by a port, running job in `storage.session` ("was cut off" notice after a restart), morning alarm only set when missing or changed; card/code fields skipped by name, id, label, placeholder; ntfy 5 s timeout with spoken fallback; failure choices work from a text box; panel h1, overlay listbox focus + one live region.
+- Choices: before content init finishes, any Space or Escape sends STOP and is swallowed (harmless if nothing runs, unless focus is in a text box); while a rehearsal runs, the page the person has open also sends STOP on those keys; the keepalive alarm stays as a backup next to the port; the fallback line for a failed phone alert is spoken only when a person is there (a failed run's "Tell my helper", a picked broken job), not in the 7:00 check.
+- Not checked in a real Chrome: the port really holding the worker awake, navigation timing (grace is 1.5 s), screen reader output of the listbox, focus moving into the overlay listbox when the scan starts.
+
+### Step 14 summary
+- Ten review fixes in the Chrome extension, each with its own test, spec in `.kiro/specs/extension-fixes/`.
+- One commit per fix, tests green before each; nothing pushed.
+- Not checked in a real browser (see above).

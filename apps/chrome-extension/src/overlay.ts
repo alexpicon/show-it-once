@@ -42,6 +42,8 @@ export class Overlay {
     this.host = doc.createElement('div');
     this.host.id = 'sio-overlay';
     this.root = this.host.attachShadow({ mode: 'open' });
+    // the one polite live region: everything that is spoken is also written here, once
+    this.live = this.el('div', 'live'); this.live.setAttribute('role', 'status'); this.live.setAttribute('aria-live', 'polite'); this.live.setAttribute('aria-atomic', 'true');
   }
   get scanning() { return this.scanner?.state === 'scanning'; }
   setDwell(ms: number) { this.dwellMs = ms; this.scanner?.setDwell(ms); }
@@ -61,13 +63,12 @@ export class Overlay {
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', `Show It Once: ${title}`);
     const label = this.el('p', 'label', 'Switch mode');
     const h = this.el('h2', '', title);
-    this.list = this.el('ul'); this.list.setAttribute('role', 'listbox'); this.list.setAttribute('aria-label', title);
+    this.list = this.el('ul'); this.list.setAttribute('role', 'listbox'); this.list.setAttribute('aria-label', title); this.list.tabIndex = 0;
     items.forEach((it, i) => {
       const li = this.el('li', '', it.label); if (it.tag) li.append(this.el('span', 'tag', it.tag)); li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false'); li.id = `sio-item-${i}`;
       this.list.append(li);
     });
     this.dwell = this.el('p', 'dwell');
-    this.live = this.el('div', 'live'); this.live.setAttribute('role', 'status'); this.live.setAttribute('aria-live', 'polite');
     const hint = this.el('p', 'hint', opts.hint ?? 'Press Space to start, and again when the right one lights up. Escape is STOP.');
     const stop = this.el('button', '', 'STOP'); stop.type = 'button';
     stop.addEventListener('click', () => this.stopPress());
@@ -79,12 +80,13 @@ export class Overlay {
       highlight: (i, it) => {
         Array.from(this.list.children).forEach((c, n) => { c.classList.toggle('lit', n === i); c.setAttribute('aria-selected', String(n === i)); });
         this.list.setAttribute('aria-activedescendant', `sio-item-${i}`);
+        if (this.root.activeElement !== this.list) this.list.focus({ preventScroll: true }); // a screen reader follows the lit option
         this.setDwellLine();
         this.announce(`${it.label}, item ${i + 1} of ${items.length}`);
         this.o.speech.speak(it.spoken ?? it.label);
       },
       select: (it) => { this.announce(`Selected ${it.label}`); this.o.speech.speak(`Selected ${it.spoken ?? it.label}`); it.onPick(); },
-      stop: () => { Array.from(this.list.children).forEach((c) => { c.classList.remove('lit'); c.setAttribute('aria-selected', 'false'); }); },
+      stop: () => { Array.from(this.list.children).forEach((c) => { c.classList.remove('lit'); c.setAttribute('aria-selected', 'false'); }); this.list.removeAttribute('aria-activedescendant'); },
     }, this.o.clock);
     if (opts.intro) { this.announce(opts.intro); this.o.speech.speak(opts.intro); }
     if (opts.autostart) this.scanner.start();

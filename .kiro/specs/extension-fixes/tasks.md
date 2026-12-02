@@ -9,4 +9,4 @@
 - [x] 7. Card numbers and codes are not recorded. Test: `apps/screen-helper/src/privacy-fields.test.ts`.
 - [x] 8. ntfy timeout and spoken fallback. Test: `apps/chrome-extension/src/fix-ntfy.test.ts`.
 - [x] 9. Choices work from a text field. Test: `apps/chrome-extension/src/fix-choices-field.test.ts`.
-- [ ] 10. Panel h1 and overlay listbox/live region. Test: `apps/chrome-extension/src/fix-a11y.test.ts`.
+- [x] 10. Panel h1 and overlay listbox/live region. Test: `apps/chrome-extension/src/fix-a11y.test.ts`.

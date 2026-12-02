@@ -7,7 +7,7 @@ const MARK = '<svg class="mark" viewBox="0 0 32 32" width="22" height="22" fill=
 export function mountPanel(doc: Document) {
   const app = doc.getElementById('app')!;
   app.innerHTML = `
-<header class="top"><p class="wordmark">${MARK}<span>Show It <em>Once</em></span></p></header>
+<header class="top"><h1 class="wordmark">${MARK}<span>Show It <em>Once</em></span></h1></header>
 <section aria-labelledby="h-teach">
   <h2 id="h-teach" class="label">Teach a job</h2>
   <button type="button" id="teach" class="primary">Teach a job</button>
