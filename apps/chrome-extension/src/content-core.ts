@@ -131,7 +131,7 @@ export function createContent(env: ContentEnv) {
 
   async function handle(msg: any): Promise<any> {
     switch (msg?.type) {
-      case 'teach-on': startTeach(Number(msg.startAt) || 0); return { ok: true };
+      case 'teach-on': try { startTeach(Number(msg.startAt) || 0); } catch { return { ok: false, recording: false }; } return { ok: true, recording: teacher !== null };
       case 'teach-off': await stopTeach(); return { ok: true };
       case 'say': env.speech.speak(String(msg.text)); return { ok: true };
       case 'check': return adapter.check(msg.step as Step);

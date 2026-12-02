@@ -33,7 +33,12 @@ export function createBg() {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     if (!tab || !isWeb(tab.url)) return { ok: false, reason: 'Open a website first, then press Teach a job.' };
     await setTeach({ tabId: tab.id, steps: [], startedAt: Date.now() });
-    await sendToTab(tab.id, { type: 'teach-on', startAt: 0 });
+    // only ok once the page itself says it is recording; a stale or missing copy gets one fresh injection
+    const ask = async (): Promise<boolean> => { try { return (await chrome.tabs.sendMessage(tab.id, { type: 'teach-on', startAt: 0 }))?.recording === true; } catch { return false; } };
+    if (!(await ask())) {
+      try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] }); } catch { /* not allowed on this page */ }
+      if (!(await ask())) { await setTeach(null); return { ok: false, reason: "I can't record on this page. Reload the page and try again." }; }
+    }
     return { ok: true };
   }
   async function teachEnd(save?: { name: string; by: string; finals?: number[] }) {
