@@ -172,3 +172,9 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Step 16 task 2 (presses saved): `byHand` counted on the real page while teaching (focus-order position + 1 per click, row-column QWERTY per character; capitals as small letters, other characters as the last bottom-row key), refreshed after each successful run, shown on the job card and the overlay; README paragraph.
 - Step 16 task 3 (AI suggests the fix): look-alikes (same role, nearest place, icon, neighbours; traits saved in step.expect) stored top 5 with the failed check; Chrome's LanguageModel asked in the panel only, answer kept only if its id is a candidate; card, Use <New>, alert text. Choices: a suggestion needs a logic score of 3 or more, else Fix it goes straight to 'show me'; a run's 'Tell my helper' on a can't-find also saves the broken check; old jobs have no traits so they get no suggestion; demo-flow test now expects the new alert text.
 - Step 16 task 4 (polish): done and fixed states use a green style (#1b3f31, 10.3:1 on the page colour); the teach line clears on Teach, Run, Fix it and Check my jobs now.
+- Step 16 task 5 (README): 'How to test it' step 8 covers No answer, the presses line, and Rename then Check my jobs now then Fix it then Use Answer.
+
+### Step 16 summary
+- Three upgrades in `.kiro/specs/proof-and-suggest/` (spec, five tasks, one commit each, all tests green): proof it worked (`success`, wait after run, No answer switch), presses saved (`byHand`), AI suggests the fix (look-alikes, logic pick, Chrome `LanguageModel` pick, suggestion card, Use).
+- Not checked in a real Chrome: `LanguageModel` itself (only a fake), the model download from the click, speech, the overlay proof card by eye, a second tab seeing No answer through a real storage event.
+- Dist rebuilt; nothing pushed.
