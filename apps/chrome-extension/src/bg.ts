@@ -47,12 +47,13 @@ export function createBg() {
   async function teachEnd(save?: { name: string; by: string; finals?: number[] }) {
     const t = await getTeach();
     if (!t) return { ok: false, reason: 'Nothing is being taught.' };
+    // check first: a Save that is refused keeps the teaching. Only Cancel or a real save clears it.
+    const name = save?.name.trim() ?? '';
+    if (save && !name) return { ok: false, reason: 'Give the job a name.' };
+    if (save && t.steps.length === 0) return { ok: false, reason: 'No steps were taught.' };
     try { await sendToTab(t.tabId, { type: 'teach-off' }); } catch { /* the tab is gone */ }
     await setTeach(null);
     if (!save) return { ok: true };
-    const name = save.name.trim();
-    if (!name) return { ok: false, reason: 'Give the job a name.' };
-    if (t.steps.length === 0) return { ok: false, reason: 'No steps were taught.' };
     // the last step is final unless the helper chose which steps are
     const finals = new Set(Array.isArray(save.finals) ? save.finals : [t.steps.length - 1]);
     const steps = t.steps.map((st, i) => { const { final: _drop, ...rest } = st; return finals.has(i) ? { ...rest, final: true } : rest; });
