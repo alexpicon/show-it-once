@@ -128,9 +128,13 @@ export function createBg() {
     const adapter = new TabAdapter({ sendToTab, background: true, settleMs: settleMs.value });
     const engine = new Engine(adapter, { speak: () => {} }, { check: PAGE_CHECK_TIMEOUT_MS, run: RUN_TIMEOUT_MS, stop: STOP_TIMEOUT_MS });
     rehearsing = engine;
+    // Space and Escape on the pages the person has open stop the rehearsal
+    const watchers = (await chrome.tabs.query({ active: true })).filter((t: any) => isWeb(t.url)).map((t: any) => t.id as number);
+    for (const id of watchers) void sendToTab(id, { type: 'rehearse-guard', on: true }).catch(() => {});
     try { return await engine.rehearse(withFinal(skill)); }
     finally {
       rehearsing = null;
+      for (const id of watchers) void sendToTab(id, { type: 'rehearse-guard', on: false }).catch(() => {});
       if (adapter.tabId !== null) { try { await chrome.tabs.remove(adapter.tabId); } catch { /* already closed */ } }
     }
   }

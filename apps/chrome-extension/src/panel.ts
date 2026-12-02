@@ -167,7 +167,7 @@ export function mountPanel(doc: Document) {
     else if (m?.type === 'run-end') busy = false;
     if (m?.type === 'fix-state') setFix(m.text, m.teaching === true || m.text !== '');
     else if (m?.type === 'fix-done') setFix(m.ok ? `Fixed · took ${m.seconds} s` : `Still broken. ${m.reason}`, false);
-    else if (m?.type === 'rehearse-state') $('rehearse-state').textContent = m.text;
+    else if (m?.type === 'rehearse-state') { $('rehearse-state').textContent = m.text; busy = m.text !== ''; }
     else if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'note') noteEl.textContent = m.text;
     else if (m?.type === 'run-start') { spotRows = new Map(); checks.replaceChildren(); runStatus.textContent = `Running ${m.name}`; }

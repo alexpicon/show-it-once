@@ -30,6 +30,10 @@ export function createContent(env: ContentEnv) {
   let switchOn = false;
   let running: { name: string } | null = null;
   let choicesOpen = false;
+  /** false until init has asked the worker what is going on: until then any Space or Escape counts as STOP */
+  let ready = false;
+  /** a rehearsal is going in another tab: Space and Escape stop it */
+  let guard = false;
   let jobs: Skill[] = [];
   let checks: Record<string, JobCheck> = {};
   let settings: Settings = DEFAULT_SETTINGS;
@@ -90,6 +94,12 @@ export function createContent(env: ContentEnv) {
   const onKey = (e: KeyboardEvent) => {
     const space = e.key === ' ' || e.code === 'Space';
     if (!space && e.key !== 'Escape') return;
+    if (!ready || guard) {
+      // not known yet whether a job runs (a page just loaded), or a rehearsal runs elsewhere: STOP is harmless if nothing runs
+      if (!e.repeat) void env.send({ type: 'stop' });
+      if (!typing(e.target)) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
     if (running) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) stopNow(); return; }
     if (!switchOn && !choicesOpen) return;
     if (typing(e.target)) return;
@@ -99,7 +109,7 @@ export function createContent(env: ContentEnv) {
   };
   // a focused button would also click on Space keyup
   const onKeyUp = (e: KeyboardEvent) => {
-    if ((e.key === ' ' || e.code === 'Space') && (running || switchOn || choicesOpen) && !typing(e.target)) { e.preventDefault(); e.stopPropagation(); }
+    if ((e.key === ' ' || e.code === 'Space') && (!ready || guard || running || switchOn || choicesOpen) && !typing(e.target)) { e.preventDefault(); e.stopPropagation(); }
   };
   doc.addEventListener('keydown', onKey, true);
   doc.addEventListener('keyup', onKeyUp, true);
@@ -123,6 +133,7 @@ export function createContent(env: ContentEnv) {
         return { ok: true };
       }
       case 'choices-off': choicesOpen = false; render(); return { ok: true };
+      case 'rehearse-guard': guard = msg.on === true; return { ok: true };
       case 'run-state': running = msg.running ? { name: String(msg.name ?? '') } : null; render(); return { ok: true };
       default: return undefined;
     }
@@ -135,6 +146,9 @@ export function createContent(env: ContentEnv) {
   }
 
   async function init() {
+    try { await load(); } finally { ready = true; }
+  }
+  async function load() {
     const st = await chrome.storage.local.get(['jobs', 'settings', 'switchMode', 'checks']);
     applySettings(st.settings ?? {});
     jobs = parseJobs(st.jobs);
