@@ -13,6 +13,7 @@ import { RoutingAdapter } from '../../skeleton/src/routing-adapter.js';
 import { CALL_FOR_HELP, HELP_CHIME, CALL_BUTTON_ARM_ID } from './mixed.js';
 import { HelpChimeAdapter, type AudioContextLike } from '../../apps/help-chime/src/adapter.js';
 import { SwitchSetup, loadScanTime, saveScanTime, NOT_ENOUGH, secondsText, type SetupClock } from './switch-setup.js';
+import { mountClipCard } from './clip-card.js';
 import { rowInfo, loadRuns, countRun } from './rows.js';
 import { markFor } from './marks.js';
 import { loadTaught, saveTaught, labelled, plainName } from './store.js';
@@ -54,6 +55,10 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const player = new ClipPlayer(video, !reduced);
   let engine: Engine | null = null;
   let running = false;
+  const lengthOf = (id: string) => Math.max(0, ...(ARM_LOGS[id]?.steps ?? []).map((s) => s.clipEnd));
+  let lastArm = 'demo-arm-press-clock';
+  const card = mountClipCard(need(doc, 'clip-card'));
+  card.setLength(lengthOf(lastArm));
   let halted = false;
   let menu!: Menu;
   let setup!: SwitchSetup;
@@ -108,7 +113,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     stop: () => inner.stop(),
   });
 
-  const frame = new DemoFrame(need(doc, 'demo'), {
+  const frame: DemoFrame = new DemoFrame(need(doc, 'demo'), {
     speak: io.speak,
     announce: say,
     beforeTeach: () => (running ? 'Wait for the job to finish.' : null),
@@ -136,6 +141,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
         adapter = new HelpChimeAdapter({ createContext: opts.createAudio, durationMs: opts.chimeMs, speak: (t) => { io.speak(t); io.show(t); } });
       } else if (skill.kind === 'mixed') {
         const rec = ARM_LOGS[CALL_BUTTON_ARM_ID];
+        lastArm = CALL_BUTTON_ARM_ID; card.setLength(lengthOf(lastArm));
         const page = skill.steps.find((s) => typeof s.params.page === 'string')?.params.page;
         if (typeof page === 'string' && page !== frame.page) await frame.show(page);
         recording = true;
@@ -144,6 +150,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
       } else if (skill.kind === 'arm') {
         const rec = ARM_LOGS[skill.id];
         if (!rec) { say('I have no recording for this arm skill.'); return; }
+        lastArm = skill.id; card.setLength(lengthOf(lastArm));
         recording = true;
         armNote.textContent = rec.note ?? '';
         adapter = inView(new RecordedArmAdapter(rec, player));
@@ -176,6 +183,17 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   }
 
   const rowSubs = new Map<string, { sub: HTMLElement; skill: Skill }>();
+  card.onPlay(async () => {
+    if (engine || running || frame.isTeaching) { say('Wait for the job to finish.'); return; }
+    const rec = ARM_LOGS[lastArm];
+    if (!rec) return;
+    running = true;
+    menu.setBusy(true);
+    armNote.textContent = rec.note ?? '';
+    say('Playing the arm recording. It is a recording, not live.');
+    showClip();
+    try { await player.play(rec.clip, 0, lengthOf(lastArm)); } finally { showPage(); running = false; menu.setBusy(false); }
+  });
   menu = createMenu(need(doc, 'menu'), {
     speech,
     clock: opts.clock,

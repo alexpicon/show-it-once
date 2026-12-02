@@ -155,3 +155,13 @@ li[data-state="failed"] .tl-dot { background: var(--stop); border-color: var(--s
 .tl-looked { grid-column: 1; font-size: 0.875rem; color: var(--quiet); }
 .tl-reason { grid-column: 1 / -1; margin-top: 4px; font: italic 400 1rem/1.35 var(--serif); color: var(--stop); }
 li[data-state="failed"] .tl-label { color: var(--stop); }
+
+/* arm clip card */
+.under-clip h2 { font: 600 0.75rem/1.4 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--quiet); }
+.clip-still { position: relative; margin-top: 16px; aspect-ratio: 16 / 10; background: #e9dfce; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.arm-art { position: absolute; inset: 8% 6% 8% 6%; width: 88%; height: 84%; }
+.clip-play { position: absolute; left: 14px; bottom: 14px; width: 56px; height: 56px; min-width: 56px; padding: 0; border-radius: 50%; border: 1px solid var(--green); background: var(--green); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.clip-play:hover { background: #244a3b; }
+.clip-play:disabled { background: #8d8a7e; border-color: #8d8a7e; cursor: not-allowed; }
+.clip-length { position: absolute; right: 14px; bottom: 18px; font: 600 0.875rem var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+.clip-note { margin: 10px 0 0; font-size: 0.875rem; color: var(--quiet); }
