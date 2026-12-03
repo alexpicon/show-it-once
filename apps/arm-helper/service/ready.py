@@ -6,6 +6,7 @@ from camera import CameraBase, CameraNotSetUp, CameraUnavailable, Frame
 from checks import R_CAMERA, R_OBJECT, R_SETUP, mark_check
 from marks import MarksStore
 
+NO_NEAR_WARNING = ("gripper", "wrist_roll")
 NEAR = 0.05  # within 5% of the range from a limit is "near"
 JOINT_WORDS = {
     "shoulder_pan": "The shoulder turn", "shoulder_lift": "The shoulder", "elbow_flex": "The elbow",
@@ -13,16 +14,18 @@ JOINT_WORDS = {
 }
 
 
-def joint_problems(pos: list[float], ranges: list[tuple[float, float]]) -> list[str]:
-    out = []
+def joint_problems(pos: list[float], ranges: list[tuple[float, float]]) -> tuple[list[str], list[str]]:
+    """(past, near). Past a limit blocks. Near a limit (5% of that joint's range) only warns.
+    The gripper is open or closed on purpose, and wrist_roll is a full-turn joint: neither warns when near."""
+    past, near = [], []
     for i, (p, (lo, hi)) in enumerate(zip(pos, ranges)):
         name = JOINT_WORDS[JOINT_NAMES[i]]
         margin = (hi - lo) * NEAR
         if p < lo or p > hi:
-            out.append(f"{name} is past its limit.")
-        elif i != GRIPPER and (p < lo + margin or p > hi - margin):  # an open or closed gripper is normal
-            out.append(f"{name} is near its limit.")
-    return out
+            past.append(f"{name} is past its limit.")
+        elif JOINT_NAMES[i] not in NO_NEAR_WARNING and (p < lo + margin or p > hi - margin):
+            near.append(f"{name} is near its limit.")
+    return past, near
 
 
 def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list | None = None) -> dict:
@@ -45,13 +48,13 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
         if not ranges:
             ok("I don't know this arm's joint limits.")
         else:
-            found = joint_problems(pos, ranges)
-            if found:
-                for f in found:
-                    bad(f)
-                    if "past its limit" in f:
-                        arm_problems.append(f)
-            else:
+            past, near = joint_problems(pos, ranges)
+            for f in past:
+                bad(f)
+                arm_problems.append(f)
+            for f in near:
+                ok(f"Heads up: {f}")  # a warning only: the arm can still run
+            if not past and not near:
                 ok("Every joint is well inside its limits.")
 
     region = marks.region("start")

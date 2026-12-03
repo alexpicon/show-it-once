@@ -31,10 +31,10 @@ def test_ready_when_all_fine():
     assert r["ok"] and r["summary"] == "Ready" and "The arm answers." in r["lines"]
 
 
-def test_near_and_past_limits_named_in_plain_words():
+def test_near_warns_and_past_limits_block_in_plain_words():
     arm = SpyArm(start=[0, 0, 0, 98, 0, 50])
     r = ready_report(arm, FakeCamera(), MarksStore(None))
-    assert not r["ok"] and r["summary"] == "Not ready: The wrist is near its limit."
+    assert r["ok"] and r["summary"] == "Ready" and "Heads up: The wrist is near its limit." in r["lines"]
     r = ready_report(SpyArm(start=[0, 120, 0, 0, 0, 50]), FakeCamera(), MarksStore(None))
     assert "The shoulder is past its limit." in r["lines"]
 
