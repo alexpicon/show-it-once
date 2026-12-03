@@ -33,12 +33,15 @@ export function showDone(doc: Document, host: HTMLElement, d: DoneInfo, onClose:
 }
 
 export interface FailedHandlers { onTry(): void; onTell(): void; onStop(): void }
-export function showFailed(doc: Document, host: HTMLElement, d: { title: string; reason: string }, h: FailedHandlers): void {
+/** Returns the three buttons, in order, so the scanner can light them. */
+export function showFailed(doc: Document, host: HTMLElement, d: { title: string; reason: string }, h: FailedHandlers): HTMLButtonElement[] {
+  const btns = [button(doc, 'Try again', h.onTry, 'close'), button(doc, 'Tell my helper', h.onTell), button(doc, 'Stop', h.onStop, 'stopish')];
   host.replaceChildren(
     el(doc, 'p', 'label', "Didn't finish"), el(doc, 'h2', 'card-title', d.title), el(doc, 'p', 'card-reason', d.reason),
-    button(doc, 'Try again', h.onTry, 'close'), button(doc, 'Tell my helper', h.onTell), button(doc, 'Stop', h.onStop, 'stopish'),
+    ...btns,
   );
   host.hidden = false;
+  return btns;
 }
 
 export function hideCard(host: HTMLElement): void { host.replaceChildren(); host.hidden = true; }

@@ -233,7 +233,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
 
   const cardEl = need(doc, 'arm-card');
   let cardTimer: ReturnType<typeof setTimeout> | null = null;
-  const closeCard = () => { if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; } hideCard(cardEl); };
+  const closeCard = () => { if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; } hideCard(cardEl); menu.endChoices(); };
 
   /** The same job, but first slowly back to its start pose. Its own checks still run before the job's first step. */
   function withBackToStart(skill: Skill): Skill {
@@ -256,7 +256,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
           const reason = r.reason ?? "The drop-off spot doesn't look right.";
           const t = `${skill.name} didn't finish. ${reason}`;
           say(t); speech.speak(t);
-          showFailed(doc, cardEl, { title: `${skill.name} didn't finish.`, reason }, {
+          const btns = showFailed(doc, cardEl, { title: `${skill.name} didn't finish.`, reason }, {
             onTry: () => { closeCard(); void run(skill, true); },
             onTell: async () => {
               const sent = await tellHelper(skill.name, reason);
@@ -265,6 +265,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
             },
             onStop: () => { closeCard(); stopAll(); },
           });
+          // one switch: the choices are scanned and spoken like the menu, Space picks the lit one
+          menu.scanChoices(btns.map((b) => ({ label: b.textContent ?? '', el: b, pick: () => b.click() })));
           return;
         }
       }

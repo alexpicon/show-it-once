@@ -18,7 +18,14 @@ export interface MenuOptions {
 }
 
 
+/** One thing a card offers. While a card is open the scanner lights these in turn, like the menu rows. */
+export interface Choice { label: string; el: HTMLElement; pick(): void }
+
 export interface Menu {
+  /** Hands the switch to a card's choices: they are lit, spoken and announced in turn, Space picks. The menu scanner waits. */
+  scanChoices(choices: Choice[]): void;
+  /** The card is closed: the switch goes back to the menu. */
+  endChoices(): void;
   addSkill(skill: unknown): { ok: true } | { ok: false; reason: string };
   start(): void;
   /** Call while a skill runs so the switch is ignored. */
@@ -105,8 +112,44 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
     },
   }, opts.clock);
 
+  // ---- a card's choices (Try again / Tell my helper / Stop) take the switch while the card is open ----
+  let choiceScan: Scanner<Choice> | null = null;
+  let choiceItems: Choice[] = [];
+  const unlight = () => choiceItems.forEach((c) => { c.el.classList.remove('sio-highlight'); c.el.removeAttribute('aria-current'); });
+  const endChoices = () => {
+    if (choiceScan) { choiceScan.stop(); choiceScan = null; }
+    unlight();
+    choiceItems = [];
+  };
+  const scanChoices = (choices: Choice[]) => {
+    endChoices();
+    if (choices.length === 0) return;
+    scanner.stop();  // the menu waits; its own highlight is cleared
+    choiceItems = choices;
+    const cs: Scanner<Choice> = new Scanner<Choice>(choices, scanner.dwellMs, {
+      highlight(i, c) {
+        choices.forEach((x, n) => {
+          x.el.classList.toggle('sio-highlight', n === i);
+          if (n === i) x.el.setAttribute('aria-current', 'true'); else x.el.removeAttribute('aria-current');
+        });
+        c.el.style.setProperty('--sio-dwell', `${cs.dwellMs}ms`);
+        announce(`${c.label}, choice ${i + 1} of ${choices.length}`);
+        speech.speak(c.label);
+      },
+      select(c) {
+        announce(`Selected ${c.label}`);
+        speech.speak(`Selected ${c.label}`);
+        c.pick();
+        if (choiceScan === cs) cs.start();  // the card is still open (Tell my helper): keep scanning
+      },
+    }, opts.clock);
+    choiceScan = cs;
+    cs.start();
+  };
+
   const toList = () => list.focus();
   const doStop = () => {
+    endChoices();
     scanner.stop();
     speech.cancel();
     announce('Stopped.');
@@ -115,6 +158,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   };
   const doSwitch = () => {
     if (busy) return;
+    if (choiceScan) { if (choiceScan.state === 'scanning') choiceScan.press(); else choiceScan.start(); return; }
     if (scanner.state === 'scanning') scanner.press();
     else start();
   };
@@ -155,12 +199,14 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   });
   stopBtn.addEventListener('click', doStop);
   readBtn.addEventListener('click', () => { announce(HONEST_LINE); speech.speak(HONEST_LINE); });
-  speed.addEventListener('input', () => { scanner.setDwell(Number(speed.value)); announce(`Scan time ${speed.value} milliseconds`); });
+  speed.addEventListener('input', () => { scanner.setDwell(Number(speed.value)); choiceScan?.setDwell(Number(speed.value)); announce(`Scan time ${speed.value} milliseconds`); });
   speechBox.addEventListener('change', () => { speech.setEnabled(speechBox.checked); announce(speechBox.checked ? 'Speech on' : 'Speech off'); });
   rate.addEventListener('input', () => speech.setRate(Number(rate.value)));
 
   return {
     scanner,
+    scanChoices,
+    endChoices,
     addSkill(input) {
       const r = validateSkill(input);
       if (!r.ok) { announce(r.reason); return r; }
@@ -179,6 +225,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       const v = Math.min(MAX_DWELL_MS, Math.max(MIN_DWELL_MS, Math.round(ms)));
       speed.value = String(v);
       scanner.setDwell(v);
+      choiceScan?.setDwell(v);
       announce(`Scan time ${v} milliseconds`);
     },
     spotlight(name) {
@@ -190,6 +237,6 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
       clock.setTimeout(() => { if (scanner.state !== 'scanning') list.children[i]?.classList.remove('sio-highlight'); }, 4000);
     },
     attachDocument: attach,
-    destroy() { for (const d of docs) { d.removeEventListener('keydown', onKey); d.removeEventListener('keyup', onKeyUp); } scanner.stop(); },
+    destroy() { endChoices(); for (const d of docs) { d.removeEventListener('keydown', onKey); d.removeEventListener('keyup', onKeyUp); } scanner.stop(); },
   };
 }
