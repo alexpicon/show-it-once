@@ -1,6 +1,6 @@
 import type { Adapter, CheckResult } from './adapter.js';
 import { isFinal, type Skill, type Step } from './skill.js';
-import { CHECK_TIMEOUT_MS, RUN_TIMEOUT_MS, STOP_TIMEOUT_MS, clampSpeed } from './safety.js';
+import { CHECK_TIMEOUT_MS, RUN_TIMEOUT_MS, STOP_TIMEOUT_MS, armStepTimeoutMs, clampSpeed } from './safety.js';
 
 export interface LogEntry { stepId: string; check: 'ok' | string; at: number }
 export interface EngineIO {
@@ -85,7 +85,7 @@ export class Engine {
         log.push({ stepId: step.id, check: 'ok', at: now() });
         const safe = this.clampStep(step);
         try {
-          await this.guard(Promise.resolve().then(() => this.adapter.run(safe)), this.timeouts.run, ctl.signal);
+          await this.guard(Promise.resolve().then(() => this.adapter.run(safe)), this.runMs(safe), ctl.signal);
         } catch (e) {
           if (e instanceof Stopped) throw e;
           const why = reasonOf(e, 'This step took too long.', 'This step failed.');
@@ -141,7 +141,7 @@ export class Engine {
         log.push({ stepId: step.id, check: 'ok', at: now() });
         if (isFinal(step)) continue;
         try {
-          await this.guard(Promise.resolve().then(() => this.adapter.run(this.clampStep(step))), this.timeouts.run, ctl.signal);
+          await this.guard(Promise.resolve().then(() => this.adapter.run(this.clampStep(step))), this.runMs(this.clampStep(step)), ctl.signal);
         } catch (e) {
           if (e instanceof Stopped) throw e;
           return await broken(reasonOf(e, 'This step took too long.', 'This step failed.'));
@@ -154,6 +154,11 @@ export class Engine {
     } finally {
       this.abort = null;
     }
+  }
+
+  /** Arm steps get a timeout from their path (slow mode makes them long); everything else keeps the fixed one. */
+  private runMs(step: Step): number {
+    return armStepTimeoutMs(step) ?? this.timeouts.run;
   }
 
   private clampStep(step: Step): Step {

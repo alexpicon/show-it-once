@@ -1,13 +1,17 @@
 # Tasks
 
-- [x] 1. Leader arm teaching in `so101.py`. Test: `test_so101_leader.py` (stub lerobot; teaching returns leader positions and mirrors to follower).
-- [x] 2. Live arm page. Test: `web/src/arm-live.test.ts` (teach adds menu item, runs through Engine, STOP while idle calls adapter.stop).
-- [x] 3. Origin allow-list. Test: `test_origin.py` (evil origin rejected, localhost:5173 accepted).
-- [x] 4. Safer motion constants and caps. Test: `test_motion.py` (units, first-move speed, default speed, gripper cap, max_relative_target).
-- [x] 5. Speed as 0..1 fraction. Test: `test_speed_fraction.py`.
-- [x] 6. Engine speaks adapter errors. Test: `engine.test.ts` ("I missed it." spoken exactly, no step id).
-- [x] 7. No focus() in screen adapter, iframe key listener. Test: `adapter-run.test.ts` and `menu.test.ts` (iframe Space/Escape).
-- [x] 8. Focus returns to menu list, Space works on buttons. Test: `menu.test.ts`.
-- [x] 9. Camera needs MARK_* and warm-up. Test: `test_hiwonder_camera.py` (stub cv2).
-- [x] 10. Honest STOP wording. Test: `menu.test.ts` and README grep in `safety.test.ts`.
-- [x] 11. README opencv and `skill-format` test files in each app. Test: the files themselves, run via `npm run check:adapters`.
+- [x] 1. P0 Path-based arm step timeouts. Test: `skeleton/src/arm-timeout.test.ts` (120-degree slow job finishes, stuck fake arm still times out) and `apps/arm-helper/src/adapter-timeout.test.ts`.
+- [ ] 2. P0 Teaching follows through the cap. Test: `test_teach_caps.py`.
+- [ ] 3. P0 Refuse commands while teaching. Test: `test_teach_refuse.py`.
+- [ ] 4. `--check` connects without calibrating. Test: `test_check_connect.py`.
+- [ ] 5. Service holds slow mode. Test: `test_slow_service.py`.
+- [ ] 6. Arm problems block jobs. Test: `test_ready.py` and `web/src/arm-ready-fixes.test.ts`.
+- [ ] 7. Joint check: warn near limits. Test: `test_joint_check.py`.
+- [ ] 8. `--check` shows Details. Test: `test_check_details.py`.
+- [ ] 9. STOP failure is spoken. Test: `test_stop_fail.py` and `web/src/arm-ready-fixes.test.ts`.
+- [ ] 10. Camera: Mac hint, off the loop, keep the job. Test: `test_camera_fixes.py`.
+- [ ] 11. One-switch "didn't finish" card. Test: `web/src/arm-card-switch.test.ts`.
+- [ ] 12. Try again feedback. Test: `web/src/arm-ready-fixes.test.ts`.
+- [ ] 13. Plain words in the log. Test: `web/src/arm-ready-fixes.test.ts`.
+- [ ] 14. Refuse to save a job where nothing moved. Test: `test_nothing_moved.py`.
+- [ ] 15. 48 px Slow checkbox, one live region. Test: `web/src/arm-ready-fixes.test.ts`.

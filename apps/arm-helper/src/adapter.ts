@@ -1,5 +1,6 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
 import type { Json, Step } from '../../../skeleton/src/skill.js';
+import { armStepTimeoutMs } from '../../../skeleton/src/safety.js';
 import { LOST_CONNECTION, type Box, type Command, type Frame, type Message, type Picture } from './protocol.js';
 
 export type Proof = { skipped: true } | { skipped: false; ok: boolean; unseen?: boolean; reason?: string };
@@ -34,7 +35,7 @@ export class ArmAdapter implements Adapter {
   private url: string;
   private factory: (url: string) => SocketLike;
   private checkMs: number;
-  private runMs: number;
+  private runMs: number | null;
   private after: Frame | null = null;
   private slowMs = 15000; // reading the real camera takes a moment
 
@@ -42,7 +43,7 @@ export class ArmAdapter implements Adapter {
     this.url = opts.url ?? 'ws://127.0.0.1:8765';
     this.factory = opts.socketFactory ?? ((u) => new WebSocket(u) as unknown as SocketLike);
     this.checkMs = opts.checkTimeoutMs ?? 5000;
-    this.runMs = opts.runTimeoutMs ?? 60000;
+    this.runMs = opts.runTimeoutMs ?? null;
   }
 
   private connect(): Promise<SocketLike> {
@@ -138,7 +139,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'error') throw new Error(m.reason);
       if (m.type === 'status' && m.state === 'stopped') throw new Error('The arm stopped.');
       return undefined;
-    }, this.runMs).catch(rethrow);
+    }, this.runMs ?? armStepTimeoutMs(step) ?? 60000).catch(rethrow);
   }
 
   /** "Is the arm OK?" Reads only, never moves. Also tells which saved jobs can still find their cup. */
