@@ -28,6 +28,8 @@ export function fakeArm() {
     async picture() { calls.push('picture'); return { mime: 'image/png', w: 160, h: 120, data: 'AAAA' }; },
     async marks(set?: any) { if (set) { calls.push('marks:set'); arm.saved.push(set); arm.savedBoxes = { start: null, drop: null, ...arm.savedBoxes, ...set }; } return arm.savedBoxes; },
     after: null as any, proofAnswer: { skipped: false, ok: true } as any, proofCalls: [] as any[],
+    note: null as any,
+    takeNote() { const n = arm.note; arm.note = null; return n; },
     takeAfter() { const a = arm.after; arm.after = null; return a; },
     async proof(a: any) { calls.push('proof'); arm.proofCalls.push(a); return arm.proofAnswer; },
     async ready() { calls.push('ready'); return arm.readyAnswer; },

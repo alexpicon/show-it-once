@@ -37,6 +37,7 @@ export class ArmAdapter implements Adapter {
   private checkMs: number;
   private runMs: number | null;
   private after: Frame | null = null;
+  private note: string | null = null;
   private stopFailed = new Set<(reason: string) => void>();
   private slow: boolean | null = null; // null until the page says; the service starts with Slow on
   private slowMs = 15000; // reading the real camera takes a moment
@@ -108,11 +109,14 @@ export class ArmAdapter implements Adapter {
 
   async record(): Promise<Step[]> {
     return this.ask({ type: 'record_stop' }, (m) => {
-      if (m.type === 'recorded') { this.after = m.after ?? null; return m.steps; }
+      if (m.type === 'recorded') { this.after = m.after ?? null; this.note = m.note ?? null; return m.steps; }
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
     }, this.checkMs).catch(rethrow);
   }
+
+  /** A plain note from the last teaching (the after picture failed, say), once. Null if none. */
+  takeNote(): string | null { const n = this.note; this.note = null; return n; }
 
   /** The picture of the drop-off spot taken when the last teaching ended, once. Null if no drop-off spot is set. */
   takeAfter(): Frame | null { const a = this.after; this.after = null; return a; }

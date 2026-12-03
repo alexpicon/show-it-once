@@ -1,7 +1,7 @@
 """World checks with plain-language reasons."""
 from __future__ import annotations
 
-from camera import CameraBase, CameraNotSetUp, CameraUnavailable, Frame
+from camera import CameraBase, CameraCantOpen, CameraNotSetUp, CameraUnavailable, Frame
 
 MARK_THRESHOLD = 25.0   # mean absolute difference (0..255) above which the object is "not there"
 GRIP_CLOSED_VALUE = 0.0
@@ -9,9 +9,17 @@ GRIP_TOLERANCE = 1.0
 
 R_OBJECT = "The object isn't on its spot."
 R_CAMERA = "I can't see the camera."
+R_MAC_HINT = "On a Mac, allow Camera for the Terminal app in System Settings, Privacy & Security, Camera."
 R_SETUP = "I can't see the camera. Set up the camera first."
 R_PROOF = "The drop-off spot doesn't look right."
 R_MISSED = "I missed it."
+
+
+def camera_reason(e: BaseException) -> str:
+    """The plain sentence for a camera problem. A camera that would not open also gets the Mac permission hint."""
+    if isinstance(e, CameraNotSetUp):
+        return R_SETUP
+    return f"{R_CAMERA} {R_MAC_HINT}" if isinstance(e, CameraCantOpen) else R_CAMERA
 
 
 def mark_check(ref: Frame, frame: Frame, threshold: float = MARK_THRESHOLD) -> str | None:
@@ -32,12 +40,8 @@ def check_step_mark(expect: dict, camera: CameraBase, region: dict | None = None
         return "I can't read what the object should look like."
     try:
         frame = camera.snapshot("start", region)
-    except CameraNotSetUp:
-        return R_SETUP
-    except CameraUnavailable:
-        return R_CAMERA
-    except Exception:
-        return R_CAMERA
+    except Exception as e:
+        return camera_reason(e)
     return mark_check(ref, frame)
 
 

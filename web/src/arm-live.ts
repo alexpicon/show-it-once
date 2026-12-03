@@ -21,6 +21,8 @@ export interface LiveArm extends Adapter {
   ready?(jobs: { id: string; mark?: Json }[]): Promise<ReadyAnswer>;
   /** The drop-off spot picture taken when teaching ended (once), or null. */
   takeAfter?(): Frame | null;
+  /** A note from the last teaching (for example the after picture failed), once. */
+  takeNote?(): string | null;
   /** After a run: does the drop-off spot look like when it was taught? Reads only. */
   proof?(after: Frame): Promise<Proof>;
   /** Slow mode is held by the arm service too; it caps every motion. */
@@ -316,8 +318,10 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       try {
         pending = await adapter.record();
         pendingAfter = adapter.takeAfter?.() ?? null;
-        say('Got it. Type a name and press Save job.');
-        io.speak('Got it. Type a name and press Save job.');
+        const note = adapter.takeNote?.() ?? null;
+        const done = `${note ? `${note} ` : ''}Got it. Type a name and press Save job.`;
+        say(done);
+        io.speak(done);
       } catch (e) {
         pending = null;
         const msg = e instanceof Error && e.message ? e.message : 'I could not record that.';

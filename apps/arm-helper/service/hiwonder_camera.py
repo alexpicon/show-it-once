@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 
-from camera import CameraBase, CameraNotSetUp, CameraUnavailable, Frame
+from camera import CameraBase, CameraCantOpen, CameraNotSetUp, CameraUnavailable, Frame
 
 PICTURE_WIDTH = 480  # the setup picture is shrunk to this width (a small JPEG)
 PATCH = 8  # the mark patch is shrunk to PATCH x PATCH grayscale
@@ -23,13 +23,15 @@ class HiwonderCamera(CameraBase):
             raise CameraUnavailable() from e
         cap = cv2.VideoCapture(int(os.environ.get("CAMERA_INDEX", "0")))
         try:
+            if hasattr(cap, "isOpened") and not cap.isOpened():
+                raise CameraCantOpen()
             for _ in range(WARMUP_FRAMES):
                 cap.read()
             ok, img = cap.read()
         finally:
             cap.release()
         if not ok or img is None:
-            raise CameraUnavailable()
+            raise CameraCantOpen()
         return cv2, img
 
     def snapshot(self, spot: str = "start", region: dict | None = None) -> Frame:

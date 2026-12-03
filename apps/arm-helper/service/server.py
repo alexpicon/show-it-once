@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from arm import ArmBase, CalibrationMismatch, FakeArm, GRIPPER, GRIP_CLOSED, GRIP_OPEN, N_ARM  # noqa: E402
 import base64  # noqa: E402
 from camera import CameraBase, CameraNotSetUp, CameraUnavailable, FakeCamera, Frame  # noqa: E402
-from checks import R_CAMERA, R_PROOF, R_SETUP, check_step_mark, grip_check, mark_check  # noqa: E402
+from checks import R_CAMERA, R_PROOF, R_SETUP, camera_reason, check_step_mark, grip_check, mark_check  # noqa: E402
 from marks import MarksStore  # noqa: E402
 from ready import ready_report  # noqa: E402
 from cleanup import downsample, trim_end_sag  # noqa: E402
@@ -31,6 +31,7 @@ ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 MAX_POINTS = 60
 COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "picture", "marks", "proof", "set_slow"}
 R_STOP_FAILED = "I couldn't confirm the arm stopped. Switch off the power."
+R_NO_AFTER = "I saved the job, but I couldn't take the after picture."
 R_TEACHING = "I'm learning a job right now. Stop teaching first."
 MARKS_FILE = Path(__file__).resolve().parent.parent / "arm-marks.json"
 
@@ -43,6 +44,18 @@ def _is_pose(p: object, n: int) -> bool:
     )
 
 
+class _Once(CameraBase):
+    """A camera that hands back one picture (or error) already taken off the event loop."""
+
+    def __init__(self, result):
+        self.result = result
+
+    def snapshot(self, spot: str = "start", region: dict | None = None) -> Frame:
+        if isinstance(self.result, BaseException):
+            raise self.result
+        return self.result
+
+
 class Service:
     def __init__(self, arm: ArmBase, camera: CameraBase, tick: float = 0.02, marks: MarksStore | None = None):
         self.arm, self.camera, self.tick = arm, camera, tick
@@ -52,6 +65,8 @@ class Service:
         self.sampler: asyncio.Task | None = None    # the recorder
         self.samples: list[list[float]] = []
         self.ws = None
+        self._cmds: set[asyncio.Task] = set()       # commands in flight; STOP cancels them
+        self._order = asyncio.Lock()
         self.slow = True                            # Slow mode lives here, not in the page; on until told otherwise
 
     async def send(self, ws, **msg) -> None:
@@ -67,10 +82,28 @@ class Service:
     async def handler(self, ws) -> None:
         try:
             async for raw in ws:
-                await self.dispatch(ws, raw)
+                if self._is_stop(raw):
+                    await self.dispatch(ws, raw)  # STOP never waits behind another command (a slow camera, say)
+                else:
+                    t = asyncio.create_task(self._in_order(ws, raw))
+                    self._cmds.add(t)
+                    t.add_done_callback(self._cmds.discard)
         finally:
             if not await self.halt():  # a dropped connection never leaves a move running
                 await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
+
+    @staticmethod
+    def _is_stop(raw) -> bool:
+        try:
+            m = json.loads(raw)
+        except (TypeError, ValueError):
+            return False
+        return isinstance(m, dict) and m.get("type") == "stop"
+
+    async def _in_order(self, ws, raw) -> None:
+        """Commands other than STOP run one after the other, in the order they arrived."""
+        async with self._order:
+            await self.dispatch(ws, raw)
 
     async def dispatch(self, ws, raw) -> None:
         try:
@@ -99,7 +132,7 @@ class Service:
             self.slow = msg["on"]
             return await self.send(ws, type="slow", on=self.slow)
         if kind == "ready":
-            return await self.send(ws, type="ready_result", **self.ready(msg.get("jobs")))
+            return await self.send(ws, type="ready_result", **await self.ready(msg.get("jobs")))
         if kind == "picture":
             return await self.picture(ws)
         if kind == "marks":
@@ -136,6 +169,9 @@ class Service:
                 except BaseException:
                     pass
         self.task = self.sampler = None
+        for t in list(self._cmds):
+            if t is not asyncio.current_task() and not t.done():
+                t.cancel()  # e.g. a record_stop still waiting on the camera: no late answer after STOP
         self.arm.end_teach()
         return self._hold() and held
 
@@ -177,43 +213,57 @@ class Service:
         if len(samples) < 2:
             return await self.send(ws, type="error", reason="I didn't see the arm move.")
         try:
-            mark = self.camera.snapshot("start", self.marks.region("start")).to_json()
-        except CameraNotSetUp:
-            return await self.send(ws, type="error", reason=R_SETUP)
-        except CameraUnavailable:
-            return await self.send(ws, type="error", reason=R_CAMERA)
-        after = None
+            mark = (await self._camera(self.camera.snapshot, "start", self.marks.region("start"))).to_json()
+        except Exception as e:
+            return await self.send(ws, type="error", reason=camera_reason(e))
+        after, note = None, None
         if self.marks.box("drop"):
             try:
-                after = self.camera.snapshot("drop", self.marks.box("drop")).to_json()
+                after = (await self._camera(self.camera.snapshot, "drop", self.marks.box("drop"))).to_json()
             except Exception:
-                after = None  # no picture of the drop-off spot: the job just has no proof
+                note = R_NO_AFTER  # the job is kept: it just has no proof picture
         path = [s[:N_ARM] for s in downsample(samples, MAX_POINTS)]
         steps = [{"id": "s1", "action": "move", "params": {"path": path}, "expect": {"mark": mark}}]
         g0, g1 = samples[0][GRIPPER], samples[-1][GRIPPER]
         if g1 < g0 - 10 and g1 < 50:
             steps.append({"id": "s2", "action": "grip", "params": {"close": True}, "expect": {}})
         extra = {"after": after} if after else {}
+        if note:
+            extra["note"] = note
         await self.send(ws, type="recorded", steps=steps, **extra)
+
+    # ---- camera: every call runs in a thread, so teaching and STOP never wait on it -------
+    async def _camera(self, fn, *args):
+        return await asyncio.to_thread(fn, *args)
+
+    async def _look(self, spot: str, region) -> CameraBase:
+        try:
+            return _Once(await self._camera(self.camera.snapshot, spot, region))
+        except Exception as e:
+            return _Once(e)
 
     # ---- check ------------------------------------------------------
     async def check(self, ws, step: dict) -> None:
         expect = step.get("expect")
-        reason = check_step_mark(expect if isinstance(expect, dict) else {}, self.camera, self.marks.region("start"))
+        expect = expect if isinstance(expect, dict) else {}
+        region = self.marks.region("start")
+        cam = await self._look("start", region) if "mark" in expect else self.camera
+        reason = check_step_mark(expect, cam, region)
         if reason:
             await self.send(ws, type="check_result", ok=False, reason=reason)
         else:
             await self.send(ws, type="check_result", ok=True)
 
     # ---- read-only helpers: none of these ever moves the arm --------
-    def ready(self, jobs=None) -> dict:
-        return ready_report(self.arm, self.camera, self.marks, jobs)
+    async def ready(self, jobs=None) -> dict:
+        cam = await self._look("start", self.marks.region("start"))
+        return ready_report(self.arm, cam, self.marks, jobs)
 
     async def picture(self, ws) -> None:
         try:
-            mime, w, h, data = self.camera.picture()
-        except Exception:
-            return await self.send(ws, type="error", reason=R_CAMERA)
+            mime, w, h, data = await self._camera(self.camera.picture)
+        except Exception as e:
+            return await self.send(ws, type="error", reason=camera_reason(e) if not isinstance(e, CameraNotSetUp) else R_CAMERA)
         await self.send(ws, type="picture", mime=mime, w=w, h=h, data=base64.b64encode(data).decode("ascii"))
 
     async def set_marks(self, ws, new) -> None:
@@ -221,9 +271,9 @@ class Service:
             ref = None
             if isinstance(new, dict) and "start" in new:
                 try:
-                    ref = self.camera.snapshot("start", new["start"] if isinstance(new["start"], dict) else None).to_json()
-                except Exception:
-                    return await self.send(ws, type="error", reason=R_CAMERA)
+                    ref = (await self._camera(self.camera.snapshot, "start", new["start"] if isinstance(new["start"], dict) else None)).to_json()
+                except Exception as e:
+                    return await self.send(ws, type="error", reason=camera_reason(e) if not isinstance(e, CameraNotSetUp) else R_CAMERA)
             err = self.marks.set(new, ref)
             if err:
                 return await self.send(ws, type="error", reason=err)
@@ -235,9 +285,9 @@ class Service:
             return await self.send(ws, type="proof_result", skipped=True)
         try:
             ref = Frame.from_json(after)
-            now = self.camera.snapshot("drop", self.marks.box("drop"))
-        except CameraUnavailable:
-            return await self.send(ws, type="proof_result", skipped=False, ok=False, unseen=True, reason=R_CAMERA)
+            now = await self._camera(self.camera.snapshot, "drop", self.marks.box("drop"))
+        except CameraUnavailable as e:
+            return await self.send(ws, type="proof_result", skipped=False, ok=False, unseen=True, reason=camera_reason(e) if not isinstance(e, CameraNotSetUp) else R_CAMERA)
         except Exception:
             return await self.send(ws, type="proof_result", skipped=True)
         bad = mark_check(ref, now)
@@ -332,7 +382,7 @@ def run_check(args) -> int:
         print("Not ready: I can't reach the arm. Check the cable and the port in arm.env.")
         print(f"Details: {str(e).strip() or type(e).__name__}")
         return 1
-    report = service.ready()
+    report = ready_report(service.arm, service.camera, service.marks)
     for line in report["lines"]:
         print(line)
     print(report["summary"])

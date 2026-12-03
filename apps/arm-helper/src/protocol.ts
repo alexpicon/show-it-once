@@ -21,7 +21,7 @@ export type Message =
   | { type: 'status'; state: 'idle' | 'recording' | 'running' | 'stopped' }
   | { type: 'check_result'; ok: boolean; reason?: string }
   | { type: 'done'; stepId: string }
-  | { type: 'recorded'; steps: Step[]; after?: Frame }
+  | { type: 'recorded'; steps: Step[]; after?: Frame; note?: string }
   | { type: 'ready_result'; ok: boolean; lines: string[]; summary: string; jobs: { id: string; ok: boolean; reason?: string }[] }
   | { type: 'proof_result'; skipped: boolean; ok?: boolean; unseen?: boolean; reason?: string }
   | { type: 'picture'; mime: string; w: number; h: number; data: string }

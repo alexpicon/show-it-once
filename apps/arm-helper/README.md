@@ -54,4 +54,4 @@ Use the pedal's own config tool. Set pedal 1 to send Space (the switch) and peda
 
 - **Mark check:** mean pixel difference at the mark against the teach snapshot. It's weak on purpose, no ML. If it fails, it says "The object isn't on its spot." and the arm doesn't move.
 - **Grip check:** if the gripper is fully closed after a grab, it grabbed air. It says "I missed it." and stops.
-- **No camera:** it says "I can't see the camera." The check is never skipped. With no start spot saved it adds "Set up the camera first."
+- **No camera:** it says "I can't see the camera." The check is never skipped. With no start spot saved it adds "Set up the camera first." If the camera will not open it adds: "On a Mac, allow Camera for the Terminal app in System Settings, Privacy & Security, Camera."

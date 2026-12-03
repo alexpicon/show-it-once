@@ -19,3 +19,14 @@ describe('STOP that cannot be confirmed is shown and spoken (task 9)', () => {
     expect(spoken).toContain("I couldn't confirm the arm stopped. Switch off the power.");
   });
 });
+
+describe('a missing after picture keeps the job and says so (task 10c)', () => {
+  it('speaks and shows the note', async () => {
+    const arm = fakeArm(); arm.note = "I saved the job, but I couldn't take the after picture.";
+    const { spoken } = bootArm(arm); await flush();
+    click('arm-teach'); await flush(); click('arm-teach'); await flush();
+    expect(document.getElementById('status')!.textContent).toContain("I saved the job, but I couldn't take the after picture.");
+    expect(spoken.join(' ')).toContain("I couldn't take the after picture.");
+    expect(arm.calls).toContain('record');
+  });
+});

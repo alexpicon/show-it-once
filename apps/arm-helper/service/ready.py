@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from arm import GRIPPER, JOINT_NAMES, ArmBase
 from camera import CameraBase, CameraNotSetUp, CameraUnavailable, Frame
-from checks import R_CAMERA, R_OBJECT, R_SETUP, mark_check
+from checks import R_CAMERA, R_OBJECT, R_SETUP, camera_reason, mark_check
 from marks import MarksStore
 
 NO_NEAR_WARNING = ("gripper", "wrist_roll")
@@ -59,16 +59,16 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
 
     region = marks.region("start")
     cur: Frame | None = None
+    cam_reason = R_CAMERA
     try:
         cur = camera.snapshot("start", region)
         ok("The camera works.")
     except CameraNotSetUp:
         # the camera may be fine, but there is no start spot to look at
         ok("The start spot is not set. Set up the camera first.")
-    except CameraUnavailable:
-        bad(R_CAMERA)
-    except Exception:
-        bad(R_CAMERA)
+    except Exception as e:
+        cam_reason = camera_reason(e)
+        bad(cam_reason)
 
     ref = marks.start_ref
     if cur is not None and ref is not None:
@@ -91,7 +91,7 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
         if arm_problems:
             reason = arm_problems[0]
         elif cur is None:
-            reason = R_SETUP if marks.region("start") is None and j.get("mark") else R_CAMERA
+            reason = R_SETUP if marks.region("start") is None and j.get("mark") else cam_reason
         elif j.get("mark"):
             try:
                 reason = mark_check(Frame.from_json(j["mark"]), cur)

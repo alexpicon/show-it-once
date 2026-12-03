@@ -11,6 +11,10 @@ class CameraUnavailable(Exception):
     pass
 
 
+class CameraCantOpen(CameraUnavailable):
+    """The camera would not open or gave no picture. On a Mac this is usually the Camera permission."""
+
+
 class CameraNotSetUp(CameraUnavailable):
     """The camera works but no spot has been marked yet."""
 
