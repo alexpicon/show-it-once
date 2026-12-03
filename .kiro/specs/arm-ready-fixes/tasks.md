@@ -7,7 +7,7 @@
 - [x] 5. Service holds slow mode. Test: `test_slow_service.py`.
 - [x] 6. Arm problems block jobs. Test: `test_ready.py` and `web/src/arm-ready-fixes.test.ts`.
 - [x] 7. Joint check: warn near limits. Test: `test_joint_check.py`.
-- [ ] 8. `--check` shows Details. Test: `test_check_details.py`.
+- [x] 8. `--check` shows Details. Test: `test_check_details.py`.
 - [ ] 9. STOP failure is spoken. Test: `test_stop_fail.py` and `web/src/arm-ready-fixes.test.ts`.
 - [ ] 10. Camera: Mac hint, off the loop, keep the job. Test: `test_camera_fixes.py`.
 - [ ] 11. One-switch "didn't finish" card. Test: `web/src/arm-card-switch.test.ts`.

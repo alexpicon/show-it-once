@@ -314,8 +314,9 @@ def run_check(args) -> int:
     except CalibrationMismatch as e:
         print(str(e))
         return 1
-    except Exception:
+    except Exception as e:
         print("Not ready: I can't reach the arm. Check the cable and the port in arm.env.")
+        print(f"Details: {str(e).strip() or type(e).__name__}")
         return 1
     report = service.ready()
     for line in report["lines"]:
