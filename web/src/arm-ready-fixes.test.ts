@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { bootArm, click, fakeArm, flush } from './arm-test-kit.js';
+import { describe, it, expect, vi } from 'vitest';
+import { key } from './test-utils.js';
+import { AFTER, bootArm, click, fakeArm, flush, job } from './arm-test-kit.js';
 
 describe('Slow mode is shared with the service (task 5)', () => {
   it('the page tells the adapter at start and on every change', async () => {
@@ -28,5 +29,24 @@ describe('a missing after picture keeps the job and says so (task 10c)', () => {
     expect(document.getElementById('status')!.textContent).toContain("I saved the job, but I couldn't take the after picture.");
     expect(spoken.join(' ')).toContain("I couldn't take the after picture.");
     expect(arm.calls).toContain('record');
+  });
+});
+
+describe('Try again gives feedback while the arm moves back (task 12)', () => {
+  it('shows and speaks the line and clears the old failure text', async () => {
+    vi.useFakeTimers();
+    try {
+      const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The drop-off spot doesn't look right." };
+      const { spoken } = bootArm(arm, { skills: [job({ after: AFTER })] }); await flush();
+      key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
+      expect(document.getElementById('status')!.textContent).toContain("didn't finish");
+      let release!: () => void;
+      arm.run = async () => { await new Promise<void>((r) => (release = r)); };
+      (document.querySelector('#arm-card button') as HTMLElement).click(); await flush();
+      expect(document.getElementById('status')!.textContent).toBe('Moving back to the start, slowly.');
+      expect(spoken).toContain('Moving back to the start, slowly.');
+      expect(document.getElementById('arm-card')!.textContent).not.toContain("didn't finish");
+      release(); await flush();
+    } finally { vi.useRealTimers(); }
   });
 });

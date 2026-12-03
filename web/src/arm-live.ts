@@ -257,7 +257,12 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
           const t = `${skill.name} didn't finish. ${reason}`;
           say(t); speech.speak(t);
           const btns = showFailed(doc, cardEl, { title: `${skill.name} didn't finish.`, reason }, {
-            onTry: () => { closeCard(); void run(skill, true); },
+            onTry: () => {
+              closeCard();
+              const m = 'Moving back to the start, slowly.';  // the old failure text is replaced, not left on screen
+              say(m); speech.speak(m);
+              void run(skill, true);
+            },
             onTell: async () => {
               const sent = await tellHelper(skill.name, reason);
               const m = sent ? 'I told your helper.' : "I couldn't tell your helper. Please tell them.";
