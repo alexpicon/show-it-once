@@ -13,5 +13,5 @@
 - [x] 11. One-switch "didn't finish" card. Test: `web/src/arm-card-switch.test.ts`.
 - [x] 12. Try again feedback. Test: `web/src/arm-ready-fixes.test.ts`.
 - [x] 13. Plain words in the log. Test: `web/src/arm-ready-fixes.test.ts`.
-- [ ] 14. Refuse to save a job where nothing moved. Test: `test_nothing_moved.py`.
+- [x] 14. Refuse to save a job where nothing moved. Test: `test_nothing_moved.py`.
 - [ ] 15. 48 px Slow checkbox, one live region. Test: `web/src/arm-ready-fixes.test.ts`.

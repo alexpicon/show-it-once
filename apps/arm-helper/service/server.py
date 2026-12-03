@@ -32,6 +32,8 @@ MAX_POINTS = 60
 COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "picture", "marks", "proof", "set_slow"}
 R_STOP_FAILED = "I couldn't confirm the arm stopped. Switch off the power."
 R_NO_AFTER = "I saved the job, but I couldn't take the after picture."
+R_NOTHING_MOVED = "Nothing moved. Move the leader arm through the job, then stop teaching."
+MIN_MOVE = 1.0  # a joint (degrees) or the gripper (0-100) must travel at least this much, else nothing moved
 R_TEACHING = "I'm learning a job right now. Stop teaching first."
 MARKS_FILE = Path(__file__).resolve().parent.parent / "arm-marks.json"
 
@@ -212,6 +214,8 @@ class Service:
         await self._status(ws, "idle")
         if len(samples) < 2:
             return await self.send(ws, type="error", reason="I didn't see the arm move.")
+        if max(max(col) - min(col) for col in zip(*samples)) < MIN_MOVE:
+            return await self.send(ws, type="error", reason=R_NOTHING_MOVED)
         try:
             mark = (await self._camera(self.camera.snapshot, "start", self.marks.region("start"))).to_json()
         except Exception as e:
