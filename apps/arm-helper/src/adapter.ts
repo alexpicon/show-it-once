@@ -37,6 +37,7 @@ export class ArmAdapter implements Adapter {
   private checkMs: number;
   private runMs: number | null;
   private after: Frame | null = null;
+  private slow: boolean | null = null; // null until the page says; the service starts with Slow on
   private slowMs = 15000; // reading the real camera takes a moment
 
   constructor(opts: ArmAdapterOptions = {}) {
@@ -132,7 +133,24 @@ export class ArmAdapter implements Adapter {
     }
   }
 
+  /** Tell the service about Slow mode. It holds the state and caps every motion with it. Sent again before each run. */
+  async setSlow(on: boolean): Promise<void> {
+    this.slow = on;
+    await this.sendSlow().catch(() => { /* not connected yet: run() sends it again */ });
+  }
+
+  private async sendSlow(): Promise<void> {
+    if (this.slow === null) return;
+    const on = this.slow;
+    await this.ask<true>({ type: 'set_slow', on }, (m) => {
+      if (m.type === 'slow') return true;
+      if (m.type === 'error') throw new Error(m.reason);
+      return undefined;
+    }, this.checkMs).catch(rethrow);
+  }
+
   async run(step: Step): Promise<void> {
+    if (this.slow !== null) await this.sendSlow();
     await this.ask<true>({ type: 'run', step }, (m) => {
       if (m.type === 'done' && m.stepId === step.id) return true;
       if (m.type === 'check_result' && !m.ok) throw new Error(m.reason ?? 'The check failed.');

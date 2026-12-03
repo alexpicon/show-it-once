@@ -13,6 +13,7 @@ from camera import FakeCamera
 async def svc():
     arm, cam = FakeArm(), FakeCamera()
     s = srv.Service(arm, cam, tick=0.01)
+    s.slow = False  # these tests are about STOP, at the normal speeds; test_slow_service covers STOP in slow mode
     server = await srv.serve(s, 0)
     s.url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
     s.arm_, s.cam_ = arm, cam

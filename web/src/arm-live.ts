@@ -23,6 +23,8 @@ export interface LiveArm extends Adapter {
   takeAfter?(): Frame | null;
   /** After a run: does the drop-off spot look like when it was taught? Reads only. */
   proof?(after: Frame): Promise<Proof>;
+  /** Slow mode is held by the arm service too; it caps every motion. */
+  setSlow?(on: boolean): Promise<void>;
   picture?(): Promise<Picture>;
   marks?(set?: { start?: Box; drop?: Box }): Promise<{ start: Box | null; drop: Box | null }>;
 }
@@ -129,9 +131,11 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   const showSlow = () => { slowBox.checked = slow; slowNote.textContent = slow ? 'Slow mode is on' : 'Slow mode is off'; };
   slowBox.addEventListener('change', () => {
     slow = slowBox.checked; showSlow();
+    void adapter.setSlow?.(slow);
     try { storage.setItem(SLOW_KEY, slow ? 'on' : 'off'); } catch { /* blocked */ }
   });
   showSlow();
+  void adapter.setSlow?.(slow);
 
   // ---- Is the arm OK? -----------------------------------------------------
   const refreshTags = () => {

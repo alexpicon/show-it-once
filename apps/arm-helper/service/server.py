@@ -22,14 +22,14 @@ from checks import R_CAMERA, R_PROOF, R_SETUP, check_step_mark, grip_check, mark
 from marks import MarksStore  # noqa: E402
 from ready import ready_report  # noqa: E402
 from cleanup import downsample, trim_end_sag  # noqa: E402
-from motion import DEFAULT_SPEED, FIRST_MOVE_SPEED, MAX_STEP, TICK_S, clamp_delta, fraction_to_speed, ramp_to_start  # noqa: E402
+from motion import DEFAULT_SPEED, FIRST_MOVE_SPEED, MAX_STEP, SLOW_SPEED, TICK_S, clamp_delta, fraction_to_speed, ramp_to_start  # noqa: E402
 
 HOST = "127.0.0.1"
 # Only pages served by our own dev server may open the socket. A browser always sends Origin, so other
 # websites are refused. None = a client that is not a browser (tests, scripts on this machine).
 ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 MAX_POINTS = 60
-COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "picture", "marks", "proof"}
+COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "picture", "marks", "proof", "set_slow"}
 R_TEACHING = "I'm learning a job right now. Stop teaching first."
 MARKS_FILE = Path(__file__).resolve().parent.parent / "arm-marks.json"
 
@@ -51,6 +51,7 @@ class Service:
         self.sampler: asyncio.Task | None = None    # the recorder
         self.samples: list[list[float]] = []
         self.ws = None
+        self.slow = True                            # Slow mode lives here, not in the page; on until told otherwise
 
     async def send(self, ws, **msg) -> None:
         try:
@@ -88,6 +89,11 @@ class Service:
             return await self.record_start(ws)
         if kind == "record_stop":
             return await self.record_stop(ws)
+        if kind == "set_slow":
+            if not isinstance(msg.get("on"), bool):
+                return await self.send(ws, type="error", reason="Slow mode needs on or off.")
+            self.slow = msg["on"]
+            return await self.send(ws, type="slow", on=self.slow)
         if kind == "ready":
             return await self.send(ws, type="ready_result", **self.ready(msg.get("jobs")))
         if kind == "picture":
@@ -244,7 +250,12 @@ class Service:
             return "That grip step has no target."
         return "I don't know that kind of step."
 
+    def _speed(self, speed: float) -> float:
+        """The speed to use: never above SLOW_SPEED while Slow mode is on."""
+        return min(speed, SLOW_SPEED) if self.slow else speed
+
     async def _go(self, target: list[float], speed: float) -> None:
+        speed = self._speed(speed)
         for p in ramp_to_start(self.arm.read_joints(), target, speed):
             self.arm.command_joints(p)
             await asyncio.sleep(self.tick)

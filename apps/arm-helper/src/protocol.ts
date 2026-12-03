@@ -6,6 +6,7 @@ export type Command =
   | { type: 'check'; step: Step }
   | { type: 'run'; step: Step }
   | { type: 'stop' }
+  | { type: 'set_slow'; on: boolean }
   | { type: 'ready'; jobs?: { id: string; mark?: Json }[] }
   | { type: 'picture' }
   | { type: 'proof'; after: Frame }
@@ -25,6 +26,7 @@ export type Message =
   | { type: 'proof_result'; skipped: boolean; ok?: boolean; unseen?: boolean; reason?: string }
   | { type: 'picture'; mime: string; w: number; h: number; data: string }
   | { type: 'marks'; start: Box | null; drop: Box | null }
+  | { type: 'slow'; on: boolean }
   | { type: 'error'; reason: string };
 
 export const LOST_CONNECTION = 'I lost the arm connection.';
