@@ -183,3 +183,7 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Fixed double period (quotes), rebuilt the done card (green check, big 1 press, Close button, 15 s auto-close), and "Fixed · checked again, OK" under 1 s; tests in `fix-proof-card.test.ts`, all green, dist rebuilt.
 - Assumption: spoken text unchanged (still has the success text's own period); the done card has no menu, Space/Escape close it first, then the menu returns.
 - The three fixes touch the same lines, so they went in one commit instead of three.
+
+## Step 18: arm ready
+- Work is in the worktree ~/hackathons/kiroween-2026-arm (branch arm-upgrades), the only checkout of that branch of the kiroween-2026 repo.
+- Task 1: start-arm.sh, find-ports.sh, arm.env.example; arm.env and arm-marks.json gitignored. Choice: --fake python = START_ARM_PYTHON, else .venv, else python3; find-ports prints the unplug hint only when it lists ports.

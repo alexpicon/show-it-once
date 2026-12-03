@@ -3,3 +3,7 @@ dist
 .env
 __pycache__
 .venv
+
+# real ports and camera marks stay on this Mac
+apps/arm-helper/arm.env
+apps/arm-helper/arm-marks.json
