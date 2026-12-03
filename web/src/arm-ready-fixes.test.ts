@@ -50,3 +50,24 @@ describe('Try again gives feedback while the arm moves back (task 12)', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('plain words in the log (task 13)', () => {
+  it('says what was checked, not "Check passed (OK)"', async () => {
+    vi.useFakeTimers();
+    try {
+      const arm = fakeArm(); bootArm(arm, { skills: [job()] }); await flush();
+      key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
+      const log = document.getElementById('log')!.textContent!;
+      expect(log).toBe('Checked: the move');
+      expect(log).not.toMatch(/OK|STOPPED/);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a failed check says where it stopped and why', async () => {
+    vi.useFakeTimers();
+    try {
+      const arm = fakeArm(); arm.checkOk = false; bootArm(arm, { skills: [job()] }); await flush();
+      key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
+      expect(document.getElementById('log')!.textContent).toBe("Stopped before the move. The object isn't on its spot.");
+    } finally { vi.useRealTimers(); }
+  });
+});

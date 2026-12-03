@@ -293,10 +293,15 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     try {
       const go = retry ? withBackToStart(skill) : skill;
       const out = await engine.run(slow ? slowSkill(go) : go);
+      const words = (id: string) => {
+        const st = go.steps.find((x) => x.id === id);
+        if (id === 'back-to-start') return 'the way back to the start';
+        return st?.action === 'grip' ? 'the grip' : st?.action === 'move' ? 'the move' : 'the step';
+      };
       const ol = doc.createElement('ol');
       for (const e of out.log) {
         const li = doc.createElement('li');
-        li.textContent = e.check === 'ok' ? `Check passed (OK)` : `Check failed, STOPPED. ${e.check}`;
+        li.textContent = e.check === 'ok' ? `Checked: ${words(e.stepId)}` : `Stopped before ${words(e.stepId)}. ${e.check}`;
         ol.append(li);
       }
       logEl.append(ol);
