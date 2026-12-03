@@ -198,3 +198,21 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Arm helper ready for its first real run: start/find-ports scripts, `ready`/`--check` and morning check with "Needs a fix", slow mode, camera setup panel with a gitignored marks file, proof after a run (after picture, done and didn't-finish cards), README. Spec in `.kiro/specs/arm-ready/`, one commit per task, all tests green, nothing pushed.
 - Safety: nothing opens a serial port or imports lerobot in tests; speed caps untouched; checks never send a command; rules added in `.kiro/steering/arm-safety.md`.
 - Not checked on the real arm: `--check` against real LeRobot (limits read from `bus.calibration`), the real camera JPEG and boxes, the drop-off spot being visible at the end of teaching, and the start/ports scripts with real ports.
+
+## Step 19: arm-ready fixes
+- Spec in `.kiro/specs/arm-ready-fixes/` (bugfix, design, tasks; the earlier round moved to `round-1/`). Worked in the worktree ~/hackathons/kiroween-2026-arm (branch arm-upgrades), the only checkout of that branch. One commit per fix, except 2+3 (same code in `server.py`), tests green before each, nothing pushed.
+- 1 Arm step timeout = (largest joint travel of the path / speed) x 1.5 + 10 s, in `safety.ts` `armStepTimeoutMs`, used by Engine and ArmAdapter; I also add a 180-degree ramp allowance at the ramp speed (the current pose is unknown), so it is a little longer than your formula. Screen steps keep 30 s.
+- 2 Teaching: `ArmBase.read_leader`/`follow`; the service moves the follower through `clamp_delta`, first move at FIRST_MOVE_SPEED, then the normal cap. 3 While teaching, only `record_stop` and `stop` are accepted (even `record_start` gets the "learning" line).
+- 4 `--check` uses `connect(calibrate=False)` (checked in lerobot's `SO101Follower.connect`) and stops on `is_calibrated` false. Note `configure()` still toggles torque, hence the new start-arm.sh line.
+- 5 Service `slow` (default on) + `set_slow`; `SLOW_SPEED` = DEFAULT_SPEED/3 in `motion.py` (lower than every cap). The page keeps `slowSkill` too, so timeouts match the real speed; the adapter resends `set_slow` before each run.
+- 6 Unreachable arm or a joint past its limit gives every job a failing result ("Needs a fix"). 7 Near-limit only warns ("Heads up:" line, summary stays Ready); wrist_roll and gripper skip it.
+- 8 `--check` prints "Details: <error>". 9 `hold()` errors are no longer swallowed; `stop_failed` message, page shows and speaks it.
+- 10 `CameraCantOpen` adds the Mac hint; camera calls use `asyncio.to_thread`; commands other than STOP now run in order as tasks so STOP never waits behind a hung camera call, and STOP cancels them. Choice: only the after-picture failure keeps the job (with the note); a failed start picture still gives an error, since no camera means no cup check.
+- 11 `menu.scanChoices/endChoices` in the skeleton: the card's buttons are lit, spoken and announced; Space picks, Escape is STOP, the menu scanner waits until Close. Only the "didn't finish" card; the done card is unchanged.
+- 12 Try again line. 13 Log says "Checked: the move" / "Stopped before the move. <reason>" (step words, not ids). 14 `MIN_MOVE` = 1 unit of travel on any joint, else "Nothing moved." 15 48 px Slow box; camera messages only in `#cam-status` (the menu announce is no longer used for them).
+- Not checked on the real arm: calibration mismatch path with real LeRobot, the Mac camera permission message, the 180-degree ramp allowance versus real timings.
+
+### Step 19 summary
+- All 15 fixes done, each with its own test (arm pytest 154, TypeScript all green); P0 tests were written failing first.
+- Safety: no serial port, no lerobot import, speed caps unchanged (only a lower SLOW_SPEED added); STOP works in teach, slow, Try again and the card.
+- Nothing pushed; stayed on arm-upgrades.

@@ -29,7 +29,7 @@ Do these in order. Nothing here is tested on the real arm yet.
 5. `./start-arm.sh` starts the service on the real arm. Then open `http://localhost:5173/arm.html` (from `npm run dev -w web`).
 6. Press **Set up the camera**. Put the cup on its start spot, drag a box over it (Start spot) and a second box over where it gets dropped off (Drop-off spot), then Save. The boxes go to `arm-marks.json` (gitignored). `MARK_X`, `MARK_Y`, `MARK_W`, `MARK_H` (pixels) still win for the start spot if you set them.
 7. Teach with the leader arm: Start teaching, move it through the job once, Stop teaching, name it, Save job. If a drop-off spot is set, a picture of it is saved with the job.
-8. Run it with **Slow mode** on (the default, a third of the normal speed).
+8. Run it with **Slow mode** on (the default, 3.3 degrees per second at most). The arm service holds the setting and caps every move with it, including the ramp to the start pose and Try again. Teaching never moves the follower faster than the normal cap.
 9. **STOP test first.** Before the first real run, start a job and press Escape (or the second pedal). The arm must stop at once. Keep a hand on the power switch.
 
 `./start-arm.sh --fake` runs the same service with a fake arm and camera, no hardware. `--check` works with it too.
