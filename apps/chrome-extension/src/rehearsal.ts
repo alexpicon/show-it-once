@@ -25,7 +25,7 @@ export function nextRunAt(hhmm: string, now: Date): number {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function when(at: number, now: Date): string {
+export function when(at: number, now: Date): string {
   const d = new Date(at);
   const time = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();

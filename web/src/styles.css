@@ -179,3 +179,9 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .arm-intro { max-width: 760px; margin: 0 auto; padding: 28px 24px 0; color: var(--quiet); }
 .arm-intro h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); color: var(--ink); margin-bottom: 8px; }
 .arm-page .jobs-panel, .arm-page #menu { background: var(--panel); border: 1px solid var(--rule); border-radius: 16px; padding: 24px; }
+
+/* arm page: checks, cards, camera setup */
+#arm-check-lines { list-style: none; padding: 0; margin: 8px 0 0; }
+#arm-check-lines li { padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.quiet { color: var(--quiet); }
+.live-teach input[type="text"] { display: block; margin-top: 4px; }

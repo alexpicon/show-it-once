@@ -15,7 +15,7 @@ from motion import MAX_RELATIVE_TARGET_DEG, MAX_RELATIVE_TARGET_GRIPPER
 
 
 class So101Arm(ArmBase):
-    def __init__(self) -> None:
+    def __init__(self, leader: bool = True) -> None:
         from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig  # lazy: opens serial
         from lerobot.teleoperators.so_leader import SO101Leader, SO101LeaderConfig
 
@@ -23,16 +23,32 @@ class So101Arm(ArmBase):
         leader_port = os.environ.get("LEADER_PORT")
         if not port:
             raise RuntimeError("Set ARM_PORT to the follower's serial port, or use --fake.")
-        if not leader_port:
+        if leader and not leader_port:
             raise RuntimeError("Set LEADER_PORT to the leader's serial port, or use --fake.")
         # Per send, the follower may move at most 4 degrees (joints) or 8 units (gripper, 0-100).
         caps = {n: (MAX_RELATIVE_TARGET_GRIPPER if n == "gripper" else MAX_RELATIVE_TARGET_DEG) for n in JOINT_NAMES}
         cfg = SO101FollowerConfig(port=port, id=os.environ.get("ARM_ID", "follower"), max_relative_target=caps)
         self._robot = SO101Follower(cfg)
-        self._leader = SO101Leader(SO101LeaderConfig(port=leader_port, id=os.environ.get("LEADER_ID", "leader")))
+        self._leader = SO101Leader(SO101LeaderConfig(port=leader_port, id=os.environ.get("LEADER_ID", "leader"))) if leader else None
         self._teaching = False
         self._robot.connect()
-        self._leader.connect()
+        if self._leader:
+            self._leader.connect()
+
+    def joint_ranges(self):
+        """Calibrated range in degrees: the body joints span (range_max - range_min) ticks of 4096 per turn, centred on 0."""
+        try:
+            cal = self._robot.bus.calibration
+            out = []
+            for n in JOINT_NAMES:
+                if n == "gripper":
+                    out.append((0.0, 100.0))
+                else:
+                    half = (cal[n].range_max - cal[n].range_min) / 2 * 360 / 4095
+                    out.append((-half, half))
+            return out
+        except Exception:
+            return None
 
     def begin_teach(self) -> None:
         self._teaching = True

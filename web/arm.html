@@ -29,6 +29,18 @@
 <input type="text" id="arm-name" autocomplete="off">
 <button type="button" id="arm-save">Save job</button>
 </section>
+<section id="arm-check" class="live-teach" aria-labelledby="check-title">
+<h2 id="check-title">Is the arm OK?</h2>
+<p id="arm-check-status" class="quiet" role="status">Not checked yet</p>
+<button type="button" id="arm-check-btn">Check the arm</button>
+<ul id="arm-check-lines"></ul>
+<label for="arm-morning">Morning check time (hh:mm). The page must be open.</label>
+<input type="text" id="arm-morning" autocomplete="off" inputmode="numeric">
+<label for="arm-topic">Helper alert topic (ntfy, optional)</label>
+<input type="text" id="arm-topic" autocomplete="off">
+<p class="quiet">If you type a topic, "Tell my helper" sends the job name and the reason to ntfy.sh/your-topic. Nothing else is sent. Letters, numbers, - and _ only.</p>
+</section>
+<section id="arm-card" class="live-teach" aria-label="Result" hidden></section>
 <section id="log" aria-labelledby="log-title"></section>
 </main>
 <footer><p id="statusbar" class="statusbar" aria-label="Settings now"></p></footer>

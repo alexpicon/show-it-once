@@ -22,7 +22,7 @@ describe('static build', () => {
   });
   it('has no external URLs and no keys', () => {
     const text = walk(out).filter((f) => /\.(html|js|css|json)$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
-    const urls = (text.match(/https?:\/\/[^\s"'`)<>]+/g) ?? []).filter((u) => !/^http:\/\/www\.w3\.org\//.test(u));
+    const urls = (text.match(/https?:\/\/[^\s"'`)<>]+/g) ?? []).filter((u) => !/^http:\/\/www\.w3\.org\//.test(u) && !u.startsWith('https://ntfy.sh/${')); // the arm page's opt-in helper alert (only when a topic is typed)
     expect(urls).toEqual([]);
     expect(text).not.toMatch(/AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|api[_-]?key\s*[:=]|BEGIN [A-Z ]*PRIVATE KEY/i);
   });

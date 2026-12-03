@@ -1,0 +1,37 @@
+import { readFileSync } from 'node:fs';
+import { Speech } from '../../skeleton/src/speech.js';
+import type { Skill, Step } from '../../skeleton/src/skill.js';
+import { mountArmLive, type LiveArm, type ReadyAnswer } from './arm-live.js';
+import { fakeSynth, memStorage } from './test-utils.js';
+
+export const step: Step = { id: 's1', action: 'move', params: { path: [[0, 0, 0, 0, 0]] }, expect: { mark: { w: 8, h: 8, data: 'AA==' } } };
+export const job = (over: Partial<Skill> = {}): Skill => ({ version: 1, id: 'j1', name: 'Press clock', spokenLabel: 'Press clock', kind: 'arm', steps: [step], ...over });
+
+/** A fake arm for the page tests. Never touches a socket, a port or a camera. */
+export function fakeArm() {
+  const calls: string[] = [];
+  const ran: Step[] = [];
+  const arm: LiveArm & Record<string, any> = {
+    calls, ran, checkOk: true,
+    readyAnswer: { ok: true, lines: ['The arm answers.', 'The camera works.'], summary: 'Ready', jobs: [] } as ReadyAnswer,
+    async startTeaching() { calls.push('startTeaching'); },
+    async record() { calls.push('record'); return [step]; },
+    async check() { calls.push('check'); return arm.checkOk ? { ok: true } : { ok: false, reason: "The object isn't on its spot." }; },
+    async run(s: Step) { calls.push('run'); ran.push(s); },
+    async stop() { calls.push('stop'); },
+    async ready() { calls.push('ready'); return arm.readyAnswer; },
+  };
+  return arm;
+}
+
+export function bootArm(arm: LiveArm, opts: { skills?: Skill[]; storage?: Storage; fetch?: any; now?: () => Date } = {}) {
+  document.documentElement.innerHTML = readFileSync('arm.html', 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
+  const { synth, spoken } = fakeSynth();
+  const storage = opts.storage ?? memStorage();
+  if (opts.skills) storage.setItem('sio.arm.live.v1', JSON.stringify(opts.skills));
+  const app = mountArmLive(document, { adapter: arm, speech: new Speech(synth), storage, dwellMs: 1000, fetch: opts.fetch, now: opts.now });
+  return { app, spoken, storage };
+}
+export const click = (id: string) => (document.getElementById(id) as HTMLElement).click();
+export const text = (id: string) => document.getElementById(id)!.textContent ?? '';
+export const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };

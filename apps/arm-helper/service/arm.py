@@ -20,6 +20,10 @@ class ArmBase:
         """Stay where you are now."""
         raise NotImplementedError
 
+    def joint_ranges(self) -> list[tuple[float, float]] | None:
+        """(low, high) per joint from the calibration, or None if unknown."""
+        return None
+
     def begin_teach(self) -> None:
         """Leader arm is about to be moved by the caregiver (default: nothing to do)."""
 
@@ -34,11 +38,15 @@ class FakeArm(ArmBase):
         self.joints = list(start) if start else [0.0, 0.0, 0.0, 0.0, 0.0, GRIP_OPEN]
         self.miss_grip = miss_grip
         self.object_width = object_width
+        self.ranges = [(-100.0, 100.0)] * N_ARM + [(0.0, 100.0)]
         self.held = False
         self.commands: list[list[float]] = []
         self._script: list[list[float]] = []
         self._i = 0
         self.teaching = False
+
+    def joint_ranges(self):
+        return list(self.ranges)
 
     def set_teach_script(self, samples: list[list[float]]) -> None:
         """What the caregiver will do with the leader arm."""

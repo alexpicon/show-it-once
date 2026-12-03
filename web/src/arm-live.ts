@@ -3,12 +3,18 @@ import { Engine } from '../../skeleton/src/engine.js';
 import { Speech } from '../../skeleton/src/speech.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
-import { validateSkill, type Skill, type Step } from '../../skeleton/src/skill.js';
+import { validateSkill, type Json, type Skill, type Step } from '../../skeleton/src/skill.js';
+import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
 import { renderStatusBar } from './statusbar.js';
 import { ArmAdapter } from '../../apps/arm-helper/src/adapter.js';
 
 /** The live page needs the arm's teach calls on top of the shared adapter interface. */
-export interface LiveArm extends Adapter { startTeaching(): Promise<void> }
+export interface ReadyAnswer { ok: boolean; lines: string[]; summary: string; jobs: { id: string; ok: boolean; reason?: string }[] }
+export interface LiveArm extends Adapter {
+  startTeaching(): Promise<void>;
+  /** "Is the arm OK?" Reads only. */
+  ready?(jobs: { id: string; mark?: Json }[]): Promise<ReadyAnswer>;
+}
 
 export interface ArmLiveOptions {
   adapter?: LiveArm;
@@ -16,7 +22,11 @@ export interface ArmLiveOptions {
   storage?: Storage;
   clock?: Clock;
   dwellMs?: number;
+  now?: () => Date;
+  fetch?: typeof fetch;
 }
+const TOPIC_KEY = 'sio.arm.helper.v1';
+const NTFY_MS = 5000;
 
 const KEY = 'sio.arm.live.v1';
 const need = (doc: Document, id: string) => {
@@ -46,6 +56,14 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   let pending: Step[] | null = null;
   let running = false;
   const saved = load(storage);
+  const nowDate = () => (opts.now ? opts.now() : new Date());
+  const broken = new Map<string, string>();   // job id -> why its last check failed ("Needs a fix")
+  let armCheck = loadCheck(storage);
+  const checkStatus = need(doc, 'arm-check-status');
+  const checkLines = need(doc, 'arm-check-lines');
+  const checkBtn = need(doc, 'arm-check-btn') as HTMLButtonElement;
+  const morningInput = need(doc, 'arm-morning') as HTMLInputElement;
+  const topicInput = need(doc, 'arm-topic') as HTMLInputElement;
 
   const backToMenu = () => (doc.getElementById('sio-list') as HTMLElement | null)?.focus();
   const say = (t: string) => { status.textContent = t; menu.announce(t); };
@@ -67,7 +85,13 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     speech,
     clock: opts.clock,
     dwellMs: opts.dwellMs,
-    onSelect: (s) => void run(s),
+    onSelect: (s) => void pick(s),
+    renderItem: (s, el) => {
+      el.dataset.skillId = s.id;
+      const name = doc.createElement('span'); name.className = 'row-name'; name.textContent = s.name;
+      const tag = doc.createElement('span'); tag.className = 'row-tag';
+      el.append(name, tag);
+    },
     // STOP works from any state, including idle: the engine halts the adapter, then the adapter is told again directly.
     onStop: () => {
       setTeaching(false);
@@ -84,6 +108,89 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   doc.getElementById('sio-speed')?.addEventListener('input', refreshBar);
   doc.getElementById('sio-speech')?.addEventListener('change', refreshBar);
   refreshBar();
+
+  // ---- Is the arm OK? -----------------------------------------------------
+  const refreshTags = () => {
+    for (const row of Array.from(doc.querySelectorAll<HTMLElement>('#sio-list [data-skill-id]'))) {
+      const bad = broken.has(row.dataset.skillId!);
+      const tag = row.querySelector('.row-tag');
+      if (tag) tag.textContent = bad ? 'Needs a fix' : '';
+      const name = saved.find((k) => k.id === row.dataset.skillId)?.name ?? '';
+      row.setAttribute('aria-label', bad ? `${name}, needs a fix` : name);
+    }
+  };
+  const showCheck = () => { checkStatus.textContent = describeArm(armCheck, nowDate()); };
+  const jobMarks = () => saved.flatMap((k) => { const m = k.steps.find((x) => x.expect && x.expect.mark)?.expect.mark; return m ? [{ id: k.id, mark: m as Json }] : [{ id: k.id }]; });
+  let checking = false;
+  /** Reads only. Nobody is told by speech unless `spoken` (a person pressed the button). */
+  async function checkArm(spoken: boolean) {
+    if (!adapter.ready || checking) return;
+    checking = true;
+    let ok = false, summary: string, lines: string[] = [];
+    try {
+      const r = await adapter.ready(jobMarks());
+      ok = r.ok; summary = r.summary; lines = r.lines;
+      broken.clear();
+      for (const j of r.jobs) if (!j.ok) broken.set(j.id, j.reason ?? 'The check failed.');
+      // a job that cannot find its cup also makes the page "not ready"
+      if (ok && broken.size) { ok = false; summary = `Not ready: ${[...broken.values()][0]}`; lines = [...lines, summary]; }
+    } catch (e) {
+      summary = `Not ready: ${e instanceof Error && e.message ? e.message : 'I could not check the arm.'}`; lines = [summary];
+    } finally { checking = false; }
+    armCheck = nextCheck(armCheck, ok, reasonOf(summary), nowDate().getTime());
+    try { storage.setItem(CHECK_KEY, JSON.stringify(armCheck)); } catch { /* blocked */ }
+    checkLines.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
+    refreshTags(); showCheck();
+    if (spoken) { speech.speak(summary); status.textContent = summary; }
+  }
+  checkBtn.addEventListener('click', () => void checkArm(true));
+  // the morning check: only while this page is open
+  let morningAt = loadMorning(storage);
+  let morningTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleMorning = () => {
+    if (morningTimer) clearTimeout(morningTimer);
+    morningTimer = setTimeout(() => { void checkArm(false); scheduleMorning(); }, Math.max(1000, nextRunAt(morningAt, nowDate()) - nowDate().getTime()));
+  };
+  morningInput.value = morningAt;
+  morningInput.addEventListener('change', () => {
+    const v = morningInput.value.trim();
+    if (!isTime(v)) { morningInput.setAttribute('aria-invalid', 'true'); say('Type the time like 07:00.'); return; }
+    morningInput.removeAttribute('aria-invalid');
+    morningAt = v.padStart(5, '0');
+    try { storage.setItem(MORNING_KEY, JSON.stringify(morningAt)); } catch { /* blocked */ }
+    scheduleMorning();
+  });
+  scheduleMorning();
+  showCheck();
+  void checkArm(false); // when the page connects
+
+  // ---- Tell my helper (ntfy, only if a topic is set) ----------------------------
+  topicInput.value = storage.getItem(TOPIC_KEY) ?? '';
+  topicInput.addEventListener('change', () => {
+    const v = topicInput.value.trim();
+    if (v !== '' && !/^[A-Za-z0-9_-]{1,64}$/.test(v)) { topicInput.setAttribute('aria-invalid', 'true'); say("That topic has characters I can't use. Letters, numbers, - and _ only."); return; }
+    topicInput.removeAttribute('aria-invalid');
+    try { storage.setItem(TOPIC_KEY, v); } catch { /* blocked */ }
+  });
+  async function tellHelper(job: string, reason: string): Promise<boolean> {
+    const topic = storage.getItem(TOPIC_KEY) ?? '';
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(topic)) return false;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), NTFY_MS);
+    try {
+      const res = await (opts.fetch ?? fetch)(`https://ntfy.sh/${topic}`, { method: 'POST', body: `${job}: ${reason}`, signal: ctl.signal });
+      return res.ok !== false;
+    } catch { return false; } finally { clearTimeout(timer); }
+  }
+
+  /** A job whose check failed is never run. */
+  async function pick(skill: Skill) {
+    const why = broken.get(skill.id);
+    if (why === undefined) return run(skill);
+    const sent = await tellHelper(skill.name, why);
+    const t = sent ? 'This one needs a fix. I told your helper.' : "This one needs a fix. I couldn't tell your helper. Please tell them.";
+    say(t); speech.speak(t);
+  }
 
   async function run(skill: Skill) {
     if (running) return;

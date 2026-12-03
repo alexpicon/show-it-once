@@ -16,8 +16,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from arm import ArmBase, FakeArm, GRIPPER, GRIP_CLOSED, GRIP_OPEN, N_ARM  # noqa: E402
-from camera import CameraBase, CameraUnavailable, FakeCamera  # noqa: E402
-from checks import R_CAMERA, check_step_mark, grip_check  # noqa: E402
+import base64  # noqa: E402
+from camera import CameraBase, CameraNotSetUp, CameraUnavailable, FakeCamera, Frame  # noqa: E402
+from checks import R_CAMERA, R_PROOF, R_SETUP, check_step_mark, grip_check, mark_check  # noqa: E402
+from marks import MarksStore  # noqa: E402
+from ready import ready_report  # noqa: E402
 from cleanup import downsample, trim_end_sag  # noqa: E402
 from motion import DEFAULT_SPEED, FIRST_MOVE_SPEED, fraction_to_speed, ramp_to_start  # noqa: E402
 
@@ -26,7 +29,8 @@ HOST = "127.0.0.1"
 # websites are refused. None = a client that is not a browser (tests, scripts on this machine).
 ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 MAX_POINTS = 60
-COMMANDS = {"record_start", "record_stop", "check", "run", "stop"}
+COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "picture", "marks", "proof"}
+MARKS_FILE = Path(__file__).resolve().parent.parent / "arm-marks.json"
 
 
 def _is_pose(p: object, n: int) -> bool:
@@ -38,8 +42,9 @@ def _is_pose(p: object, n: int) -> bool:
 
 
 class Service:
-    def __init__(self, arm: ArmBase, camera: CameraBase, tick: float = 0.02):
+    def __init__(self, arm: ArmBase, camera: CameraBase, tick: float = 0.02, marks: MarksStore | None = None):
         self.arm, self.camera, self.tick = arm, camera, tick
+        self.marks = marks or MarksStore(None)
         self.state = "idle"
         self.task: asyncio.Task | None = None       # the running step
         self.sampler: asyncio.Task | None = None    # the recorder
@@ -80,6 +85,14 @@ class Service:
             return await self.record_start(ws)
         if kind == "record_stop":
             return await self.record_stop(ws)
+        if kind == "ready":
+            return await self.send(ws, type="ready_result", **self.ready(msg.get("jobs")))
+        if kind == "picture":
+            return await self.picture(ws)
+        if kind == "marks":
+            return await self.set_marks(ws, msg.get("set"))
+        if kind == "proof":
+            return await self.proof(ws, msg.get("after"))
         step = msg.get("step")
         if not isinstance(step, dict) or not isinstance(step.get("id"), str) or not isinstance(step.get("action"), str):
             return await self.send(ws, type="error", reason="That step is not valid.")
@@ -134,24 +147,71 @@ class Service:
         if len(samples) < 2:
             return await self.send(ws, type="error", reason="I didn't see the arm move.")
         try:
-            mark = self.camera.snapshot().to_json()
+            mark = self.camera.snapshot("start", self.marks.region("start")).to_json()
+        except CameraNotSetUp:
+            return await self.send(ws, type="error", reason=R_SETUP)
         except CameraUnavailable:
             return await self.send(ws, type="error", reason=R_CAMERA)
+        after = None
+        if self.marks.box("drop"):
+            try:
+                after = self.camera.snapshot("drop", self.marks.box("drop")).to_json()
+            except Exception:
+                after = None  # no picture of the drop-off spot: the job just has no proof
         path = [s[:N_ARM] for s in downsample(samples, MAX_POINTS)]
         steps = [{"id": "s1", "action": "move", "params": {"path": path}, "expect": {"mark": mark}}]
         g0, g1 = samples[0][GRIPPER], samples[-1][GRIPPER]
         if g1 < g0 - 10 and g1 < 50:
             steps.append({"id": "s2", "action": "grip", "params": {"close": True}, "expect": {}})
-        await self.send(ws, type="recorded", steps=steps)
+        extra = {"after": after} if after else {}
+        await self.send(ws, type="recorded", steps=steps, **extra)
 
     # ---- check ------------------------------------------------------
     async def check(self, ws, step: dict) -> None:
         expect = step.get("expect")
-        reason = check_step_mark(expect if isinstance(expect, dict) else {}, self.camera)
+        reason = check_step_mark(expect if isinstance(expect, dict) else {}, self.camera, self.marks.region("start"))
         if reason:
             await self.send(ws, type="check_result", ok=False, reason=reason)
         else:
             await self.send(ws, type="check_result", ok=True)
+
+    # ---- read-only helpers: none of these ever moves the arm --------
+    def ready(self, jobs=None) -> dict:
+        return ready_report(self.arm, self.camera, self.marks, jobs)
+
+    async def picture(self, ws) -> None:
+        try:
+            mime, w, h, data = self.camera.picture()
+        except Exception:
+            return await self.send(ws, type="error", reason=R_CAMERA)
+        await self.send(ws, type="picture", mime=mime, w=w, h=h, data=base64.b64encode(data).decode("ascii"))
+
+    async def set_marks(self, ws, new) -> None:
+        if new is not None:
+            ref = None
+            if isinstance(new, dict) and "start" in new:
+                try:
+                    ref = self.camera.snapshot("start", new["start"] if isinstance(new["start"], dict) else None).to_json()
+                except Exception:
+                    return await self.send(ws, type="error", reason=R_CAMERA)
+            err = self.marks.set(new, ref)
+            if err:
+                return await self.send(ws, type="error", reason=err)
+        await self.send(ws, type="marks", start=self.marks.box("start"), drop=self.marks.box("drop"))
+
+    async def proof(self, ws, after) -> None:
+        """Look at the drop-off spot and compare it with the teach picture. Nothing to compare: say nothing."""
+        if not self.marks.box("drop") or not after:
+            return await self.send(ws, type="proof_result", skipped=True)
+        try:
+            ref = Frame.from_json(after)
+            now = self.camera.snapshot("drop", self.marks.box("drop"))
+        except CameraUnavailable:
+            return await self.send(ws, type="proof_result", skipped=False, ok=False, unseen=True, reason=R_CAMERA)
+        except Exception:
+            return await self.send(ws, type="proof_result", skipped=True)
+        bad = mark_check(ref, now)
+        await self.send(ws, type="proof_result", skipped=False, ok=bad is None, **({"reason": R_PROOF} if bad else {}))
 
     # ---- run --------------------------------------------------------
     def validate_step(self, step: dict) -> str | None:
@@ -208,13 +268,14 @@ class Service:
             await self._status(ws, "stopped")
 
 
-def make_service(fake: bool, tick: float = 0.02) -> Service:
+def make_service(fake: bool, tick: float = 0.02, leader: bool = True, marks_path=None) -> Service:
+    marks = MarksStore(marks_path)
     if fake:
-        return Service(FakeArm(), FakeCamera(), tick)
+        return Service(FakeArm(), FakeCamera(), tick, marks)
     from so101 import So101Arm  # noqa: E402 (hardware, lazy)
     from hiwonder_camera import HiwonderCamera  # noqa: E402
 
-    return Service(So101Arm(), HiwonderCamera(), tick)
+    return Service(So101Arm(leader=leader), HiwonderCamera(), tick, marks)
 
 
 async def serve(service: Service, port: int):
@@ -223,8 +284,22 @@ async def serve(service: Service, port: int):
     return await ws_serve(service.handler, HOST, port, origins=[*ALLOWED_ORIGINS, None])
 
 
+def run_check(args) -> int:
+    """`--check`: is the arm OK? Reads only. Prints plain lines, exit 0 only when Ready."""
+    try:
+        service = make_service(args.fake, args.tick, leader=False, marks_path=MARKS_FILE)
+    except Exception:
+        print("Not ready: I can't reach the arm. Check the cable and the port in arm.env.")
+        return 1
+    report = service.ready()
+    for line in report["lines"]:
+        print(line)
+    print(report["summary"])
+    return 0 if report["ok"] else 1
+
+
 async def main_async(args) -> None:
-    service = make_service(args.fake, args.tick)
+    service = make_service(args.fake, args.tick, marks_path=MARKS_FILE)
     server = await serve(service, args.port)
     print(f"arm service on ws://{HOST}:{args.port} ({'fake' if args.fake else 'hardware'})", flush=True)
     await server.serve_forever()
@@ -235,7 +310,11 @@ def main() -> None:
     ap.add_argument("--fake", action="store_true", help="simulated arm and camera, no serial port")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--tick", type=float, default=0.02, help="seconds between motion increments")
-    asyncio.run(main_async(ap.parse_args()))
+    ap.add_argument("--check", action="store_true", help="is the arm OK? Reads only, never moves")
+    args = ap.parse_args()
+    if args.check:
+        sys.exit(run_check(args))
+    asyncio.run(main_async(args))
 
 
 if __name__ == "__main__":

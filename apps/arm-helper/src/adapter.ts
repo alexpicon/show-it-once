@@ -1,6 +1,8 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
-import type { Step } from '../../../skeleton/src/skill.js';
+import type { Json, Step } from '../../../skeleton/src/skill.js';
 import { LOST_CONNECTION, type Command, type Message } from './protocol.js';
+
+export type ReadyReport = Extract<Message, { type: 'ready_result' }>;
 
 /** The parts of WebSocket we use, so tests can pass a mock. */
 export interface SocketLike {
@@ -32,6 +34,7 @@ export class ArmAdapter implements Adapter {
   private factory: (url: string) => SocketLike;
   private checkMs: number;
   private runMs: number;
+  private slowMs = 15000; // reading the real camera takes a moment
 
   constructor(opts: ArmAdapterOptions = {}) {
     this.url = opts.url ?? 'ws://127.0.0.1:8765';
@@ -122,6 +125,15 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'status' && m.state === 'stopped') throw new Error('The arm stopped.');
       return undefined;
     }, this.runMs).catch(rethrow);
+  }
+
+  /** "Is the arm OK?" Reads only, never moves. Also tells which saved jobs can still find their cup. */
+  async ready(jobs: { id: string; mark?: Json }[] = []): Promise<ReadyReport> {
+    return this.ask({ type: 'ready', jobs }, (m) => {
+      if (m.type === 'ready_result') return m;
+      if (m.type === 'error') throw new Error(m.reason);
+      return undefined;
+    }, this.slowMs).catch(rethrow);
   }
 
   /** Sends STOP at once, even while a run is waiting. Never waits for an answer. */
