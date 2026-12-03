@@ -19,6 +19,9 @@ export function fakeArm() {
     async check() { calls.push('check'); return arm.checkOk ? { ok: true } : { ok: false, reason: "The object isn't on its spot." }; },
     async run(s: Step) { calls.push('run'); ran.push(s); },
     async stop() { calls.push('stop'); },
+    saved: [] as any[], savedBoxes: { start: null, drop: null } as any,
+    async picture() { calls.push('picture'); return { mime: 'image/png', w: 160, h: 120, data: 'AAAA' }; },
+    async marks(set?: any) { if (set) { calls.push('marks:set'); arm.saved.push(set); arm.savedBoxes = { start: null, drop: null, ...arm.savedBoxes, ...set }; } return arm.savedBoxes; },
     async ready() { calls.push('ready'); return arm.readyAnswer; },
   };
   return arm;

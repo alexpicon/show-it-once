@@ -34,6 +34,26 @@
 <label class="inline" for="arm-slow"><input type="checkbox" id="arm-slow" checked> Slow mode: a third of the normal speed</label>
 <p id="arm-slow-note" class="quiet" role="status">Slow mode is on</p>
 </section>
+<section id="arm-camera" class="live-teach" aria-labelledby="camera-title">
+<h2 id="camera-title">Camera</h2>
+<button type="button" id="cam-open" aria-expanded="false" aria-controls="cam-panel">Set up the camera</button>
+<div id="cam-panel" hidden>
+<p class="quiet" id="cam-help">Put the cup on its start spot. Choose a spot, then drag a box over it on the picture. With the keyboard: focus the picture, press the arrow keys to move the corner (Shift moves more), and press Next corner to switch corners. The camera only checks that the spot looks the same. It can't really see.</p>
+<div role="group" aria-label="Which spot">
+<button type="button" id="cam-pick-start" aria-pressed="true">Start spot</button>
+<button type="button" id="cam-pick-drop" aria-pressed="false">Drop-off spot</button>
+</div>
+<div id="cam-stage" class="cam-stage" tabindex="0" role="group" aria-label="Camera picture. Arrow keys move the corner.">
+<img id="cam-img" alt="Camera picture of the table" hidden>
+<div id="cam-box-start" class="cam-box cam-start" hidden aria-hidden="true"><span>Start spot</span></div>
+<div id="cam-box-drop" class="cam-box cam-drop" hidden aria-hidden="true"><span>Drop-off spot</span></div>
+</div>
+<button type="button" id="cam-next">Next corner</button>
+<button type="button" id="cam-new">Take a new picture</button>
+<button type="button" id="cam-save">Save</button>
+<p id="cam-status" class="quiet" role="status"></p>
+</div>
+</section>
 <section id="arm-check" class="live-teach" aria-labelledby="check-title">
 <h2 id="check-title">Is the arm OK?</h2>
 <p id="arm-check-status" class="quiet" role="status">Not checked yet</p>

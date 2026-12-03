@@ -185,3 +185,9 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 #arm-check-lines li { padding: 4px 0; border-bottom: 1px solid var(--rule); }
 .quiet { color: var(--quiet); }
 .live-teach input[type="text"] { display: block; margin-top: 4px; }
+.cam-stage { position: relative; display: inline-block; max-width: 100%; margin: 12px 0; min-width: 160px; min-height: 120px; background: var(--panel); border: 1px solid #8d8a7e; border-radius: 12px; touch-action: none; }
+.cam-stage img { display: block; max-width: 100%; border-radius: 11px; user-select: none; -webkit-user-drag: none; }
+.cam-box { position: absolute; box-sizing: border-box; border: 1px solid #fff; outline: 3px solid #1d1d1b; pointer-events: none; }
+.cam-drop { outline-style: dashed; }
+.cam-box span { position: absolute; left: 0; top: -1.7em; background: #1d1d1b; color: #fff; font: 600 0.8rem var(--sans); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+.live-teach button[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }

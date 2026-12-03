@@ -4,6 +4,8 @@ import { Speech } from '../../skeleton/src/speech.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
 import { validateSkill, type Json, type Skill, type Step } from '../../skeleton/src/skill.js';
+import { mountCameraSetup } from './arm-camera.js';
+import type { Box, Picture } from '../../apps/arm-helper/src/protocol.js';
 import { loadSlow, slowSkill, SLOW_KEY } from './arm-slow.js';
 import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
 import { renderStatusBar } from './statusbar.js';
@@ -15,6 +17,8 @@ export interface LiveArm extends Adapter {
   startTeaching(): Promise<void>;
   /** "Is the arm OK?" Reads only. */
   ready?(jobs: { id: string; mark?: Json }[]): Promise<ReadyAnswer>;
+  picture?(): Promise<Picture>;
+  marks?(set?: { start?: Box; drop?: Box }): Promise<{ start: Box | null; drop: Box | null }>;
 }
 
 export interface ArmLiveOptions {
@@ -175,6 +179,12 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   scheduleMorning();
   showCheck();
   void checkArm(false); // when the page connects
+
+  // ---- Set up the camera ---------------------------------------------------
+  if (adapter.picture && adapter.marks) {
+    const cam = { picture: () => adapter.picture!(), marks: (set?: { start?: Box; drop?: Box }) => adapter.marks!(set) };
+    mountCameraSetup(doc, cam, (t) => { menu.announce(t); }, () => void checkArm(false));
+  } else need(doc, 'arm-camera').hidden = true;
 
   // ---- Tell my helper (ntfy, only if a topic is set) ----------------------------
   topicInput.value = storage.getItem(TOPIC_KEY) ?? '';

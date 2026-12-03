@@ -1,6 +1,6 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
 import type { Json, Step } from '../../../skeleton/src/skill.js';
-import { LOST_CONNECTION, type Command, type Message } from './protocol.js';
+import { LOST_CONNECTION, type Box, type Command, type Message, type Picture } from './protocol.js';
 
 export type ReadyReport = Extract<Message, { type: 'ready_result' }>;
 
@@ -131,6 +131,24 @@ export class ArmAdapter implements Adapter {
   async ready(jobs: { id: string; mark?: Json }[] = []): Promise<ReadyReport> {
     return this.ask({ type: 'ready', jobs }, (m) => {
       if (m.type === 'ready_result') return m;
+      if (m.type === 'error') throw new Error(m.reason);
+      return undefined;
+    }, this.slowMs).catch(rethrow);
+  }
+
+  /** One camera picture for the setup panel. */
+  async picture(): Promise<Picture> {
+    return this.ask({ type: 'picture' }, (m) => {
+      if (m.type === 'picture') return { mime: m.mime, w: m.w, h: m.h, data: m.data };
+      if (m.type === 'error') throw new Error(m.reason);
+      return undefined;
+    }, this.slowMs).catch(rethrow);
+  }
+
+  /** Read (no argument) or save the Start spot and Drop-off spot boxes. */
+  async marks(set?: { start?: Box; drop?: Box }): Promise<{ start: Box | null; drop: Box | null }> {
+    return this.ask({ type: 'marks', ...(set ? { set } : {}) }, (m) => {
+      if (m.type === 'marks') return { start: m.start, drop: m.drop };
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
     }, this.slowMs).catch(rethrow);
