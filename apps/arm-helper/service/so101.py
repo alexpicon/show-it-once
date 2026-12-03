@@ -79,8 +79,6 @@ class So101Arm(ArmBase):
 
     def hold(self) -> None:
         # Re-send the follower's current position so the arm stays where it is.
-        try:
-            obs = self._robot.get_observation()
-            self._robot.send_action({f"{n}.pos": float(obs[f"{n}.pos"]) for n in JOINT_NAMES})
-        except Exception:
-            pass
+        # Errors are NOT swallowed: the service must know that STOP could not be confirmed.
+        obs = self._robot.get_observation()
+        self._robot.send_action({f"{n}.pos": float(obs[f"{n}.pos"]) for n in JOINT_NAMES})

@@ -25,6 +25,8 @@ export interface LiveArm extends Adapter {
   proof?(after: Frame): Promise<Proof>;
   /** Slow mode is held by the arm service too; it caps every motion. */
   setSlow?(on: boolean): Promise<void>;
+  /** The service could not confirm the arm stopped. */
+  onStopFailed?(cb: (reason: string) => void): void;
   picture?(): Promise<Picture>;
   marks?(set?: { start?: Box; drop?: Box }): Promise<{ start: Box | null; drop: Box | null }>;
 }
@@ -86,6 +88,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     show: say,
     cancelSpeech: () => speech.cancel(),
   };
+  adapter.onStopFailed?.((reason) => { say(reason); speech.speak(reason); });
   // One Engine for the page's life, so STOP has something to call even when nothing is running.
   const engine = new Engine(adapter, io);
 

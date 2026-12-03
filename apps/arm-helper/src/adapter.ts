@@ -37,6 +37,7 @@ export class ArmAdapter implements Adapter {
   private checkMs: number;
   private runMs: number | null;
   private after: Frame | null = null;
+  private stopFailed = new Set<(reason: string) => void>();
   private slow: boolean | null = null; // null until the page says; the service starts with Slow on
   private slowMs = 15000; // reading the real camera takes a moment
 
@@ -57,7 +58,11 @@ export class ArmAdapter implements Adapter {
       s.onmessage = (ev) => {
         let m: Message;
         try { m = JSON.parse(String(ev.data)) as Message; } catch { return; }
-        if (m && typeof m === 'object' && 'type' in m) for (const l of [...this.listeners]) l(m);
+        if (m && typeof m === 'object' && 'type' in m) {
+          // STOP could not be confirmed by the arm: tell the page whatever else is going on
+          if (m.type === 'stop_failed') for (const f of [...this.stopFailed]) f(m.reason);
+          for (const l of [...this.listeners]) l(m);
+        }
       };
       const lost = () => {
         if (this.sock === s) this.sock = null;
@@ -186,6 +191,9 @@ export class ArmAdapter implements Adapter {
       return undefined;
     }, this.slowMs).catch(rethrow);
   }
+
+  /** Called when the service says it could not confirm the arm stopped. */
+  onStopFailed(cb: (reason: string) => void): void { this.stopFailed.add(cb); }
 
   /** Sends STOP at once, even while a run is waiting. Never waits for an answer. */
   async stop(): Promise<void> {

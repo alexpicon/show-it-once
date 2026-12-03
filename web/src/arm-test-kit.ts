@@ -20,6 +20,8 @@ export function fakeArm() {
     async check(s: Step) { calls.push('check'); return arm.checkOk || !s.expect.mark ? { ok: true } : { ok: false, reason: "The object isn't on its spot." }; },
     async run(s: Step) { calls.push('run'); ran.push(s); },
     async stop() { calls.push('stop'); },
+    stopFailedCb: null as null | ((r: string) => void),
+    onStopFailed(cb: (r: string) => void) { arm.stopFailedCb = cb; },
     slowCalls: [] as boolean[],
     async setSlow(on: boolean) { arm.slowCalls.push(on); },
     saved: [] as any[], savedBoxes: { start: null, drop: null } as any,

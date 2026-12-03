@@ -28,3 +28,14 @@ describe('Slow mode goes to the service', () => {
     expect(s.sent.map((c) => c.type)).toEqual(['run']);
   });
 });
+
+describe('stop_failed reaches the page', () => {
+  it('calls onStopFailed with the service sentence, even with nothing waiting', async () => {
+    const s = new Sock(); const a = new ArmAdapter({ socketFactory: () => s });
+    const got: string[] = [];
+    a.onStopFailed((r) => got.push(r));
+    await a.setSlow(true);
+    s.onmessage({ data: JSON.stringify({ type: 'stop_failed', reason: "I couldn't confirm the arm stopped. Switch off the power." }) });
+    expect(got).toEqual(["I couldn't confirm the arm stopped. Switch off the power."]);
+  });
+});

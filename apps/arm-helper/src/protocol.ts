@@ -27,6 +27,7 @@ export type Message =
   | { type: 'picture'; mime: string; w: number; h: number; data: string }
   | { type: 'marks'; start: Box | null; drop: Box | null }
   | { type: 'slow'; on: boolean }
+  | { type: 'stop_failed'; reason: string }
   | { type: 'error'; reason: string };
 
 export const LOST_CONNECTION = 'I lost the arm connection.';

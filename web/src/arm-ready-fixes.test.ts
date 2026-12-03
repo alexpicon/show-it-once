@@ -10,3 +10,12 @@ describe('Slow mode is shared with the service (task 5)', () => {
     expect(arm.slowCalls).toEqual([true, false]);
   });
 });
+
+describe('STOP that cannot be confirmed is shown and spoken (task 9)', () => {
+  it('shows and speaks the service sentence', async () => {
+    const arm = fakeArm(); const { spoken } = bootArm(arm); await flush();
+    arm.stopFailedCb!("I couldn't confirm the arm stopped. Switch off the power.");
+    expect(document.getElementById('status')!.textContent).toBe("I couldn't confirm the arm stopped. Switch off the power.");
+    expect(spoken).toContain("I couldn't confirm the arm stopped. Switch off the power.");
+  });
+});

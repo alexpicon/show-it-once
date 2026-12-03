@@ -30,6 +30,7 @@ HOST = "127.0.0.1"
 ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 MAX_POINTS = 60
 COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "picture", "marks", "proof", "set_slow"}
+R_STOP_FAILED = "I couldn't confirm the arm stopped. Switch off the power."
 R_TEACHING = "I'm learning a job right now. Stop teaching first."
 MARKS_FILE = Path(__file__).resolve().parent.parent / "arm-marks.json"
 
@@ -68,7 +69,8 @@ class Service:
             async for raw in ws:
                 await self.dispatch(ws, raw)
         finally:
-            await self.halt()  # a dropped connection never leaves a move running
+            if not await self.halt():  # a dropped connection never leaves a move running
+                await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
 
     async def dispatch(self, ws, raw) -> None:
         try:
@@ -79,7 +81,9 @@ class Service:
             return await self.send(ws, type="error", reason="I don't know that command.")
         kind = msg["type"]
         if kind == "stop":
-            await self.halt()
+            held = await self.halt()
+            if not held:
+                await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
             return await self._status(ws, "stopped")
         if self.sampler and not self.sampler.done() and kind != "record_stop":
             return await self.send(ws, type="error", reason=R_TEACHING)
@@ -113,9 +117,17 @@ class Service:
         self.task = asyncio.create_task(self.run_step(ws, step))
 
     # ---- stop -------------------------------------------------------
-    async def halt(self) -> None:
-        """Stop at once, in any state, and hold position."""
-        self.arm.hold()
+    def _hold(self) -> bool:
+        """Hold position. False if the arm could not be told (the caller must say so, never stay silent)."""
+        try:
+            self.arm.hold()
+            return True
+        except Exception:
+            return False
+
+    async def halt(self) -> bool:
+        """Stop at once, in any state, and hold position. Returns False if holding failed."""
+        held = self._hold()
         for t in (self.task, self.sampler):
             if t and not t.done():
                 t.cancel()
@@ -125,7 +137,7 @@ class Service:
                     pass
         self.task = self.sampler = None
         self.arm.end_teach()
-        self.arm.hold()
+        return self._hold() and held
 
     # ---- teach ------------------------------------------------------
     async def record_start(self, ws) -> None:
@@ -278,7 +290,8 @@ class Service:
                 if closing:
                     reason = grip_check(self.arm.read_joints()[GRIPPER])
                     if reason:
-                        self.arm.hold()
+                        if not self._hold():
+                            await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
                         await self.send(ws, type="check_result", ok=False, reason=reason)
                         return await self._status(ws, "stopped")
             await self.send(ws, type="done", stepId=step["id"])
@@ -286,7 +299,8 @@ class Service:
         except asyncio.CancelledError:
             raise
         except Exception:
-            self.arm.hold()
+            if not self._hold():
+                await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
             await self.send(ws, type="error", reason="Something went wrong with the arm. I stopped.")
             await self._status(ws, "stopped")
 
