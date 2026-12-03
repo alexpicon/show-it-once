@@ -4,6 +4,7 @@ import { Speech } from '../../skeleton/src/speech.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
 import { validateSkill, type Json, type Skill, type Step } from '../../skeleton/src/skill.js';
+import { loadSlow, slowSkill, SLOW_KEY } from './arm-slow.js';
 import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
 import { renderStatusBar } from './statusbar.js';
 import { ArmAdapter } from '../../apps/arm-helper/src/adapter.js';
@@ -109,6 +110,17 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   doc.getElementById('sio-speech')?.addEventListener('change', refreshBar);
   refreshBar();
 
+  // ---- Slow mode (on by default) ------------------------------------------
+  const slowBox = need(doc, 'arm-slow') as HTMLInputElement;
+  const slowNote = need(doc, 'arm-slow-note');
+  let slow = loadSlow(storage);
+  const showSlow = () => { slowBox.checked = slow; slowNote.textContent = slow ? 'Slow mode is on' : 'Slow mode is off'; };
+  slowBox.addEventListener('change', () => {
+    slow = slowBox.checked; showSlow();
+    try { storage.setItem(SLOW_KEY, slow ? 'on' : 'off'); } catch { /* blocked */ }
+  });
+  showSlow();
+
   // ---- Is the arm OK? -----------------------------------------------------
   const refreshTags = () => {
     for (const row of Array.from(doc.querySelectorAll<HTMLElement>('#sio-list [data-skill-id]'))) {
@@ -198,7 +210,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     menu.setBusy(true);
     logEl.replaceChildren();
     try {
-      const out = await engine.run(skill);
+      const out = await engine.run(slow ? slowSkill(skill) : skill);
       const ol = doc.createElement('ol');
       for (const e of out.log) {
         const li = doc.createElement('li');
