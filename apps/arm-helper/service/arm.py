@@ -9,6 +9,10 @@ GRIP_OPEN = 100.0
 GRIP_CLOSED = 0.0  # fully closed: nothing between the fingers
 
 
+class CalibrationMismatch(Exception):
+    """The motors' stored calibration differs from this Mac's calibration file. Its text is said out loud."""
+
+
 class ArmBase:
     def read_joints(self) -> list[float]:
         raise NotImplementedError

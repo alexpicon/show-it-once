@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from arm import ArmBase, FakeArm, GRIPPER, GRIP_CLOSED, GRIP_OPEN, N_ARM  # noqa: E402
+from arm import ArmBase, CalibrationMismatch, FakeArm, GRIPPER, GRIP_CLOSED, GRIP_OPEN, N_ARM  # noqa: E402
 import base64  # noqa: E402
 from camera import CameraBase, CameraNotSetUp, CameraUnavailable, FakeCamera, Frame  # noqa: E402
 from checks import R_CAMERA, R_PROOF, R_SETUP, check_step_mark, grip_check, mark_check  # noqa: E402
@@ -280,14 +280,14 @@ class Service:
             await self._status(ws, "stopped")
 
 
-def make_service(fake: bool, tick: float = 0.02, leader: bool = True, marks_path=None) -> Service:
+def make_service(fake: bool, tick: float = 0.02, leader: bool = True, marks_path=None, check: bool = False) -> Service:
     marks = MarksStore(marks_path)
     if fake:
         return Service(FakeArm(), FakeCamera(), tick, marks)
     from so101 import So101Arm  # noqa: E402 (hardware, lazy)
     from hiwonder_camera import HiwonderCamera  # noqa: E402
 
-    return Service(So101Arm(leader=leader), HiwonderCamera(), tick, marks)
+    return Service(So101Arm(leader=leader, check=check), HiwonderCamera(), tick, marks)
 
 
 async def serve(service: Service, port: int):
@@ -299,7 +299,10 @@ async def serve(service: Service, port: int):
 def run_check(args) -> int:
     """`--check`: is the arm OK? Reads only. Prints plain lines, exit 0 only when Ready."""
     try:
-        service = make_service(args.fake, args.tick, leader=False, marks_path=MARKS_FILE)
+        service = make_service(args.fake, args.tick, leader=False, marks_path=MARKS_FILE, check=True)
+    except CalibrationMismatch as e:
+        print(str(e))
+        return 1
     except Exception:
         print("Not ready: I can't reach the arm. Check the cable and the port in arm.env.")
         return 1

@@ -25,7 +25,7 @@ Do these in order. Nothing here is tested on the real arm yet.
 1. Plug in the follower, the leader and the camera.
 2. `./find-ports.sh` lists the `/dev/cu.usbmodem…` ports. Unplug one arm and run it again to tell them apart.
 3. `cp arm.env.example arm.env`, then fill in `ARM_PORT`, `LEADER_PORT`, `CAMERA_INDEX` and `LEROBOT_PYTHON`. `arm.env` is gitignored: your ports stay on this Mac.
-4. `./start-arm.sh --check` asks "Is the arm OK?" and never moves it. It must end with "Ready".
+4. `./start-arm.sh --check` asks "Is the arm OK?" and never sends a move. It connects without calibrating (the motors may go loose for a second, so hold the arm). If the calibration does not match this Mac it stops and says so. It must end with "Ready".
 5. `./start-arm.sh` starts the service on the real arm. Then open `http://localhost:5173/arm.html` (from `npm run dev -w web`).
 6. Press **Set up the camera**. Put the cup on its start spot, drag a box over it (Start spot) and a second box over where it gets dropped off (Drop-off spot), then Save. The boxes go to `arm-marks.json` (gitignored). `MARK_X`, `MARK_Y`, `MARK_W`, `MARK_H` (pixels) still win for the start spot if you set them.
 7. Teach with the leader arm: Start teaching, move it through the job once, Stop teaching, name it, Save job. If a drop-off spot is set, a picture of it is saved with the job.

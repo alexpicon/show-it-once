@@ -27,6 +27,6 @@ if [ ${#check[@]} -eq 0 ]; then
   [ -n "$LEADER_PORT" ] && [ -e "$LEADER_PORT" ] || fail "I can't find the leader port. Plug it in, run ./find-ports.sh, and fix LEADER_PORT in arm.env."
 fi
 export ARM_PORT LEADER_PORT CAMERA_INDEX
-if [ ${#check[@]} -gt 0 ]; then echo "Checking the real arm on $ARM_PORT. It will not move."
+if [ ${#check[@]} -gt 0 ]; then echo "Checking the arm. It may go loose for a second. It won't move on its own."
 else echo "Starting the real arm on $ARM_PORT. Open arm.html. Keep a hand on the power switch."; fi
 exec "$LEROBOT_PYTHON" "$dir/service/server.py" "${check[@]}"

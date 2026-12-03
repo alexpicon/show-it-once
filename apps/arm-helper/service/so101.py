@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import os
 
-from arm import JOINT_NAMES, ArmBase
+from arm import JOINT_NAMES, ArmBase, CalibrationMismatch  # noqa: F401 (re-exported)
 from motion import MAX_RELATIVE_TARGET_DEG, MAX_RELATIVE_TARGET_GRIPPER
 
 
 class So101Arm(ArmBase):
-    def __init__(self, leader: bool = True) -> None:
+    def __init__(self, leader: bool = True, check: bool = False) -> None:
         from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig  # lazy: opens serial
         from lerobot.teleoperators.so_leader import SO101Leader, SO101LeaderConfig
 
@@ -31,7 +31,15 @@ class So101Arm(ArmBase):
         self._robot = SO101Follower(cfg)
         self._leader = SO101Leader(SO101LeaderConfig(port=leader_port, id=os.environ.get("LEADER_ID", "leader"))) if leader else None
         self._teaching = False
-        self._robot.connect()
+        if check:
+            # `--check` must stay hands-off: connect() would otherwise wait on input() and write calibration.
+            self._robot.connect(calibrate=False)
+            if not self._robot.is_calibrated:
+                raise CalibrationMismatch(
+                    "The arm's calibration doesn't match this Mac. Run ~/hiwonder-lerobot/arm.sh follower with someone holding the arm."
+                )
+        else:
+            self._robot.connect()
         if self._leader:
             self._leader.connect()
 
