@@ -71,3 +71,21 @@ describe('plain words in the log (task 13)', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('Slow mode box and camera messages (task 15)', () => {
+  it('the Slow mode checkbox is a 48 px target', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/#arm-slow\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/);
+    expect(css).toMatch(/#arm-slowbox label\.inline\s*\{[^}]*min-height:\s*48px/);
+  });
+  it('a camera message appears in one live region only', async () => {
+    const arm = fakeArm(); bootArm(arm); await flush();
+    click('cam-open'); await flush();
+    arm.picture = async () => { throw new Error("I can't see the camera."); };
+    click('cam-new'); await flush();
+    expect(document.getElementById('cam-status')!.textContent).toBe("I can't see the camera.");
+    expect(document.getElementById('cam-status')!.getAttribute('role')).toBe('status');
+    expect(document.querySelector('.sio-live')!.textContent).not.toContain('camera');
+  });
+});

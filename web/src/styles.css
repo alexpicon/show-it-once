@@ -208,3 +208,7 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 #arm-card button.sio-highlight { position: relative; overflow: hidden; background: var(--green-tint); color: var(--ink); border-color: var(--green); outline: 4px solid var(--green); outline-offset: 2px; font-size: 1.5rem; font-weight: 800; }
 #arm-card button.sio-highlight::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--green); transform-origin: left; transform: scaleX(0); animation: sio-fill var(--sio-dwell, 2s) linear forwards; }
 @media (prefers-reduced-motion: reduce) { #arm-card button.sio-highlight::after { display: none; } }
+
+/* Slow mode: a 48 px target for the box and its whole label */
+#arm-slowbox label.inline { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; }
+#arm-slow { width: 48px; height: 48px; flex: none; accent-color: var(--green); }

@@ -200,7 +200,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   // ---- Set up the camera ---------------------------------------------------
   if (adapter.picture && adapter.marks) {
     const cam = { picture: () => adapter.picture!(), marks: (set?: { start?: Box; drop?: Box }) => adapter.marks!(set) };
-    mountCameraSetup(doc, cam, (t) => { menu.announce(t); }, () => void checkArm(false));
+    mountCameraSetup(doc, cam, () => void checkArm(false));
   } else need(doc, 'arm-camera').hidden = true;
 
   // ---- Tell my helper (ntfy, only if a topic is set) ----------------------------
