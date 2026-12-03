@@ -22,7 +22,7 @@ from checks import R_CAMERA, R_PROOF, R_SETUP, check_step_mark, grip_check, mark
 from marks import MarksStore  # noqa: E402
 from ready import ready_report  # noqa: E402
 from cleanup import downsample, trim_end_sag  # noqa: E402
-from motion import DEFAULT_SPEED, FIRST_MOVE_SPEED, fraction_to_speed, ramp_to_start  # noqa: E402
+from motion import DEFAULT_SPEED, FIRST_MOVE_SPEED, MAX_STEP, TICK_S, clamp_delta, fraction_to_speed, ramp_to_start  # noqa: E402
 
 HOST = "127.0.0.1"
 # Only pages served by our own dev server may open the socket. A browser always sends Origin, so other
@@ -30,6 +30,7 @@ HOST = "127.0.0.1"
 ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 MAX_POINTS = 60
 COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "picture", "marks", "proof"}
+R_TEACHING = "I'm learning a job right now. Stop teaching first."
 MARKS_FILE = Path(__file__).resolve().parent.parent / "arm-marks.json"
 
 
@@ -79,6 +80,8 @@ class Service:
         if kind == "stop":
             await self.halt()
             return await self._status(ws, "stopped")
+        if self.sampler and not self.sampler.done() and kind != "record_stop":
+            return await self.send(ws, type="error", reason=R_TEACHING)
         if self.task and not self.task.done():
             return await self.send(ws, type="error", reason="I'm busy. Press STOP first.")
         if kind == "record_start":
@@ -128,8 +131,17 @@ class Service:
         await self._status(ws, "recording")
 
     async def _sample(self) -> None:
+        # The recording is the leader. The follower copies it one capped step per tick: the first move to
+        # the leader's pose at FIRST_MOVE_SPEED, then at the normal cap. Never a jump.
+        follower = list(self.arm.read_joints())
+        step, arrived = FIRST_MOVE_SPEED * TICK_S, False
         while True:
-            self.samples.append(list(self.arm.read_joints()))
+            leader = list(self.arm.read_leader())
+            self.samples.append(leader)
+            follower = clamp_delta(follower, leader, step)
+            self.arm.follow(follower)
+            if not arrived and all(abs(a - b) < 1e-9 for a, b in zip(follower, leader)):
+                arrived, step = True, MAX_STEP
             await asyncio.sleep(self.tick)
 
     async def record_stop(self, ws) -> None:

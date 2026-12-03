@@ -1,8 +1,8 @@
 # Tasks
 
 - [x] 1. P0 Path-based arm step timeouts. Test: `skeleton/src/arm-timeout.test.ts` (120-degree slow job finishes, stuck fake arm still times out) and `apps/arm-helper/src/adapter-timeout.test.ts`.
-- [ ] 2. P0 Teaching follows through the cap. Test: `test_teach_caps.py`.
-- [ ] 3. P0 Refuse commands while teaching. Test: `test_teach_refuse.py`.
+- [x] 2. P0 Teaching follows through the cap. Test: `test_teach_caps.py`.
+- [x] 3. P0 Refuse commands while teaching. Test: `test_teach_refuse.py`.
 - [ ] 4. `--check` connects without calibrating. Test: `test_check_connect.py`.
 - [ ] 5. Service holds slow mode. Test: `test_slow_service.py`.
 - [ ] 6. Arm problems block jobs. Test: `test_ready.py` and `web/src/arm-ready-fixes.test.ts`.

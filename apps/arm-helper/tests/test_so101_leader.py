@@ -58,16 +58,14 @@ def test_opens_both_with_calibration_ids_and_motion_cap(stub):
     assert caps["shoulder_pan"] == 4.0 and caps["gripper"] == 8.0
 
 
-def test_teaching_reads_leader_and_mirrors_to_follower(stub):
+def test_teaching_reads_leader_and_never_sends_to_the_follower_itself(stub):
     import so101
     arm = so101.So101Arm()
-    assert arm.read_joints() == [float(i) for i in range(6)]  # not teaching: follower
+    assert arm.read_joints() == [float(i) for i in range(6)]  # the follower
     arm.begin_teach()
-    got = arm.read_joints()
-    assert got == [10.0 + i for i in range(6)]
-    assert stub.sent[-1] == LEAD
-    arm.end_teach()
-    assert arm.read_joints() == [float(i) for i in range(6)]
+    assert arm.read_leader() == [10.0 + i for i in range(6)]
+    assert arm.read_joints() == [float(i) for i in range(6)]  # still the follower
+    assert stub.sent == []  # the service moves the follower, through its cap
 
 
 def test_leader_port_required(stub, monkeypatch):

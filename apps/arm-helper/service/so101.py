@@ -56,12 +56,13 @@ class So101Arm(ArmBase):
     def end_teach(self) -> None:
         self._teaching = False
 
+    def read_leader(self) -> list[float]:
+        """The leader is what the caregiver moves. The follower is NOT sent anything here: the service
+        moves it through the same per-tick cap as a run (follow)."""
+        action = self._leader.get_action()
+        return [float(action[f"{n}.pos"]) for n in JOINT_NAMES]
+
     def read_joints(self) -> list[float]:
-        if self._teaching:
-            # The leader is what the caregiver moves: record it and make the follower copy it.
-            action = self._leader.get_action()
-            self._robot.send_action(action)
-            return [float(action[f"{n}.pos"]) for n in JOINT_NAMES]
         obs = self._robot.get_observation()
         return [float(obs[f"{n}.pos"]) for n in JOINT_NAMES]
 

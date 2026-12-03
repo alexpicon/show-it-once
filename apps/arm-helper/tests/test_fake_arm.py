@@ -26,7 +26,8 @@ def test_teach_script_replays_samples():
     a = FakeArm()
     a.set_teach_script([[1] * 6, [2] * 6])
     a.begin_teach()
-    assert a.read_joints() == [1] * 6 and a.read_joints() == [2] * 6 and a.read_joints() == [2] * 6
+    assert a.read_leader() == [1] * 6 and a.read_leader() == [2] * 6 and a.read_leader() == [2] * 6
+    assert a.read_joints() == [0, 0, 0, 0, 0, 100.0]  # the follower is not the leader
 
 
 def test_fake_camera_moves_object_and_roundtrips():

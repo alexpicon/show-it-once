@@ -24,6 +24,14 @@ class ArmBase:
         """(low, high) per joint from the calibration, or None if unknown."""
         return None
 
+    def read_leader(self) -> list[float]:
+        """Where the caregiver's leader arm is. Only meaningful while teaching. Default: the arm itself."""
+        return self.read_joints()
+
+    def follow(self, target: list[float]) -> None:
+        """Move the follower toward `target` while teaching. The service has already capped the step."""
+        self.command_joints(target)
+
     def begin_teach(self) -> None:
         """Leader arm is about to be moved by the caregiver (default: nothing to do)."""
 
@@ -60,10 +68,15 @@ class FakeArm(ArmBase):
     def end_teach(self) -> None:
         self.teaching = False
 
+    def read_leader(self) -> list[float]:
+        """The scripted leader pose, one sample per call. The follower (self.joints) is not touched."""
+        if not self._script:
+            return list(self.joints)
+        p = list(self._script[min(self._i, len(self._script) - 1)])
+        self._i += 1
+        return p
+
     def read_joints(self) -> list[float]:
-        if self.teaching and self._script:
-            self.joints = list(self._script[min(self._i, len(self._script) - 1)])
-            self._i += 1
         return list(self.joints)
 
     def command_joints(self, target: list[float]) -> None:
