@@ -5,7 +5,7 @@
 - [x] 3. P0 Refuse commands while teaching. Test: `test_teach_refuse.py`.
 - [x] 4. `--check` connects without calibrating. Test: `test_check_connect.py`.
 - [x] 5. Service holds slow mode. Test: `test_slow_service.py`.
-- [ ] 6. Arm problems block jobs. Test: `test_ready.py` and `web/src/arm-ready-fixes.test.ts`.
+- [x] 6. Arm problems block jobs. Test: `test_ready.py` and `web/src/arm-ready-fixes.test.ts`.
 - [ ] 7. Joint check: warn near limits. Test: `test_joint_check.py`.
 - [ ] 8. `--check` shows Details. Test: `test_check_details.py`.
 - [ ] 9. STOP failure is spoken. Test: `test_stop_fail.py` and `web/src/arm-ready-fixes.test.ts`.

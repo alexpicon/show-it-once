@@ -28,6 +28,7 @@ def joint_problems(pos: list[float], ranges: list[tuple[float, float]]) -> list[
 def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list | None = None) -> dict:
     lines: list[str] = []
     problems: list[str] = []
+    arm_problems: list[str] = []  # problems with the arm itself: they block every arm job
 
     def ok(t): lines.append(t)
     def bad(t): lines.append(t); problems.append(t)
@@ -38,6 +39,7 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
     except Exception:
         pos = None
         bad("I can't reach the arm.")
+        arm_problems.append("I can't reach the arm.")
     if pos is not None:
         ranges = arm.joint_ranges()
         if not ranges:
@@ -47,6 +49,8 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
             if found:
                 for f in found:
                     bad(f)
+                    if "past its limit" in f:
+                        arm_problems.append(f)
             else:
                 ok("Every joint is well inside its limits.")
 
@@ -81,7 +85,9 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
         if not isinstance(j, dict) or not isinstance(j.get("id"), str):
             continue
         reason = None
-        if cur is None:
+        if arm_problems:
+            reason = arm_problems[0]
+        elif cur is None:
             reason = R_SETUP if marks.region("start") is None and j.get("mark") else R_CAMERA
         elif j.get("mark"):
             try:

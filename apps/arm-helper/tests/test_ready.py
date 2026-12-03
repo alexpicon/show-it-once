@@ -80,3 +80,27 @@ async def test_ready_command_over_the_socket_never_commands(svc):  # noqa: F811
 def test_cli_check_fake_prints_lines_and_ready():
     r = subprocess.run([sys.executable, str(SERVICE / "server.py"), "--fake", "--check"], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.strip().splitlines()[-1] == "Ready"
+
+
+class DeadArm(FakeArm):
+    def read_joints(self):
+        raise OSError("port gone")
+
+
+JOBS = [{"id": "a"}, {"id": "b", "mark": FakeCamera().snapshot("start").to_json()}]
+
+
+def test_unreachable_arm_blocks_every_job():
+    r = ready_report(DeadArm(), FakeCamera(), MarksStore(None), JOBS)
+    assert not r["ok"]
+    assert [(j["id"], j["ok"], j["reason"]) for j in r["jobs"]] == [("a", False, "I can't reach the arm."), ("b", False, "I can't reach the arm.")]
+
+
+def test_joint_past_its_limit_blocks_every_job():
+    r = ready_report(SpyArm(start=[0, 120, 0, 0, 0, 50]), FakeCamera(), MarksStore(None), JOBS)
+    assert [(j["ok"], j["reason"]) for j in r["jobs"]] == [(False, "The shoulder is past its limit.")] * 2
+
+
+def test_a_healthy_arm_leaves_the_jobs_alone():
+    r = ready_report(SpyArm(start=[0, 0, 0, 0, 0, 50]), FakeCamera(), MarksStore(None), JOBS)
+    assert all(j["ok"] for j in r["jobs"])
