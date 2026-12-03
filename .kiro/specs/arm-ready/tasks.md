@@ -6,4 +6,4 @@
 - [x] 4. Camera setup (picture command, marks file, panel, keyboard boxes, setup hint). Test: `tests/test_marks.py` and `web/src/arm-camera.test.ts`.
 - [x] 5. Proof it worked (`after`, proof compare, done and failed cards, Try again). Test: `tests/test_proof.py`, `web/src/arm-proof.test.ts`, skill-format round trip.
 - [x] 6. Presses: arm card says "1 press instead of asking someone", no number. Test: `web/src/arm-proof.test.ts` (no byHand).
-- [ ] 7. README "First real run". Test: `web/src/arm-readme.test.ts`.
+- [x] 7. README "First real run". Test: `web/src/arm-readme.test.ts`.

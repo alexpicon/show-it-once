@@ -18,19 +18,33 @@ The `.venv` is a local, gitignored venv. It needs `websockets`, `pytest`, and `p
 python -m venv .venv && .venv/bin/pip install websockets pytest pytest-asyncio
 ```
 
+## First real run
+
+Do these in order. Nothing here is tested on the real arm yet.
+
+1. Plug in the follower, the leader and the camera.
+2. `./find-ports.sh` lists the `/dev/cu.usbmodem…` ports. Unplug one arm and run it again to tell them apart.
+3. `cp arm.env.example arm.env`, then fill in `ARM_PORT`, `LEADER_PORT`, `CAMERA_INDEX` and `LEROBOT_PYTHON`. `arm.env` is gitignored: your ports stay on this Mac.
+4. `./start-arm.sh --check` asks "Is the arm OK?" and never moves it. It must end with "Ready".
+5. `./start-arm.sh` starts the service on the real arm. Then open `http://localhost:5173/arm.html` (from `npm run dev -w web`).
+6. Press **Set up the camera**. Put the cup on its start spot, drag a box over it (Start spot) and a second box over where it gets dropped off (Drop-off spot), then Save. The boxes go to `arm-marks.json` (gitignored). `MARK_X`, `MARK_Y`, `MARK_W`, `MARK_H` (pixels) still win for the start spot if you set them.
+7. Teach with the leader arm: Start teaching, move it through the job once, Stop teaching, name it, Save job. If a drop-off spot is set, a picture of it is saved with the job.
+8. Run it with **Slow mode** on (the default, a third of the normal speed).
+9. **STOP test first.** Before the first real run, start a job and press Escape (or the second pedal). The arm must stop at once. Keep a hand on the power switch.
+
+`./start-arm.sh --fake` runs the same service with a fake arm and camera, no hardware. `--check` works with it too.
+
+**The honest line:** the camera check only compares a small patch of the picture with how it looked when you taught the job. It replays the exact move and can't really see. It is not a safety system for people. The object goes on its mark. Keep hands out of the reach.
+
+After a run, the page looks at the drop-off spot and says whether it looks like when you taught it. That is the same weak patch comparison. If it says the job didn't finish, "Try again" moves slowly back to the start pose and then runs the job's own checks first.
+
+The page also runs the arm check on its own at the morning time (default 7:00) while it is open. A job whose check fails shows "Needs a fix" and will not move.
+
 ## Run with the real arm
 
-I haven't run this on hardware yet.
+`start-arm.sh` does this for you. By hand: set `ARM_PORT`, `LEADER_PORT`, optional `CAMERA_INDEX`, `ARM_ID`, `LEADER_ID` (calibration ids default to `follower` and `leader`), then run `service/server.py` without `--fake` using the LeRobot python. My tests never do this.
 
-Set these, then run `server.py` without `--fake`. My tests never do this.
-
-- `ARM_PORT`: follower serial port.
-- `LEADER_PORT`: leader serial port. Calibration ids are `follower` and `leader`.
-- `ARM_ID`, `LEADER_ID`: optional, they override those ids.
-- `CAMERA_INDEX`: optional camera number.
-- `MARK_X`, `MARK_Y`, `MARK_W`, `MARK_H`: the mark region in pixels. You need all four. Without them the camera check refuses to run.
-
-Then open `http://localhost:5173/arm.html` (from `npm run dev -w web`). The service only accepts that page's origin.
+The service only accepts the page at `http://localhost:5173`.
 
 ## Pedals (iKKEGOL USB foot pedal)
 
@@ -40,4 +54,4 @@ Use the pedal's own config tool. Set pedal 1 to send Space (the switch) and peda
 
 - **Mark check:** mean pixel difference at the mark against the teach snapshot. It's weak on purpose, no ML. If it fails, it says "The object isn't on its spot." and the arm doesn't move.
 - **Grip check:** if the gripper is fully closed after a grab, it grabbed air. It says "I missed it." and stops.
-- **No camera:** it says "I can't see the camera." The check is never skipped.
+- **No camera:** it says "I can't see the camera." The check is never skipped. With no start spot saved it adds "Set up the camera first."
