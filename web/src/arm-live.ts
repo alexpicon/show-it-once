@@ -4,8 +4,10 @@ import { Speech } from '../../skeleton/src/speech.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
 import { validateSkill, type Json, type Skill, type Step } from '../../skeleton/src/skill.js';
+import { hideCard, showDone, showFailed } from './arm-card.js';
+import type { Proof } from '../../apps/arm-helper/src/adapter.js';
 import { mountCameraSetup } from './arm-camera.js';
-import type { Box, Picture } from '../../apps/arm-helper/src/protocol.js';
+import type { Box, Frame, Picture } from '../../apps/arm-helper/src/protocol.js';
 import { loadSlow, slowSkill, SLOW_KEY } from './arm-slow.js';
 import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
 import { renderStatusBar } from './statusbar.js';
@@ -17,6 +19,10 @@ export interface LiveArm extends Adapter {
   startTeaching(): Promise<void>;
   /** "Is the arm OK?" Reads only. */
   ready?(jobs: { id: string; mark?: Json }[]): Promise<ReadyAnswer>;
+  /** The drop-off spot picture taken when teaching ended (once), or null. */
+  takeAfter?(): Frame | null;
+  /** After a run: does the drop-off spot look like when it was taught? Reads only. */
+  proof?(after: Frame): Promise<Proof>;
   picture?(): Promise<Picture>;
   marks?(set?: { start?: Box; drop?: Box }): Promise<{ start: Box | null; drop: Box | null }>;
 }
@@ -59,6 +65,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   const logEl = need(doc, 'log');
   let teaching = false;
   let pending: Step[] | null = null;
+  let pendingAfter: Frame | null = null;
   let running = false;
   const saved = load(storage);
   const nowDate = () => (opts.now ? opts.now() : new Date());
@@ -86,6 +93,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     menu.setBusy(on || running);
   };
 
+  const stopAll = () => { void engine.stop().then(() => adapter.stop(), () => adapter.stop()); };
   const menu = createMenu(need(doc, 'menu'), {
     speech,
     clock: opts.clock,
@@ -101,7 +109,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     onStop: () => {
       setTeaching(false);
       pending = null;
-      void engine.stop().then(() => adapter.stop(), () => adapter.stop());
+      stopAll();
     },
   });
   for (const s of saved) menu.addSkill(s);
@@ -214,13 +222,60 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     say(t); speech.speak(t);
   }
 
-  async function run(skill: Skill) {
+  const cardEl = need(doc, 'arm-card');
+  let cardTimer: ReturnType<typeof setTimeout> | null = null;
+  const closeCard = () => { if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; } hideCard(cardEl); };
+
+  /** The same job, but first slowly back to its start pose. Its own checks still run before the job's first step. */
+  function withBackToStart(skill: Skill): Skill {
+    const first = skill.steps.map((st) => st.params.path).find((p) => Array.isArray(p) && Array.isArray(p[0]));
+    if (!first) return skill;
+    const back: Step = { id: 'back-to-start', action: 'move', params: { path: [(first as Json[])[0]] }, expect: {} };
+    return { ...skill, steps: [back, ...skill.steps] };
+  }
+
+  /** After a finished run: look at the drop-off spot if this job has an after picture. Silent about proof otherwise. */
+  async function showResult(skill: Skill) {
+    let check: string | null = null, note: string | null = null;
+    if (skill.after && adapter.proof) {
+      let r: Proof | null = null;
+      try { r = await adapter.proof(skill.after); } catch { note = "I couldn't check the drop-off spot."; }
+      if (r && !r.skipped) {
+        if (r.ok) check = 'I checked: the drop-off spot looks like when you taught it.';
+        else if (r.unseen) note = `I couldn't check the drop-off spot. ${r.reason ?? "I can't see the camera."}`;
+        else {
+          const reason = r.reason ?? "The drop-off spot doesn't look right.";
+          const t = `${skill.name} didn't finish. ${reason}`;
+          say(t); speech.speak(t);
+          showFailed(doc, cardEl, { title: `${skill.name} didn't finish.`, reason }, {
+            onTry: () => { closeCard(); void run(skill, true); },
+            onTell: async () => {
+              const sent = await tellHelper(skill.name, reason);
+              const m = sent ? 'I told your helper.' : "I couldn't tell your helper. Please tell them.";
+              say(m); speech.speak(m);
+            },
+            onStop: () => { closeCard(); stopAll(); },
+          });
+          return;
+        }
+      }
+    }
+    const line = `Done: ${skill.name}.${check ? ` ${check}` : note ? ` ${note}` : ''}`;
+    say(line);
+    if (check) speech.speak(check); else if (note) speech.speak(note);
+    showDone(doc, cardEl, { title: `Done: ${skill.name}`, check, note }, closeCard);
+    cardTimer = setTimeout(closeCard, 15000);
+  }
+
+  async function run(skill: Skill, retry = false) {
     if (running) return;
     running = true;
     menu.setBusy(true);
     logEl.replaceChildren();
+    closeCard();
     try {
-      const out = await engine.run(slow ? slowSkill(skill) : skill);
+      const go = retry ? withBackToStart(skill) : skill;
+      const out = await engine.run(slow ? slowSkill(go) : go);
       const ol = doc.createElement('ol');
       for (const e of out.log) {
         const li = doc.createElement('li');
@@ -229,6 +284,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       }
       logEl.append(ol);
       if (out.status === 'stopped') say('Stopped.');
+      if (out.status === 'done') await showResult(skill);
     } finally {
       running = false;
       menu.setBusy(teaching);
@@ -240,7 +296,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (!teaching) {
       try {
         await adapter.startTeaching();
-        pending = null;
+        pending = null; pendingAfter = null;
         setTeaching(true);
         say('Teaching. Move the leader arm through the job, then press Stop teaching.');
       } catch (e) {
@@ -251,6 +307,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       setTeaching(false);
       try {
         pending = await adapter.record();
+        pendingAfter = adapter.takeAfter?.() ?? null;
         say('Got it. Type a name and press Save job.');
         io.speak('Got it. Type a name and press Save job.');
       } catch (e) {
@@ -266,11 +323,11 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     const name = nameInput.value.trim();
     if (!pending) { say('Teach a job first.'); return backToMenu(); }
     if (!name) { say('Give the job a name first.'); return; }
-    const skill: Skill = { version: 1, id: `arm-live-${Date.now()}`, name, spokenLabel: name, kind: 'arm', steps: pending };
+    const skill: Skill = { version: 1, id: `arm-live-${Date.now()}`, name, spokenLabel: name, kind: 'arm', steps: pending, ...(pendingAfter ? { after: pendingAfter } : {}) };
     saved.push(skill);
     try { storage.setItem(KEY, JSON.stringify(saved)); } catch { /* storage may be blocked */ }
     menu.addSkill(skill);
-    pending = null;
+    pending = null; pendingAfter = null;
     nameInput.value = '';
     say(`Saved ${name}. It is now on the menu.`);
     backToMenu();

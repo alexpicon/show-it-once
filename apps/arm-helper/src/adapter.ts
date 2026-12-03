@@ -1,7 +1,8 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
 import type { Json, Step } from '../../../skeleton/src/skill.js';
-import { LOST_CONNECTION, type Box, type Command, type Message, type Picture } from './protocol.js';
+import { LOST_CONNECTION, type Box, type Command, type Frame, type Message, type Picture } from './protocol.js';
 
+export type Proof = { skipped: true } | { skipped: false; ok: boolean; unseen?: boolean; reason?: string };
 export type ReadyReport = Extract<Message, { type: 'ready_result' }>;
 
 /** The parts of WebSocket we use, so tests can pass a mock. */
@@ -34,6 +35,7 @@ export class ArmAdapter implements Adapter {
   private factory: (url: string) => SocketLike;
   private checkMs: number;
   private runMs: number;
+  private after: Frame | null = null;
   private slowMs = 15000; // reading the real camera takes a moment
 
   constructor(opts: ArmAdapterOptions = {}) {
@@ -99,10 +101,22 @@ export class ArmAdapter implements Adapter {
 
   async record(): Promise<Step[]> {
     return this.ask({ type: 'record_stop' }, (m) => {
-      if (m.type === 'recorded') return m.steps;
+      if (m.type === 'recorded') { this.after = m.after ?? null; return m.steps; }
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
     }, this.checkMs).catch(rethrow);
+  }
+
+  /** The picture of the drop-off spot taken when the last teaching ended, once. Null if no drop-off spot is set. */
+  takeAfter(): Frame | null { const a = this.after; this.after = null; return a; }
+
+  /** After a run: does the drop-off spot look like when it was taught? Reads only. */
+  async proof(after: Frame): Promise<Proof> {
+    return this.ask({ type: 'proof', after }, (m) => {
+      if (m.type === 'proof_result') return m.skipped ? { skipped: true } as Proof : { skipped: false, ok: m.ok === true, unseen: m.unseen, reason: m.reason } as Proof;
+      if (m.type === 'error') throw new Error(m.reason);
+      return undefined;
+    }, this.slowMs).catch(rethrow);
   }
 
   async check(step: Step): Promise<CheckResult> {

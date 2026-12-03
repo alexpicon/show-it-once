@@ -53,10 +53,10 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; }
 
 /* controls and plain buttons */
 select, input[type="text"], button { font: 400 1rem var(--sans); }
-#demo select, #demo input[type="text"], #demo button, .teach-banner input[type="text"], .teach-banner button, #teach-tools button, #teach-tools select, .setup button, #speed-tools button, .live-teach input[type="text"], .live-teach button {
+#demo select, #demo input[type="text"], #demo button, .teach-banner input[type="text"], .teach-banner button, #teach-tools button, #teach-tools select, .setup button, #speed-tools button, .live-teach input[type="text"], .live-teach button, #arm-card button {
   min-height: 48px; min-width: 48px; padding: 8px 18px; background: var(--panel); color: var(--ink); border: 1px solid #8d8a7e; border-radius: 10px;
 }
-#demo button, .teach-banner button, #teach-tools button, .setup button, #speed-tools button, .live-teach button { cursor: pointer; margin: 8px 8px 0 0; font-weight: 600; }
+#demo button, .teach-banner button, #teach-tools button, .setup button, #speed-tools button, .live-teach button, #arm-card button { cursor: pointer; margin: 8px 8px 0 0; font-weight: 600; }
 #teach-tools button:disabled { color: #6b6a63; border-style: dashed; cursor: not-allowed; }
 label { display: block; margin-top: 14px; font-weight: 600; }
 
@@ -191,3 +191,14 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .cam-drop { outline-style: dashed; }
 .cam-box span { position: absolute; left: 0; top: -1.7em; background: #1d1d1b; color: #fff; font: 600 0.8rem var(--sans); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
 .live-teach button[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
+#arm-card { border-top: 1px solid var(--rule); }
+#arm-card .label { margin: 0 0 4px; font: 600 0.75rem var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--quiet); }
+.card-title { font: 300 1.75rem/1.15 var(--serif); margin: 0 0 8px; }
+.card-check { margin: 0 0 12px; font-weight: 700; color: #1b3f31; }
+.card-reason { margin: 0 0 12px; font-weight: 700; }
+.card-note { margin: 0 0 12px; color: var(--quiet); }
+.card-big { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.card-big b { font: 300 2.5rem/1 var(--serif); color: var(--green); font-variant-numeric: tabular-nums; }
+.card-big span { font-size: 1.25rem; }
+#arm-card button.close { background: var(--green); color: #fff; border-color: var(--green); }
+#arm-card button.stopish { background: var(--stop); color: #fff; border-color: var(--stop); }

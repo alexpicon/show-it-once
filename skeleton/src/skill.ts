@@ -21,6 +21,8 @@ export interface Skill {
   taught?: Taught;
   /** What the page says when the job worked. Checked after a run. */
   success?: { text: string };
+  /** Arm jobs: a small picture of the drop-off spot taken when teaching ended. Checked after a run. */
+  after?: { w: number; h: number; data: string };
   /** About how many presses a step-scanning switch user needs to do this by hand. */
   byHand?: number;
 }
@@ -46,6 +48,11 @@ export function validateSkill(input: unknown): SkillResult {
   if (input.success !== undefined) {
     const u = input.success;
     if (!isObj(u) || typeof u.text !== 'string') return { ok: false, reason: 'The skill has a bad success text.' };
+  }
+  if (input.after !== undefined) {
+    const a = input.after;
+    if (!isObj(a) || typeof a.w !== 'number' || typeof a.h !== 'number' || typeof a.data !== 'string')
+      return { ok: false, reason: 'The skill has a bad after picture.' };
   }
   if (input.byHand !== undefined && (typeof input.byHand !== 'number' || !Number.isFinite(input.byHand) || input.byHand < 0))
     return { ok: false, reason: 'The skill has a bad by-hand count.' };

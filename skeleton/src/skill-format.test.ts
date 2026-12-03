@@ -22,7 +22,7 @@ const base: fc.Arbitrary<Skill> = fc.record({
   kind: fc.constantFrom('arm' as const, 'screen' as const, 'mixed' as const, 'other' as const),
   steps: fc.array(step, { maxLength: 4 }),
 });
-const skill: fc.Arbitrary<Skill> = fc.oneof(base, fc.tuple(base, taught).map(([s, t]) => ({ ...s, taught: t })), fc.tuple(base, ne).map(([s, text]) => ({ ...s, success: { text } })), fc.tuple(base, fc.nat(500)).map(([s, byHand]) => ({ ...s, byHand })));
+const skill: fc.Arbitrary<Skill> = fc.oneof(base, fc.tuple(base, taught).map(([s, t]) => ({ ...s, taught: t })), fc.tuple(base, ne).map(([s, text]) => ({ ...s, success: { text } })), fc.tuple(base, fc.nat(500)).map(([s, byHand]) => ({ ...s, byHand })), fc.tuple(base, fc.nat(64), fc.nat(64), fc.string()).map(([s, w, h, data]) => ({ ...s, after: { w, h, data } })));
 
 describe('skill format', () => {
   it('round trips', () => {
@@ -31,6 +31,12 @@ describe('skill format', () => {
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.skill).toEqual(s);
     }));
+  });
+  it('an after picture is optional, and a bad one is refused', () => {
+    const old = { version: 1, id: 'a', name: 'n', spokenLabel: 'l', kind: 'arm', steps: [] };
+    expect(validateSkill(old).ok).toBe(true);
+    expect(validateSkill({ ...old, after: { w: 8, h: 8, data: 'AA' } }).ok).toBe(true);
+    expect(validateSkill({ ...old, after: 'x' }).ok).toBe(false);
   });
   it('old skills without final still load, and a bad final is refused', () => {
     const old = { version: 1, id: 'a', name: 'n', spokenLabel: 'l', kind: 'screen', steps: [{ id: 's', action: 'click', params: {}, expect: {} }] };
