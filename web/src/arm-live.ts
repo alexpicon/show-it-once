@@ -263,7 +263,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     const line = `Done: ${skill.name}.${check ? ` ${check}` : note ? ` ${note}` : ''}`;
     say(line);
     if (check) speech.speak(check); else if (note) speech.speak(note);
-    showDone(doc, cardEl, { title: `Done: ${skill.name}`, check, note }, closeCard);
+    speech.speak('1 press instead of asking someone.');
+    showDone(doc, cardEl, { title: `Done: ${skill.name}`, check, note, press: true }, closeCard);
     cardTimer = setTimeout(closeCard, 15000);
   }
 

@@ -102,3 +102,24 @@ describe('proof it worked', () => {
     expect(card().querySelector('.card-check')).toBeNull();
   });
 });
+
+describe('presses, the arm version', () => {
+  it('the done card says 1 press instead of asking someone and never a made-up by-hand number', async () => {
+    const arm = fakeArm(); const { spoken, storage } = bootArm(arm, { skills: [job()] }); await flush();
+    await runIt();
+    const c = card();
+    expect(c.querySelector('.card-big b')!.textContent).toBe('1');
+    expect(c.textContent).toContain('instead of asking someone');
+    expect(c.textContent).not.toMatch(/by hand|about \d/i);
+    expect(c.textContent!.replace('1', '').match(/\d/g)).toBeNull();
+    expect(spoken).toContain('1 press instead of asking someone.');
+    expect(storage.getItem('sio.arm.live.v1')).not.toContain('byHand');
+  });
+
+  it('a taught arm job never gets a byHand number', async () => {
+    const arm = fakeArm(); const { storage } = bootArm(arm); await flush();
+    click('arm-teach'); await flush(); click('arm-teach'); await flush();
+    (document.getElementById('arm-name') as HTMLInputElement).value = 'Press clock'; click('arm-save');
+    expect(JSON.parse(storage.getItem('sio.arm.live.v1')!)[0].byHand).toBeUndefined();
+  });
+});
