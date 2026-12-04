@@ -40,3 +40,26 @@ def downsample(samples: list[list[float]], max_points: int) -> list[list[float]]
         return [list(s) for s in samples]
     idx = sorted({round(i * (n - 1) / (max_points - 1)) for i in range(max_points)})
     return [list(samples[i]) for i in idx]
+
+
+CLOSE_MIN = 10.0   # the gripper must close by more than this (0-100 scale) to count as a grab
+CLOSE_EPS = 0.5    # a drop of more than this between two points is "still closing"
+
+
+def closing_ends(path: list[list[float]], gripper: int = 5) -> list[int]:
+    """Indices in the path where a closing move of the gripper has finished: it closed by more than
+    CLOSE_MIN and then stopped closing (it rose, held still, or the path ended). Paths without a gripper value give []."""
+    if not path or any(len(p) <= gripper for p in path):
+        return []
+    out, hi = [], None
+    for i in range(1, len(path)):
+        prev, cur = path[i - 1][gripper], path[i][gripper]
+        if cur < prev - CLOSE_EPS:
+            hi = prev if hi is None else hi
+            if i == len(path) - 1 and hi - cur > CLOSE_MIN:
+                out.append(i)
+        elif hi is not None:
+            if hi - prev > CLOSE_MIN:
+                out.append(i - 1)
+            hi = None
+    return out

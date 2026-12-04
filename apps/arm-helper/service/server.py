@@ -21,7 +21,7 @@ from camera import CameraBase, CameraNotSetUp, CameraUnavailable, FakeCamera, Fr
 from checks import R_CAMERA, R_PROOF, R_SETUP, camera_reason, check_step_mark, grip_check, mark_check  # noqa: E402
 from marks import MarksStore  # noqa: E402
 from ready import ready_report  # noqa: E402
-from cleanup import downsample, trim_end_sag  # noqa: E402
+from cleanup import closing_ends, downsample, trim_end_sag  # noqa: E402
 from motion import DEFAULT_SPEED, FIRST_MOVE_SPEED, MAX_STEP, SLOW_SPEED, TICK_S, clamp_delta, fraction_to_speed, ramp_to_start  # noqa: E402
 
 HOST = "127.0.0.1"
@@ -226,11 +226,8 @@ class Service:
                 after = (await self._camera(self.camera.snapshot, "drop", self.marks.box("drop"))).to_json()
             except Exception:
                 note = R_NO_AFTER  # the job is kept: it just has no proof picture
-        path = [s[:N_ARM] for s in downsample(samples, MAX_POINTS)]
+        path = downsample(samples, MAX_POINTS)  # all 6 values: 5 joints and the gripper
         steps = [{"id": "s1", "action": "move", "params": {"path": path}, "expect": {"mark": mark}}]
-        g0, g1 = samples[0][GRIPPER], samples[-1][GRIPPER]
-        if g1 < g0 - 10 and g1 < 50:
-            steps.append({"id": "s2", "action": "grip", "params": {"close": True}, "expect": {}})
         extra = {"after": after} if after else {}
         if note:
             extra["note"] = note
@@ -326,28 +323,39 @@ class Service:
             self.arm.command_joints(p)
             await asyncio.sleep(self.tick)
 
+    async def _missed(self, ws) -> bool:
+        """After a closing move: if the fingers closed on nothing, stop the job and say why. True = stopped."""
+        reason = grip_check(self.arm.read_joints()[GRIPPER])
+        if not reason:
+            return False
+        if not self._hold():
+            await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
+        await self.send(ws, type="check_result", ok=False, reason=reason)
+        await self._status(ws, "stopped")
+        return True
+
     async def run_step(self, ws, step: dict) -> None:
         try:
             await self._status(ws, "running")
             params = step["params"]
             speed = fraction_to_speed(params["speed"]) if "speed" in params else DEFAULT_SPEED
             if step["action"] == "move":
-                grip = self.arm.read_joints()[GRIPPER]
-                for i, point in enumerate(params["path"]):
+                path = params["path"]
+                ends = set(closing_ends(path)) if all(len(p) > GRIPPER for p in path) else set()
+                grip = self.arm.read_joints()[GRIPPER]  # old 5-value paths hold the gripper as it is
+                for i, point in enumerate(path):
+                    g = min(GRIP_OPEN, max(GRIP_CLOSED, float(point[GRIPPER]))) if len(point) > GRIPPER else grip
                     # first point is the start pose: ramp there slowly (FIRST_MOVE_SPEED), never jump
-                    await self._go([float(v) for v in point[:N_ARM]] + [grip], FIRST_MOVE_SPEED if i == 0 else speed)
+                    await self._go([float(v) for v in point[:N_ARM]] + [g], FIRST_MOVE_SPEED if i == 0 else speed)
+                    if i in ends and await self._missed(ws):
+                        return
             else:
                 cur = self.arm.read_joints()
                 closing = params.get("close") is True
                 goal = GRIP_CLOSED if closing else float(params["target"])
                 await self._go(cur[:GRIPPER] + [goal], speed)
-                if closing:
-                    reason = grip_check(self.arm.read_joints()[GRIPPER])
-                    if reason:
-                        if not self._hold():
-                            await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
-                        await self.send(ws, type="check_result", ok=False, reason=reason)
-                        return await self._status(ws, "stopped")
+                if closing and await self._missed(ws):
+                    return
             await self.send(ws, type="done", stepId=step["id"])
             await self._status(ws, "idle")
         except asyncio.CancelledError:

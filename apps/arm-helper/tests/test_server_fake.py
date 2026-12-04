@@ -51,8 +51,8 @@ async def test_record_returns_skill_steps(svc):
     assert m["type"] == "recorded"
     move = m["steps"][0]
     assert move["action"] == "move" and move["expect"]["mark"]["w"] == 8
-    assert all(len(p) == 5 for p in move["params"]["path"])
-    assert m["steps"][1]["action"] == "grip"
+    assert all(len(p) == 6 for p in move["params"]["path"])
+    assert len(m["steps"]) == 1  # the gripper is in the path now: no separate grip step
     assert all(s["id"] and isinstance(s["params"], dict) and isinstance(s["expect"], dict) for s in m["steps"])
 
 
