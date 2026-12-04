@@ -357,13 +357,14 @@ class Service:
                 self.arm.command_joints(pos)
                 left -= 1
                 await asyncio.sleep(self.tick)
-            if i in ends and await self._missed(ws):
+            if i in ends and await self._missed(ws, poses[i][GRIPPER]):
                 return False
         return True
 
-    async def _missed(self, ws) -> bool:
-        """After a closing move: if the fingers closed on nothing, stop the job and say why. True = stopped."""
-        reason = grip_check(self.arm.read_joints()[GRIPPER])
+    async def _missed(self, ws, target: float = GRIP_CLOSED) -> bool:
+        """After a closing move: if the fingers closed on nothing (the reading is within tolerance of the value
+        the job commanded), stop the job and say why. True = stopped."""
+        reason = grip_check(self.arm.read_joints()[GRIPPER], target)
         if not reason:
             return False
         if not self._hold():
@@ -389,7 +390,7 @@ class Service:
                         g = min(GRIP_OPEN, max(GRIP_CLOSED, float(point[GRIPPER]))) if len(point) > GRIPPER else grip
                         # first point is the start pose: ramp there slowly (FIRST_MOVE_SPEED), never jump
                         await self._go([float(v) for v in point[:N_ARM]] + [g], FIRST_MOVE_SPEED if i == 0 else speed)
-                        if i in ends and await self._missed(ws):
+                        if i in ends and await self._missed(ws, g):
                             return
             else:
                 cur = self.arm.read_joints()
