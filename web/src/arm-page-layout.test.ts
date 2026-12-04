@@ -8,6 +8,10 @@ const rule = (sel: string) => css.match(new RegExp(`${sel.replace(/[.#]/g, '\\$&
 document.documentElement.innerHTML = html;
 
 describe('arm page layout', () => {
+  it('hero subtitle is the short sentence', () => {
+    expect(html).toContain('<p>A helper teaches the arm to bring the medicine bottle to the tray. The person runs it with a single switch, and the camera checks it worked.</p>');
+  });
+
   it('left column: hero, result slot, then Teach and Checks side by side', () => {
     const left = document.querySelector('.arm-left')!;
     expect([...left.children].map((c) => c.id || c.className)).toEqual(['hero', 'arm-slot', 'two', 'log']);

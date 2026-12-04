@@ -318,3 +318,6 @@ Tests: 262 web green (new `arm-refusal-tile.test.ts`); task 28 ticked; committed
 Step 39: "the tray" -> "the drop-off spot" in arm page, service, README and tests; chip now "is at the drop-off spot".
 Worked in the arm-upgrades worktree (~/hackathons/kiroween-2026-arm), since that branch is checked out there. Run vitest per workspace (root run fails on paths).
 Web 262, skeleton 75, screen 57, arm pytest 213 pass.
+Step 40: hero subtitle restored to the short "...to the tray..." sentence (fits the hero); other drop-off spot wording kept; test added in arm-page-layout.test.ts.
+Committed on arm-upgrades in the worktree ~/hackathons/kiroween-2026-arm.
+Web 263 pass.

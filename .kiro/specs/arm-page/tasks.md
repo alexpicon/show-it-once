@@ -59,3 +59,7 @@
 ## Step 39: wording
 
 - [x] 29. "The tray" becomes "the drop-off spot" in every user-facing sentence on the arm page and in the arm service (hero, result placeholder, Mark the spots help, check lines, refusal reason, "Done · the medicine bottle is at the drop-off spot" chip). Tests updated. Demo page untouched.
+
+## Step 40: hero subtitle
+
+- [x] 30. Hero subtitle is back to "A helper teaches the arm to bring the medicine bottle to the tray. The person runs it with a single switch, and the camera checks it worked." (the longer one cut off the last word). Other "drop-off spot" wording stays. Test: `arm-page-layout.test.ts`.
