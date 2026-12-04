@@ -61,3 +61,15 @@ describe('RoutingAdapter', () => {
     expect(arm.calls.filter((c) => c.startsWith('run'))).toEqual([]);
   });
 });
+
+describe('RoutingAdapter owners', () => {
+  it('a mixed job routes `call` to home-switch', async () => {
+    const arm = new FakeAdapter(), hs = new FakeAdapter();
+    const spoken: string[] = [];
+    const out = await new Engine(new RoutingAdapter({ arm, 'home-switch': hs }), { speak: (t: string) => void spoken.push(t) })
+      .run(mixed([st('a', 'move'), st('b', 'call')]));
+    expect(out.status).toBe('done');
+    expect(hs.calls).toEqual(['check:b', 'run:b']);
+    expect(arm.calls).toEqual(['check:a', 'run:a']);
+  });
+});
