@@ -26,3 +26,7 @@
 - [x] 15. Runs read the follower once at the start and nothing per tick. Test: `test_taught_pace.py`.
 - [x] 16. arm.html has no Slow mode box or note, the service defaults slow off, `set_slow` stays. Test: `web/src/arm-ready-fixes.test.ts`, `test_slow_service.py`.
 - [x] 17. `arm-safety.md` and the README say teleoperate-style teaching and no Slow mode on the page.
+
+## Safety fix to step 23 (step 24)
+
+- [x] 18. The first move of teaching ends only when every joint (gripper too) is within 3 of the leader, never by time. After 1.5 s it chases the leader at JOINT_MAX_SPEED (still `clamp_delta`), so the switch to the direct copy is never a jump. Test: `test_teach_first_move.py`.

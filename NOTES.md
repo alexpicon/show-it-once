@@ -258,3 +258,5 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Teaching copies the leader like lerobot-teleoperate after the first move; follower has no max_relative_target; runs stay capped at 120 deg/s through clamp_delta.
 - Slow mode is off the page (service keeps set_slow); one commit per task, tests written first, arm pytest and `npm test` green, never pushed, fake arm only.
 - Not checked on the real arm: how the direct copy feels and whether the first move ends smoothly into it.
+
+- Step 24: first move of teaching ends only within 3 of the leader (no time end), chases at JOINT_MAX_SPEED after 1.5 s via clamp_delta; test_teach_first_move.py replaced. Ran in kiroween-2026-arm (the workspace on branch arm-upgrades).

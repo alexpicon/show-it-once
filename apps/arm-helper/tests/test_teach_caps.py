@@ -16,7 +16,7 @@ async def test_far_leader_never_moves_follower_more_than_the_first_move_cap_duri
         await ask(ws, {"type": "record_start"}, {"status"})
         await asyncio.sleep(0.3)
         await ask(ws, {"type": "stop"}, {"status"})
-    cmds = [[0.0] * 5 + [100.0]] + rig.arm.commands[:150]  # 90 deg at 20 deg/s is 225 ticks: still the first move
+    cmds = [[0.0] * 5 + [100.0]] + rig.arm.commands[:70]  # the first 1.4 s (70 ticks) run at FIRST_MOVE_SPEED, then the chase starts
     assert len(cmds) > 20
     for a, b in zip(cmds, cmds[1:]):
         assert max(abs(x - y) for x, y in zip(a, b)) <= FIRST_MOVE_SPEED * TICK_S + 1e-9
