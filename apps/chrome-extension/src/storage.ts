@@ -47,3 +47,8 @@ export async function getChecks(): Promise<Record<string, JobCheck>> {
 export async function setCheck(id: string, c: JobCheck): Promise<void> {
   await chrome.storage.local.set({ checks: { ...(await getChecks()), [id]: c } });
 }
+
+export async function deleteCheck(id: string): Promise<void> {
+  const all = await getChecks(); delete all[id];
+  await chrome.storage.local.set({ checks: all });
+}

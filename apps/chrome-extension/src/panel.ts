@@ -2,6 +2,7 @@ import { getChecks, listJobs } from './storage.js';
 import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import { describeCheck } from './rehearsal.js';
 import { chooseSuggestion, logicPick, roleWord, type Candidate } from './suggest.js';
+import { plainReason } from './plain-reason.js';
 import { savesLine } from './presses-text.js';
 
 const MARK = '<svg class="mark" viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12"/><path d="M16 16V8M16 16l5 3"/></svg>';
@@ -139,15 +140,18 @@ export function mountPanel(doc: Document) {
   const checks = $('checks'), runStatus = $('run-status');
   $('stop').addEventListener('click', () => { void send({ type: 'stop' }); });
 
+  /** the job whose "Delete 'x'?" ask is open in the panel */
+  let asking: string | null = null;
+  let focusAfter: string | null = null;
   async function renderJobs() {
     const jobs = await listJobs();
     const checks = await getChecks(); const now = new Date();
     $('h-jobs').textContent = `Jobs · ${jobs.length} taught`;
     $('jobs').replaceChildren(...jobs.map((j) => {
-      const li = doc.createElement('li');
+      const li = doc.createElement('li'); li.dataset.id = j.id;
       const name = doc.createElement('span'); name.className = 'job-name'; name.textContent = j.name;
       const by = doc.createElement('span'); by.className = 'quiet'; by.textContent = j.taught ? `Taught by ${j.taught.by}` : 'Taught here';
-      const run = doc.createElement('button'); run.type = 'button'; run.textContent = 'Run'; run.setAttribute('aria-label', `Run ${j.name}`);
+      const run = doc.createElement('button'); run.type = 'button'; run.textContent = 'Run'; run.setAttribute('aria-label', `Run ${j.name}`); run.dataset.run = '1';
       run.addEventListener('click', () => { msg.textContent = ''; void send({ type: 'run-job', id: j.id }); });
       const last = doc.createElement('span'); last.className = checks[j.id] && !checks[j.id].ok ? 'last broken' : 'last quiet'; last.textContent = describeCheck(checks[j.id], now);
       const saves = doc.createElement('span'); saves.className = 'saves quiet'; saves.textContent = savesLine(j.byHand);
@@ -162,14 +166,42 @@ export function mountPanel(doc: Document) {
         });
         li.append(fix);
       }
+      const del = doc.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = 'Delete'; del.setAttribute('aria-label', `Delete ${j.name}`);
+      del.addEventListener('click', () => { msg.textContent = ''; asking = j.id; void renderJobs(); });
+      li.append(del);
+      if (asking === j.id) {
+        const ask = doc.createElement('div'); ask.className = 'ask'; ask.setAttribute('role', 'group'); ask.setAttribute('aria-label', `Delete ${j.name}?`);
+        const q = doc.createElement('p'); q.className = 'lead'; q.textContent = `Delete '${j.name}'? This can't be undone.`;
+        const yes = doc.createElement('button'); yes.type = 'button'; yes.className = 'stop'; yes.textContent = 'Delete';
+        const keep = doc.createElement('button'); keep.type = 'button'; keep.textContent = 'Keep it';
+        const close = () => { asking = null; focusAfter = `del:${j.id}`; void renderJobs(); };
+        keep.addEventListener('click', close);
+        ask.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
+        yes.addEventListener('click', async () => {
+          const r = await send({ type: 'delete-job', id: j.id });
+          asking = null;
+          if (!r?.ok) { focusAfter = `del:${j.id}`; msg.textContent = plainReason(r?.reason ?? 'I could not delete it.'); await renderJobs(); return; }
+          const at = jobs.findIndex((x) => x.id === j.id), next = jobs[at + 1] ?? jobs[at - 1];
+          focusAfter = next ? `run:${next.id}` : 'teach';
+          msg.textContent = ''; msg.textContent = `Deleted ${j.name}.`;
+          await renderJobs();
+        });
+        ask.append(q, yes, keep); li.append(ask);
+      }
       return li;
     }));
+    if (focusAfter || asking) {
+      const f = focusAfter; focusAfter = null;
+      const find = (sel: string) => doc.querySelector<HTMLElement>(sel);
+      const target = asking ? find(`#jobs .ask button:not(.stop)`) : f === 'teach' ? teachBtn : f?.startsWith('run:') ? find(`#jobs li[data-id="${f.slice(4)}"] button[data-run]`) : f?.startsWith('del:') ? find(`#jobs li[data-id="${f.slice(4)}"] button.del`) : null;
+      target?.focus();
+    }
   }
 
   const startFix = async (j: Skill) => {
     setFix('Opening the page…', true);
     const r = await send({ type: 'fix-start', id: j.id });
-    if (!r?.ok) setFix(r?.reason ?? 'I could not start the fix.', false);
+    if (!r?.ok) setFix(plainReason(r?.reason ?? 'I could not start the fix.'), false);
   };
   const card = $('suggest');
   /** The suggestion card: what looks like the new control, why, and two choices. Nothing is pressed until the helper chooses. */
@@ -205,7 +237,7 @@ export function mountPanel(doc: Document) {
   teachBtn.addEventListener('click', async () => {
     msg.textContent = '';
     const r = await send({ type: 'teach-start' });
-    if (!r?.ok) { msg.textContent = r?.reason ?? 'I could not start. Try again.'; return; }
+    if (!r?.ok) { msg.textContent = plainReason(r?.reason ?? 'I could not start. Try again.'); return; }
     showLines([]); resetSuccess(); noteEl.textContent = ''; setTeaching(true);
     $<HTMLInputElement>('name').focus();
   });
@@ -227,7 +259,7 @@ export function mountPanel(doc: Document) {
     else if (m?.type === 'run-end') { busy = false; clearInterval(pinger); try { keep?.disconnect(); } catch { /* closed */ } keep = null; }
     if (m?.type === 'fix-state' || m?.type === 'fix-done') card.hidden = true;
     if (m?.type === 'fix-state') setFix(m.text, m.teaching === true || m.text !== '');
-    else if (m?.type === 'fix-done') setFix(m.ok ? (Number(m.seconds) < 1 ? 'Fixed · checked again, OK' : `Fixed · took ${m.seconds} s`) : `Still broken. ${m.reason}`, false, m.ok === true);
+    else if (m?.type === 'fix-done') setFix(m.ok ? (Number(m.seconds) < 1 ? 'Fixed · checked again, OK' : `Fixed · took ${m.seconds} s`) : `Still broken. ${plainReason(m.reason)}`, false, m.ok === true);
     else if (m?.type === 'rehearse-state') { $('rehearse-state').textContent = m.text; busy = m.text !== ''; }
     else if (m?.type === 'teach-update') showLines(m.lines);
     else if (m?.type === 'success-guess') { if (!sEdited) { sNone = false; sText.value = m.text ?? ''; showSuccess(); } }
@@ -241,14 +273,14 @@ export function mountPanel(doc: Document) {
       const pair = doc.createElement('div'); pair.className = 'pair';
       const side = (who: string, text: string, ok: boolean) => { const d = doc.createElement('div'); d.className = ok ? 'pass' : 'fail'; d.textContent = `${who}: ${text}`; return d; };
       const ok = m.result === 'ok';
-      pair.append(side('By spot', spot ? spot.result : 'not replayed', !!spot && /^(✓|Skipped)/.test(spot.result)), side('Ours', ok ? '✓ Found it by name' : `✗ ${m.result}`, ok));
+      pair.append(side('By spot', spot ? spot.result : 'not replayed', !!spot && /^(✓|Skipped)/.test(spot.result)), side('Ours', ok ? '✓ Found it by name' : `✗ ${plainReason(m.result)}`, ok));
       li.append(title, pair); checks.append(li);
     }
     else if (m?.type === 'check') {
       const li = doc.createElement('li');
       const ok = m.result === 'ok';
       li.className = ok ? 'pass' : 'fail';
-      li.textContent = ok ? `✓ Checked: ${m.text}` : `✗ ${m.text}: ${m.result}`;
+      li.textContent = ok ? `✓ Checked: ${m.text}` : `✗ ${m.text}: ${plainReason(m.result)}`;
       checks.append(li);
     }
     else if (m?.type === 'choices') {
@@ -257,7 +289,7 @@ export function mountPanel(doc: Document) {
     }
     else if (m?.type === 'choices-off') { choicesEl.hidden = true; choicesEl.replaceChildren(); }
     else if (m?.type === 'status') { runStatus.classList.remove('good'); runStatus.textContent = m.text; }
-    else if (m?.type === 'run-end') { runStatus.classList.toggle('good', m.status === 'done'); runStatus.textContent = m.message ?? ({ done: 'Done.', failed: `Stopped. ${m.reason}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? ''); }
+    else if (m?.type === 'run-end') { runStatus.classList.toggle('good', m.status === 'done'); runStatus.textContent = m.message ?? ({ done: 'Done.', failed: `Stopped. ${plainReason(m.reason)}`, stopped: 'Stopped.', busy: 'Already running.' }[m.status as string] ?? ''); }
     return false;
   });
   chrome.storage?.onChanged?.addListener((c: any) => { if (c.jobs || c.checks) void renderJobs(); });

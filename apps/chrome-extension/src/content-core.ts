@@ -81,8 +81,22 @@ export function createContent(env: ContentEnv) {
   const closeNotice = () => { clearNotice(); render(); };
   const clearNotice = () => { notice = null; if (noticeTimer) { clearTimeout(noticeTimer); noticeTimer = null; } };
 
+  /** the job whose "Delete 'x'?" ask is on the menu */
+  let asking: Skill | null = null;
+  function askItems(j: Skill) {
+    return [
+      { label: 'Keep it', onPick: () => { asking = null; render(); } },
+      { label: 'Delete', onPick: () => {
+        asking = null;
+        void env.send({ type: 'delete-job', id: j.id }).then((r: any) => {
+          const t = r?.ok ? `Deleted ${j.name}.` : plainReason(r?.reason ?? 'I could not delete it.');
+          render(); overlay.announce(t); env.speech.speak(t);
+        });
+      } },
+    ];
+  }
   function menuItems() {
-    return jobs.map((j) => ({
+    const picks = jobs.map((j) => ({
       label: j.name, spoken: j.spokenLabel, tag: checks[j.id] && !checks[j.id].ok ? 'Needs a fix' : undefined,
       onPick: () => {
         if (checks[j.id] && !checks[j.id].ok) {
@@ -94,6 +108,8 @@ export function createContent(env: ContentEnv) {
         }
         clearNotice(); setRunning({ name: j.name }); void env.send({ type: 'run-job', id: j.id }); render(); },
     }));
+    // after the jobs: one Delete per job. Deleting always asks first.
+    return [...picks, ...jobs.map((j) => ({ label: `Delete ${j.name}`, onPick: () => { asking = j; render(); } }))];
   }
   function render() {
     if (choicesOpen) return;
@@ -101,7 +117,11 @@ export function createContent(env: ContentEnv) {
       overlay.show(`Running ${running.name}`, [], { hint: 'Press Space or Escape to stop.' });
     } else if (notice) {
       overlay.showDone(notice.title, { check: notice.check, hand: notice.hand }, closeNotice);
+    } else if (switchOn && asking && jobs.some((j) => j.id === asking!.id)) {
+      const q = `Delete '${asking.name}'? This can't be undone.`;
+      overlay.show(`Delete ${asking.name}?`, askItems(asking), { reason: q, intro: `${q} Choose: Keep it, Delete.`, hint: 'Press Space to start, and again when the right one lights up. Escape is STOP.' });
     } else if (switchOn) {
+      asking = null;
       overlay.show('Choose a job', menuItems(), { hint: jobs.length ? undefined : 'No jobs yet. Ask your helper to teach one.' });
     } else overlay.hide();
   }
@@ -201,7 +221,7 @@ export function createContent(env: ContentEnv) {
         overlay.show(String(msg.title ?? 'That step failed'), (msg.options as Array<{ id: string; label: string }>).map((o) => ({
           label: o.label,
           onPick: () => { choicesOpen = false; overlay.hide(); void env.send({ type: 'choice', id: o.id }); },
-        })), { reason: String(msg.reason), intro: `${msg.reason} Choose: ${labels}.`, startAfterMs: 4000, hint: 'Press Space when the right one lights up. Escape is STOP.' });
+        })), { reason: plainReason(msg.reason), intro: `${plainReason(msg.reason)} Choose: ${labels}.`, startAfterMs: 4000, hint: 'Press Space when the right one lights up. Escape is STOP.' });
         return { ok: true };
       }
       case 'choices-off': choicesOpen = false; render(); return { ok: true };
@@ -244,6 +264,7 @@ export function createContent(env: ContentEnv) {
   return { handle, init, dispose, overlay, get state() { return { switchOn, running, choicesOpen }; } };
 }
 
+import { plainReason } from './plain-reason.js';
 import { loadSkill, saveSkill } from '../../../skeleton/src/skill.js';
 function parseJobs(raw: unknown): Skill[] {
   const out: Skill[] = [];

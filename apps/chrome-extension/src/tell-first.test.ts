@@ -52,7 +52,7 @@ describe('tell the helper first', () => {
     sim.chrome._notes.length = 0;
     await wait();
     const items = Array.from(shadow(t).querySelectorAll('[role=option]')) as HTMLElement[];
-    expect(items.map((i) => i.querySelector('.tag')?.textContent ?? '')).toEqual(['Needs a fix', '']);
+    expect(items.map((i) => i.querySelector('.tag')?.textContent ?? '')).toEqual(['Needs a fix', '', '', '']);
     key(t.doc, ' ');             // starts the scan: first job lights up
     expect(shadow(t).querySelector('li.lit').textContent).toContain('Watch my show');
     key(t.doc, ' ');             // picks it

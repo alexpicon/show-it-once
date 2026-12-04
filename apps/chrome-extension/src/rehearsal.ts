@@ -1,5 +1,6 @@
 import { isFinal, type Skill } from '../../../skeleton/src/skill.js';
 import type { Candidate } from './suggest.js';
+import { plainReason } from './plain-reason.js';
 
 /** A job nobody marked final (helper unticked it, or an old job) counts its last step as final. */
 export function withFinal(skill: Skill): Skill {
@@ -37,5 +38,5 @@ export function when(at: number, now: Date): string {
 /** "Checked today 7:00 · OK" or "Broken since today 7:00 · I can't find Join." */
 export function describeCheck(c: JobCheck | undefined, now: Date): string {
   if (!c) return 'Not checked yet';
-  return c.ok ? `Checked ${when(c.at, now)} · OK` : `Broken since ${when(c.since, now)} · ${c.reason}`;
+  return c.ok ? `Checked ${when(c.at, now)} · OK` : `Broken since ${when(c.since, now)} · ${plainReason(c.reason)}`;
 }

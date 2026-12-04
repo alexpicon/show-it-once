@@ -369,3 +369,8 @@ Step 41: release-captain ran headless once: Playwright MCP and all three subagen
 - Step 50 summary: 4 agents renamed/new files, release-captain rewired, README table, spec; no app code touched.
 - Step 50 summary: all suites green (`npm test`, arm pytest); no test hung.
 - Step 50 summary: committed on main with the tech.md trailer, not pushed.
+
+### Step 51
+- Choice: the morning check is one daily alarm for all jobs, so "cancel the alarm for it" means: clear it when the last job is deleted (it comes back when a job is saved). Switch menu lists the jobs first, then one "Delete <name>" each; the ask puts "Keep it" first. Three old tests that counted menu items were updated for the Delete items.
+- Step 51 summary: Delete with an in-panel/in-menu ask, `delete-job` in the worker (job, check, alarm; refused while busy); `plainReason` (plain-reason.ts) used by TabAdapter, job card, overlay, panel lines, notifications; raw text only in console.warn.
+- Step 51 summary: tests first (plain-reason, plain-reason-places, delete-job, delete-job-switch), all suites green, no hang, dist rebuilt; committed on main with the tech.md trailer, not pushed.

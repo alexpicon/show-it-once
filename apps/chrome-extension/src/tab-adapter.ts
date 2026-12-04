@@ -1,6 +1,7 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
 import { isFinal, type Step } from '../../../skeleton/src/skill.js';
 import type { Candidate } from './suggest.js';
+import { plainLogged } from './plain-reason.js';
 
 export const PAGE_LOAD_TIMEOUT_MS = 15000;
 /** The Engine's check timeout for this adapter. It includes opening and loading the page. */
@@ -104,15 +105,22 @@ export class TabAdapter implements Adapter {
   open(step: Step): Promise<void> { return this.ensureTab(step); }
 
   async check(step: Step): Promise<CheckResult> {
+    try { return await this.checkRaw(step); } catch (e) { throw new Error(plainLogged(e)); }
+  }
+  private async checkRaw(step: Step): Promise<CheckResult> {
     await this.ensureTab(step);
     if (this.o.mode === 'spot') return { ok: true };
     const r: CheckResult = await this.o.sendToTab(this.tabId!, { type: 'check', step });
     this.lastCandidates = !r.ok && Array.isArray((r as any).candidates) ? (r as any).candidates : [];
-    this.o.onCheck?.(step, r);
-    return r;
+    const out: CheckResult = r.ok ? r : { ...r, reason: plainLogged(r.reason) };
+    this.o.onCheck?.(step, out);
+    return out;
   }
 
   async run(step: Step): Promise<void> {
+    try { await this.runRaw(step); } catch (e) { throw new Error(plainLogged(e)); }
+  }
+  private async runRaw(step: Step): Promise<void> {
     const id = this.tabId!;
     try {
       if (this.o.mode === 'spot') {

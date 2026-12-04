@@ -3,8 +3,9 @@ import type { Skill, Step } from '../../../skeleton/src/skill.js';
 import { describeStep } from './describe.js';
 import { TabAdapter, PAGE_CHECK_TIMEOUT_MS } from './tab-adapter.js';
 import { RUN_TIMEOUT_MS, STOP_TIMEOUT_MS } from '../../../skeleton/src/safety.js';
-import { getChecks, getSettings, listJobs, saveJob, setCheck } from './storage.js';
+import { deleteCheck, deleteJob, getChecks, getSettings, listJobs, saveJob, setCheck } from './storage.js';
 import { logicPick, type Candidate } from './suggest.js';
+import { plainReason, plainLogged } from './plain-reason.js';
 import { sumPresses } from './presses.js';
 import { MORNING_ALARM, DAY_MS, nextRunAt, withFinal } from './rehearsal.js';
 
@@ -89,7 +90,7 @@ export function createBg() {
     const adapter: TabAdapter = new TabAdapter({
       sendToTab, tabId: o.tabId, settleMs: settleMs.value,
       onTab: (id) => { void sendToTab(id, { type: 'run-state', running: true, name: skill.name }).catch(() => {}); },
-      onCheck: (step, r) => { if (r.ok && typeof (r as any).presses === 'number') counted[step.id] = (r as any).presses; n = skill.steps.findIndex((x) => x.id === step.id) + 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : r.reason }); },
+      onCheck: (step, r) => { if (r.ok && typeof (r as any).presses === 'number') counted[step.id] = (r as any).presses; n = skill.steps.findIndex((x) => x.id === step.id) + 1; tell({ type: 'check', n, total: skill.steps.length, text: describeStep(step), result: r.ok ? 'ok' : plainReason(r.reason) }); },
     });
     const say = (text: string) => {
       // a job with a proof says "Done" only after it has checked the page
@@ -210,7 +211,7 @@ export function createBg() {
   /** Rehearses one job and keeps what it found (last check, and when it first broke). */
   async function checkJob(skill: Skill): Promise<RehearseOutcome> {
     const out = await rehearseJob(skill);
-    if (out.status === 'ok' || out.status === 'broken') {
+    if ((out.status === 'ok' || out.status === 'broken') && (await listJobs()).some((j) => j.id === skill.id)) {
       const at = Date.now();
       const prev = (await getChecks())[skill.id];
       const cands: Candidate[] = out.status === 'broken' ? (out as { candidates?: Candidate[] }).candidates ?? [] : [];
@@ -221,6 +222,16 @@ export function createBg() {
       if (out.status === 'broken') await tellHelper(skill.name, out.reason, suggestionText(skill, out.stepId, cands) ?? `${skill.name} broke: ${out.reason} Fix it?`);
     }
     return out;
+  }
+  /** The only code that deletes a job. A run or a morning check never calls it. */
+  async function removeJob(id: string): Promise<{ ok: boolean; name?: string; reason?: string }> {
+    const job = (await listJobs()).find((j) => j.id === id);
+    if (!job) return { ok: false, reason: "I can't find that job." };
+    if (current || rehearsing || fixEngine) return { ok: false, reason: 'I am busy. Try again in a moment.' };
+    await deleteJob(id); await deleteCheck(id);
+    // the morning check is one daily alarm for all jobs: with none left there is nothing to check
+    if ((await listJobs()).length === 0) await chrome.alarms.clear(MORNING_ALARM);
+    return { ok: true, name: job.name };
   }
   /** Every job, one after another. */
   async function rehearseAll(): Promise<Array<{ id: string; status: string }>> {
@@ -249,7 +260,7 @@ export function createBg() {
   /** Listeners for the morning check. background.ts calls this once. */
   function install() {
     chrome.alarms.onAlarm.addListener((a: any) => { void onAlarm(a); });
-    chrome.storage.onChanged?.addListener((c: any) => { if (c.settings && c.settings.newValue?.rehearseAt !== c.settings.oldValue?.rehearseAt) void scheduleMorning(); });
+    chrome.storage.onChanged?.addListener((c: any) => { if ((c.settings && c.settings.newValue?.rehearseAt !== c.settings.oldValue?.rehearseAt) || (c.jobs && (c.jobs.newValue?.length ?? 0) > (c.jobs.oldValue?.length ?? 0))) void scheduleMorning(); });
     // a keepalive port from a page or the panel holds the worker open while a job runs; nothing to do with it
     chrome.runtime.onConnect?.addListener(() => {});
     void scheduleMorning();
@@ -297,7 +308,7 @@ export function createBg() {
       return { ok: true };
     } catch (e) {
       tell({ type: 'fix-state', text: '' });
-      return { ok: false, reason: e instanceof Error && e.message ? e.message : 'I could not open the page.' };
+      return { ok: false, reason: e instanceof Error && e.message ? plainLogged(e) : 'I could not open the page.' };
     } finally { fixEngine = null; }
   }
   /** The one step was shown: replace just that step, rehearse the whole job again, and say how long it took. */
@@ -387,7 +398,7 @@ export function createBg() {
   const NTFY_FAILED = "I couldn't reach your helper's phone. I showed a notification instead.";
   const ntfyMs = { value: 5000 };
   async function tellHelper(job: string, reason: string, text?: string, say?: (t: string) => void): Promise<'ok' | 'off' | 'failed'> {
-    const message = text ?? `${job}: ${reason}`;
+    const message = text ?? `${job}: ${plainReason(reason)}`;
     try {
       await chrome.notifications.create(`sio-${Date.now()}`, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), title: 'Show It Once needs help', message, priority: 2 });
     } catch { /* the notification is best effort */ }
@@ -482,6 +493,7 @@ export function createBg() {
       }
       case 'fix-start': return fixStart(String(msg.id));
       case 'fix-use': return fixUse(String(msg.id), String(msg.candidateId));
+      case 'delete-job': return removeJob(String(msg.id));
       case 'rehearse-all': return { results: await rehearseAll() };
       case 'choice': pending?.(String(msg.id) as Choice); return { ok: true };
       case 'stop': await stopRun(); return { ok: true };

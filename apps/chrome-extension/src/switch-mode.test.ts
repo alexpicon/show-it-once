@@ -33,7 +33,7 @@ describe('switch mode', () => {
     box.checked = true; box.dispatchEvent(new Event('change')); await flush();
     const dlg = host(t.doc)!.shadowRoot!.querySelector('[role=dialog]')!;
     expect(dlg.getAttribute('aria-label')).toContain('Choose a job');
-    expect(host(t.doc)!.shadowRoot!.querySelectorAll('[role=option]')).toHaveLength(2);
+    expect(host(t.doc)!.shadowRoot!.querySelectorAll('[role=option]')).toHaveLength(4);
     box.checked = false; box.dispatchEvent(new Event('change')); await flush();
     expect(host(t.doc)).toBeNull();
   });
@@ -91,6 +91,6 @@ describe('switch mode', () => {
     Object.defineProperty(t.doc, 'defaultView', { value: { matchMedia: () => ({ matches: true }) } });
     vi.useFakeTimers(); key(t.doc, ' ');
     expect(host(t.doc)!.shadowRoot!.querySelector('.bar')).toBeNull();
-    expect(host(t.doc)!.shadowRoot!.querySelector('[role=status]')!.textContent).toContain('item 1 of 2');
+    expect(host(t.doc)!.shadowRoot!.querySelector('[role=status]')!.textContent).toContain('item 1 of 4');
   });
 });
