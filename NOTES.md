@@ -216,3 +216,17 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - All 15 fixes done, each with its own test (arm pytest 154, TypeScript all green); P0 tests were written failing first.
 - Safety: no serial port, no lerobot import, speed caps unchanged (only a lower SLOW_SPEED added); STOP works in teach, slow, Try again and the card.
 - Nothing pushed; stayed on arm-upgrades.
+
+## Step 20: arm motion fixes (first real run)
+- Spec in `.kiro/specs/arm-motion/`, one commit per task, tests green before each, nothing pushed. Done on the `arm-upgrades` worktree (`kiroween-2026-arm`), the same repo as `kiroween-2026`.
+- Task 1: `clamp_delta` scales the whole move by one factor, so joints arrive together on the straight line (`test_motion_sync.py`).
+- Task 2: path holds 6 values, no end grip step for new jobs; `closing_ends` finds finished closing moves (closed by more than 10, then stops) and runs `grip_check` there (`test_gripper_path.py`). Old 5-value jobs and the grip step still run. Choice: the check reads the follower right after the point is reached, as the old grip step did.
+- Task 3: `params.times` (seconds since teaching started); a timed run counts ticks, so a fast test tick replays quickly; a pause in the job takes its time; a capped segment shifts the rest later; `speed` if present is an extra cap; timeouts include the ramp allowance and each segment at least as long as the caps allow; the engine asks the adapter `isSlow()` (`test_taught_pace.py`, `arm-timeout.test.ts`).
+- Task 4: teaching already followed the leader every tick through `clamp_delta`; the new cap makes it keep up (`test_teach_follow.py`). Committed after task 5 because its 60 deg/s hand needs the 120 cap.
+- Task 5: caps 120 / 100 / 20 / 30, SLOW 10 deg/s; `arm-safety.md`, `safety.ts` mirrors, README and cap tests updated.
+- Pre-existing, not touched: `test_ready.py::test_cli_check_fake_prints_lines_and_ready` fails here because the local gitignored `arm-marks.json` (real marks) is read; it passes without that file.
+
+### Step 20 summary
+- Joints move together, the gripper is recorded and replayed (grabbed-air check kept), runs follow the taught pace (slow = 3x), teaching keeps up with the leader.
+- New caps 120 / 100 / 20 / 30 deg/s in `motion.py`, `safety.ts`, `arm-safety.md`; all tests green except the one pre-existing marks-file failure; fake arm only, nothing moved a real arm.
+- Not checked on the real arm: the gripper settling before the grab check, the real speed of a taught pace, and how the 120 cap feels.
