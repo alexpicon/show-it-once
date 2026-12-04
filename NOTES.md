@@ -329,3 +329,11 @@ Step 41: release-captain ran headless once: Playwright MCP and all three subagen
 - Step 42: Settings controls now 48 px on the arm page (also before the arm connects, since controls only move into Settings once connected); "Teaching chase" bullet in arm-safety.md; reviewer marks "Allowed by arm-safety.md".
 - Re-ran release-captain against our own vite on :5176 (:5173 serves another worktree, :8765 is not ours, left alone); the auditor's first page load tried ws 8765 and got 403, no command sent. Still open from the new reports: Space swallowed on checkbox/STOP (`typesSpace`), `ready.py:76-78` start-spot decode message, extra live regions.
 - Step 42 summary: 3 commits (sizes, steering/agent, sizes before connect) plus reports commit; web tests 266 green; arm code untouched.
+
+- Step 43: apps/home-switch (action `call`, webhook adapter), in workspaces. check() uses HEAD (a GET could trigger the device); any reply counts as reachable. Failures in run() throw Error(plain reason); STOP throws "Stopped.". Params carry an optional `device` ("the lamp") for the spoken reasons. Token/host list: gitignored apps/home-switch/home-switch.local.json (example file beside it).
+- Not done on purpose: `call` is not in the owners map in skeleton/src/routing-adapter.ts (skeleton/src is off limits). Needed only for mixed jobs; a single-adapter job works without it.
+- Step 43 summary: home-switch built from new-adapter.sh, tests written first (failed 9, then green). home-switch 11 tests; full npm test 75+26+57+266+11+144+11 green. skeleton/src untouched, nothing committed.
+
+- Step 44: reviewed home-switch. One fix, test first: fetch now uses redirect:'manual', so a reply can't send a call past the allowed-host list. Everything else matched ADAPTER.md; skeleton/src diff empty. Spec written after the fact in .kiro/specs/home-switch/. README: layout row, real-arm paragraph, Mark the spots; the calibration "setup screen isn't built yet" line is the switch-speed setup, left as is. No test hung.
+- Step 44 summary: 2 commits (adapter, spec+README+NOTES), not pushed, on main.
+- Step 44 summary: home-switch 12 tests green, other workspaces green (75+26+57+266+144+11 before the fix, unchanged).

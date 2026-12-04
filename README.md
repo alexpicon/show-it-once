@@ -27,6 +27,7 @@ npm workspaces monorepo, TypeScript + Vite, plain DOM. No UI framework.
 | `apps/arm-helper/` | App 1. The SO-101 adapter (TS) plus a Python websocket service (`service/`) with the camera and grip checks. |
 | `apps/screen-helper/` | App 2. Teaches by role + accessible name, checks before each click, and has three demo pages. |
 | `apps/help-chime/` | App 3, built from the scaffold. One action, `alert`: a loud tone and "I need help". Says "I can't play sound" if audio isn't there. |
+| `apps/home-switch/` | Built by the adapter-builder agent. One action, `call`: sends a web request to a smart-home device, checks it first, stops it on STOP. Tokens stay in a gitignored local file. |
 | `web/` | The live link. The menu (space bar = switch, Escape = STOP), the screen demos, and the arm skills as recorded clips with step and check logs. |
 
 ## Mixed jobs
@@ -86,16 +87,16 @@ python -m venv .venv && .venv/bin/pip install websockets pytest pytest-asyncio
 
 ### Arm service with the real arm
 
-Heads up: I haven't run this on hardware yet. The code is written and tested against stubs only.
+This has run on the real SO-101 since 2026-12-03. The helper teaches by moving the leader arm, the job replays with one press, and the camera checks the start and drop-off spots. A Done card shows before and after pictures, a Can't run card says why it stopped, and STOP is always there. Tests still only use the fake arm.
 
 1. Set `ARM_PORT` (follower serial port) and `LEADER_PORT` (leader serial port). Calibration ids are `follower` and `leader`, same as in `arm.sh`.
 2. Optionally set `ARM_ID`, `LEADER_ID`, and `CAMERA_INDEX`.
-3. Set all four of `MARK_X`, `MARK_Y`, `MARK_W`, `MARK_H`. The camera check refuses to run without them.
+3. Mark the spots on the page (saved in the gitignored `arm-marks.json`), or set all four of `MARK_X`, `MARK_Y`, `MARK_W`, `MARK_H`. The camera check refuses to run without a mark.
 4. Run `server.py` without `--fake`.
 5. Set the foot pedals to send Space (the switch) and Escape (STOP).
 6. Start the web app with `npm run dev -w web` and open `http://localhost:5173/arm.html`. Teach a job, name it, and run it on the real arm. The service only accepts connections from that page's origin.
 
-Speed in a step is a 0..1 fraction of the Python cap in `motion.py`. Replay defaults to 10 deg/s and the first move to 8 deg/s. More detail is in `apps/arm-helper/README.md`.
+Speed in a step is a 0..1 fraction of the Python cap in `motion.py`. Speed caps and defaults are in `motion.py` and `.kiro/steering/arm-safety.md`. More detail is in `apps/arm-helper/README.md`.
 
 ## My Kiro team
 
@@ -127,7 +128,7 @@ All the project code is new, written for this hackathon. I did not reuse my old 
 
 I built the whole thing in Kiro, starting from my plan.
 
-- **Specs:** `.kiro/specs/{skeleton,screen-helper,arm-helper,live-link,round-2}` each hold requirements, design, and tasks. I built each piece task by task from them.
+- **Specs:** `.kiro/specs/{skeleton,screen-helper,arm-helper,live-link,round-2,home-switch}` each hold requirements, design, and tasks. I built each piece task by task from them.
 - **Bugfix spec:** after the first build I reviewed it before touching the real arm and found 11 problems. I wrote them up in `.kiro/specs/arm-ready-fixes/` (current behavior, expected behavior) and had Kiro fix them. The big ones: teaching never read the leader arm, the engine swallowed adapter error messages, and the camera check guessed when no mark was set. Details are in `NOTES.md`.
 - **Steering:** `.kiro/steering/` has product, tech, and accessibility rules, so Kiro followed them without me repeating them.
 - **Hooks:** `.kiro/hooks/` runs tests on save, an accessibility review when UI files change, a secrets scan before `git commit`, and a skill-format check on the adapters. The `/new-adapter` steering file (manual inclusion, not a hook) scaffolds a new adapter.
