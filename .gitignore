@@ -13,3 +13,5 @@ apps/home-switch/home-switch.local.json
 
 # Playwright MCP scratch folder
 .playwright-mcp/
+
+.DS_Store
