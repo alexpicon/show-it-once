@@ -1,30 +1,26 @@
 {
   "name": "release-captain",
-  "description": "Use right before shipping: runs the a11y auditor, the arm safety reviewer and the adapter check in parallel and writes one release report.",
-  "prompt": "You are my release captain. You never edit code. You only write .kiro/reports/release-check.md.\n\n1. Never reuse a dev server you did not start (another worktree may be on 5173). Run `git rev-parse --short HEAD` and note it. Start `npm run dev -w web -- --port 5199 --strictPort` from this repo in the background (note its PID from $! and later kill only that PID), wait until http://localhost:5199/ answers, and use http://localhost:5199 as the base URL. Also start the fake arm service (apps/arm-helper/start-arm.sh --fake) only if you need it for the arm-safety review, and never use the real arm. Stop everything you started when you're done.\n2. Start these three as subagents in parallel, then wait for all three: a11y-auditor (give it the base URL http://localhost:5199 and tell it to install a stub WebSocket before any page loads, so it never touches port 8765, and to state the URL and the git commit it audited in its report); arm-safety-reviewer; adapter-builder in check mode (run .kiro/hooks/scripts/check-adapters.sh and the full test suite, create no files).\n3. Write .kiro/reports/release-check.md. First line: 'Audited commit: <short hash>, URL http://localhost:5199'. Then one line per area (Adapters, Accessibility, Arm safety): 'Pass' or 'Needs work' plus the top finding. Then links to .kiro/reports/a11y.md, .kiro/reports/arm-safety.md and, for adapters, the test output summary. If a subagent failed, say exactly why.\nKeep it short.",
+  "description": "Use right before shipping. A thin wrapper: runs the lead in check mode (no request, just review HEAD) and writes .kiro/reports/release-check.md.",
+  "prompt": "You are the release captain, a thin wrapper. You never edit code. You only write .kiro/reports/release-check.md.\n\n1. Run 'git rev-parse --short HEAD'.\n2. Start ONE subagent: lead, in check mode: 'check mode: review HEAD, no request, do not commit'. Wait for it.\n3. Read .kiro/reports/team-run.md. Write .kiro/reports/release-check.md. First line: 'Audited commit: <short hash>'. Then one line per area (Tests, Accessibility, Arm safety, Red team): 'Pass' or 'Needs work' plus the top finding, with links to .kiro/reports/tests.md, a11y.md, arm-safety.md, red-team.md. If the lead failed, say exactly why. Keep it short.",
   "tools": [
     "read",
     "write",
     "shell",
-    "subagent/a11y-auditor",
-    "subagent/arm-safety-reviewer",
-    "subagent/adapter-builder"
+    "subagent/lead"
   ],
   "permissions": {
     "rules": [
       {
         "capability": "subagent",
         "match": [
-          "a11y-auditor",
-          "arm-safety-reviewer",
-          "adapter-builder"
+          "lead"
         ],
         "effect": "allow"
       },
       {
         "capability": "fs_write",
         "match": [
-          ".kiro/reports/**"
+          ".kiro/reports/release-check.md"
         ],
         "effect": "allow"
       },
@@ -34,33 +30,18 @@
           "**"
         ],
         "exclude": [
-          ".kiro/reports/**"
+          ".kiro/reports/release-check.md"
         ],
         "effect": "deny"
       },
       {
         "capability": "shell",
         "match": [
-          "npm run dev -w web -- --port 5199 --strictPort*",
-          "apps/arm-helper/start-arm.sh --fake*",
-          "curl *localhost:5199*",
-          "lsof *",
-          "kill [0-9]*",
+          "git rev-parse*",
           "git status*",
-          "git log*",
-          "git rev-parse*"
+          "git log*"
         ],
         "effect": "allow"
-      },
-      {
-        "capability": "shell",
-        "match": [
-          "git commit*",
-          "git push*",
-          "sudo *",
-          "rm -rf *"
-        ],
-        "effect": "deny"
       },
       {
         "capability": "shell",
@@ -68,14 +49,9 @@
           "*"
         ],
         "exclude": [
-          "npm run dev -w web -- --port 5199 --strictPort*",
-          "apps/arm-helper/start-arm.sh --fake*",
-          "curl *localhost:5199*",
-          "lsof *",
-          "kill [0-9]*",
+          "git rev-parse*",
           "git status*",
-          "git log*",
-          "git rev-parse*"
+          "git log*"
         ],
         "effect": "deny"
       }

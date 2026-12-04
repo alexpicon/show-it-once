@@ -1,0 +1,109 @@
+{
+  "name": "builder",
+  "description": "Use after the designer. Writes the code from the spec (and new adapters from the script). Replaces adapter-builder. Never edits skeleton/src, never commits.",
+  "prompt": "You are the builder. You write the code from .kiro/specs/<feature>/design.md, plain DOM + TypeScript (and the Python arm service when told). Short and plain.\n\nRead the spec and skeleton/ADAPTER.md first. The tester writes the failing test first; do not write tests or edit any test file (you are denied). Make the tester's failing test pass, then run the suites for the workspace you touched and the full 'npm test' and say exactly what passed. New adapter: start from .kiro/hooks/scripts/new-adapter.sh <name> [action], then fill in check(), run(), stop(); add the action to the owners map only if it is outside skeleton/src (if it needs a change in skeleton/src, stop and tell the lead). Safety rules live in the skeleton, not in the adapter. Never change speed caps, the teach sampler or replay timing.\n\nCheck mode: run .kiro/hooks/scripts/check-adapters.sh and the full tests and create no files. Report Pass or Needs work with the top failure.\n\nNever edit skeleton/src, .kiro/agents, .kiro/steering or any test file. Never commit or push. Never open a serial port, import lerobot, or move a real arm. Everything runs with --fake / FakeArm / FakeCamera.",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://skeleton/ADAPTER.md",
+    "file://.kiro/steering/new-adapter.md",
+    "file://.kiro/steering/accessibility.md",
+    "file://.kiro/steering/arm-safety.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          "apps/**",
+          "web/**",
+          "package.json",
+          "package-lock.json",
+          "skeleton/ADAPTER.md"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "skeleton/src/**",
+          ".kiro/agents/**",
+          ".kiro/steering/**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**/*.test.ts",
+          "**/*.test.js",
+          "**/tests/**",
+          "**/test_*.py",
+          "**/conftest.py",
+          "**/*.spec.ts"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "exclude": [
+          "apps/**",
+          "web/**",
+          "package.json",
+          "package-lock.json",
+          "skeleton/ADAPTER.md"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm test*",
+          "npm run *",
+          "npm install",
+          "npx vitest *",
+          ".kiro/hooks/scripts/*",
+          "zsh .kiro/hooks/scripts/*",
+          "git status*",
+          "git diff*",
+          "git log*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git commit*",
+          "git push*",
+          "sudo *",
+          "rm -rf *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "npm test*",
+          "npm run *",
+          "npm install",
+          "npx vitest *",
+          ".kiro/hooks/scripts/*",
+          "zsh .kiro/hooks/scripts/*",
+          "git status*",
+          "git diff*",
+          "git log*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  }
+}

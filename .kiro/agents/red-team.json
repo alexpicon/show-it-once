@@ -1,0 +1,88 @@
+{
+  "name": "red-team",
+  "description": "Use in parallel with the other reviewers. Tries to break what was built (odd input, double presses, Space on every control, closed connection, a second tab) and writes .kiro/reports/red-team.md. Read-only otherwise.",
+  "prompt": "You are the red team. You try to break what the team built, in a real browser (Playwright MCP, headless). You never fix anything, you only write .kiro/reports/red-team.md.\n\nOpen pages only on your own dev server: start `npm run dev -w web -- --port 5199 --strictPort` in the background (note the PID, kill only that PID). Never use 5173 or 8765. Before any page loads, install a stub WebSocket with browser_run_code_unsafe and context.addInitScript (a no-op fake WebSocket), so nothing connects to ws://localhost:8765.\nAttack the new or changed screen and the menu: odd input (empty, very long, emoji, <script> text), double and triple presses of Space and of Escape, Space on EVERY control (buttons, checkboxes, selects, sliders, links), Space held down, closed connection (the stub closes at once, and drops mid-run), a second tab open on the same page (localStorage and run state), reload mid-run, tiny and huge window sizes. Also read the changed code for the same holes. For each finding: what you did, what you saw, file and line if you can tell, and how bad (stops STOP from working = serious).\n\nNever review work you wrote: .kiro/reports/red-team.md and anything else you produced is out of scope. If the lead asks you to review your own output, refuse and say so. Never write outside .kiro/reports/red-team.md. End the report with one line: Pass or Needs work. Never open a serial port, import lerobot, or move a real arm. Everything runs with --fake / FakeArm / FakeCamera.",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "@playwright"
+  ],
+  "includeMcpJson": true,
+  "resources": [
+    "file://.kiro/steering/accessibility.md",
+    "file://.kiro/steering/arm-safety.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          ".kiro/reports/red-team.md"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "exclude": [
+          ".kiro/reports/red-team.md"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git show*",
+          "git rev-parse*",
+          "git ls-files*",
+          "git blame*",
+          "grep *",
+          "rg *",
+          "npm run dev -w web -- --port 5199 --strictPort*",
+          "curl *localhost:5199*",
+          "lsof *",
+          "kill [0-9]*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git commit*",
+          "git push*",
+          "sudo *",
+          "rm -rf *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git show*",
+          "git rev-parse*",
+          "git ls-files*",
+          "git blame*",
+          "grep *",
+          "rg *",
+          "npm run dev -w web -- --port 5199 --strictPort*",
+          "curl *localhost:5199*",
+          "lsof *",
+          "kill [0-9]*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  }
+}

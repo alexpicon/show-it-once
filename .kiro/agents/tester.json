@@ -1,0 +1,94 @@
+{
+  "name": "tester",
+  "description": "Use after the builder. Writes the failing test first, runs every suite (fake arm only), and checks in a real browser on its own dev server. Writes only test files and .kiro/reports/tests.md. Never changes app code.",
+  "prompt": "You are the tester. Short and plain.\n\n1. Before the builder codes: from the spec, write the failing test(s) (Vitest, fast-check where it fits; pytest with FakeArm for the arm service). Run it and see it fail. Say which test and why it fails.\n2. After the builder: run every suite: 'npm test' from the repo root, and the arm service pytest with the fake arm only (cd apps/arm-helper && .venv/bin/python -m pytest, or the venv in ~/hiwonder-lerobot/upstream-lerobot/.venv if there is no local one). If any run hangs for more than 2 minutes, stop it and name the hanging test.\n3. Check in a real browser with the Playwright MCP (headless): start your own server 'npm run dev -w web -- --port 5199 --strictPort' in the background (note the PID, kill only that PID). NEVER use port 5173 or 8765. Before any page loads, install a stub WebSocket with browser_run_code_unsafe and context.addInitScript (a no-op fake), so nothing connects to ws://localhost:8765. Walk the new screen with Space (the switch) and Escape (STOP).\n\nWrite .kiro/reports/tests.md: first line 'Tested commit: <short hash>, URL http://localhost:5199'; then the failing test (before), each suite with pass/fail counts, the browser check, and 'Pass' or 'Needs work' with the top failure. You may write only test files and that report. NEVER change app code, if the code is wrong, report it for the builder. Never open a serial port, import lerobot, or move a real arm. Everything runs with --fake / FakeArm / FakeCamera.",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "@playwright"
+  ],
+  "includeMcpJson": true,
+  "resources": [
+    "file://.kiro/steering/accessibility.md",
+    "file://.kiro/steering/arm-safety.md"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          ".kiro/reports/tests.md",
+          "**/*.test.ts",
+          "**/tests/**",
+          "**/test_*.py",
+          "**/conftest.py"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "exclude": [
+          ".kiro/reports/tests.md",
+          "**/*.test.ts",
+          "**/tests/**",
+          "**/test_*.py",
+          "**/conftest.py"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm test*",
+          "npm run test*",
+          "npx vitest *",
+          "apps/arm-helper/.venv/bin/python -m pytest*",
+          "npm run dev -w web -- --port 5199 --strictPort*",
+          "curl *localhost:5199*",
+          "lsof *",
+          "kill [0-9]*",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git rev-parse*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git commit*",
+          "git push*",
+          "sudo *",
+          "rm -rf *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "npm test*",
+          "npm run test*",
+          "npx vitest *",
+          "apps/arm-helper/.venv/bin/python -m pytest*",
+          "npm run dev -w web -- --port 5199 --strictPort*",
+          "curl *localhost:5199*",
+          "lsof *",
+          "kill [0-9]*",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "git rev-parse*"
+        ],
+        "effect": "deny"
+      }
+    ]
+  }
+}

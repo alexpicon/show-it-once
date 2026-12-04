@@ -100,16 +100,22 @@ Speed in a step is a 0..1 fraction of the Python cap in `motion.py`. Speed caps 
 
 ## My Kiro team
 
-Four Kiro agents in `.kiro/agents/`, plus a Playwright MCP server (headless) in `.kiro/settings/mcp.json`.
+Eight Kiro agents in `.kiro/agents/` work like a small product team, plus a Playwright MCP server (headless) in `.kiro/settings/mcp.json`. Each agent's limits are permission rules, not just its prompt.
 
-- **adapter-builder**: builds a new adapter from the script, failing skill-format test first, never touches `skeleton/src`.
-- **a11y-auditor**: opens the live link pages in a browser and checks them against the accessibility rules. Reports only.
-- **arm-safety-reviewer**: reviews arm code against the safety rules (speed caps, STOP, fake-only tests). Reports only.
-- **release-captain**: runs the other three in parallel before I ship and writes `.kiro/reports/release-check.md`.
+| Role | What it does | What it can't do |
+|---|---|---|
+| lead | Takes one request, runs designer, builder, tester, then the three reviewers, sends a "Needs work" back to builder once, writes `.kiro/reports/team-run.md`, commits | Write app code (by prompt), push, touch `skeleton/src`, `.kiro/agents`, `.kiro/steering` |
+| designer | Writes the screen spec in `.kiro/specs/<feature>/design.md` | Write anywhere else, run shell commands |
+| builder | Writes the code from the spec | Edit `skeleton/src`, steering, agents or tests; commit; open a serial port |
+| tester | Writes the failing test first, runs every suite (fake arm), checks in a browser on port 5199 | Change app code; write anything but test files and `.kiro/reports/tests.md` |
+| accessibility-checker | Audits the rendered pages in a browser | Write anything but `.kiro/reports/a11y.md` |
+| arm-safety | Reviews arm code against the safety rules | Write anything but `.kiro/reports/arm-safety.md` |
+| red-team | Tries to break it: odd input, double presses, Space on every control, closed connection, second tab | Fix anything; review its own work |
+| release-captain | Runs the lead in check mode on HEAD, writes `.kiro/reports/release-check.md` | Edit code |
 
 ```
+kiro-cli chat --no-interactive --agent lead "<one request>"
 kiro-cli chat --no-interactive --agent release-captain "check the release"
-kiro-cli chat --no-interactive --agent adapter-builder "build a new adapter called lamp"
 ```
 
 ## Libraries and pre-existing code
