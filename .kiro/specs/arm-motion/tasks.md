@@ -18,3 +18,11 @@
 
 - [x] 11. Teaching follows the clock: each tick the allowed step is speed x real time since the last tick (at most 0.1 s), still through `clamp_delta` (new `dt` argument; the speed caps are unchanged). Test: `apps/arm-helper/tests/test_teach_clock.py`.
 - [x] 12. The first move of teaching ends when every joint (gripper too) is within 3 of the leader, or after it ran as long as its starting distance needs at FIRST_MOVE_SPEED, whichever is first. Test: `apps/arm-helper/tests/test_teach_first_move.py`.
+
+## Teleoperate-style teaching, no Slow mode on the page (step 23)
+
+- [x] 13. After the ramped first move, teaching sends the leader's pose straight to the follower each tick, at teleoperate's 60 per second, with one leader read and one send per tick. Test: `apps/arm-helper/tests/test_teach_direct.py`.
+- [ ] 14. The follower is created without `max_relative_target`, like `arm.sh teleop`. Test: `test_so101_leader.py`.
+- [ ] 15. Runs read the follower once at the start and nothing per tick. Test: `test_taught_pace.py`.
+- [ ] 16. arm.html has no Slow mode box or note, the service defaults slow off, `set_slow` stays. Test: `web/src/arm-ready-fixes.test.ts`, `test_slow_service.py`.
+- [ ] 17. `arm-safety.md` and the README say teleoperate-style teaching and no Slow mode on the page.

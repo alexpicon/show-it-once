@@ -40,6 +40,7 @@ R_NO_AFTER = "I saved the job, but I couldn't take the after picture."
 R_NOTHING_MOVED = "Nothing moved. Move the leader arm through the job, then stop teaching."
 SETTLE_EVERY, SETTLE_WITHIN, SETTLE_MAX = 0.05, 0.5, 0.3  # seconds, units, seconds: gripper settling before the grab check
 MIN_MOVE = 1.0  # a joint (degrees) or the gripper (0-100) must travel at least this much, else nothing moved
+TEACH_PERIOD = 1 / 60  # lerobot-teleoperate's default fps is 60
 FIRST_MOVE_DONE = 3.0  # degrees (gripper: units): the first move ends when every joint is this close to the leader
 R_TEACHING = "I'm learning a job right now. Stop teaching first."
 # ARM_MARKS_FILE lets tests point at a temporary file instead of the real, gitignored arm-marks.json
@@ -196,12 +197,12 @@ class Service:
         await self._status(ws, "recording")
 
     async def _sample(self, ws) -> None:
-        # The recording is the leader. The follower copies it one capped step per tick: the first move to
-        # the leader's pose at FIRST_MOVE_SPEED, then at the normal cap. Steps follow the clock. Never a jump.
+        # The recording is the leader. The follower copies it like lerobot-teleoperate: a ramped first move
+        # to the leader's pose (FIRST_MOVE_SPEED, through clamp_delta, never a jump), then the leader's pose each tick.
         follower = list(self.arm.read_joints())
         t0 = last = time.monotonic()
         virtual = self.tick < TICK_S  # fast tests: each tick counts as TICK_S, like replay
-        speed, arrived, first_time, first_need = FIRST_MOVE_SPEED, False, 0.0, None
+        speed, arrived, first_time, first_need = FIRST_MOVE_SPEED, False, 0.0, None  # speed: the first move only
         while True:
             now = time.monotonic()
             dt = TICK_S if virtual else min(now - last, 0.1)  # real time since the last tick, a stall never jumps
@@ -218,13 +219,15 @@ class Service:
             self.times.append(time.monotonic() - t0)
             if first_need is None:  # how long the first move needs for the distance it started with
                 first_need = max(abs(a - b) for a, b in zip(follower, leader)) / FIRST_MOVE_SPEED
-            follower = clamp_delta(follower, leader, speed * dt, dt)
+            # like lerobot-teleoperate: after the first move the leader's pose goes straight to the follower
+            follower = leader if arrived else clamp_delta(follower, leader, speed * dt, dt)
             self.arm.follow(follower)
             first_time += dt
             # first move ends when close (3 degrees or units), or when it has run as long as it needed
             if not arrived and (first_time >= first_need or all(abs(a - b) <= FIRST_MOVE_DONE for a, b in zip(follower, leader))):
-                arrived, speed = True, JOINT_MAX_SPEED
-            await asyncio.sleep(self.tick)
+                arrived = True
+            # teleoperate runs at 60 fps and waits out the rest of each period
+            await asyncio.sleep(self.tick if virtual else max(0.0, TEACH_PERIOD - (time.monotonic() - now)))
 
     async def record_stop(self, ws) -> None:
         if not (self.sampler and not self.sampler.done()):
