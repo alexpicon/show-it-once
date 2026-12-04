@@ -22,3 +22,10 @@
 - [x] 14. `test_hw_import_guard.py` uses a stub `lerobot` and skips when the real one is importable.
 - [x] 15. `call` routes to `home-switch` in `DEFAULT_OWNERS` (test: `skeleton/src/routing-adapter.test.ts`).
 - [x] 16. Re-run release-captain and commit the reports.
+
+## Fixes from the step 45 findings
+
+- [x] 17. `release-captain` starts its own `npm run dev -w web -- --port 5199 --strictPort`, never reuses another dev server, gives `a11y-auditor` that URL, stops it at the end; the auditor stubs WebSocket before any page loads and both reports name the audited URL and commit (`release-check.md` has it first).
+- [x] 18. Real arm rejects `--tick` below 0.02 at startup ("--tick below 0.02 is only for --fake."); `--fake` keeps any tick (test: `tests/test_tick_guard.py`).
+- [x] 19. `#sio-list` has a real 64 px minimum height, so its focus ring surrounds an area (test: `web/src/sio-list-focus.test.ts`).
+- [x] 20. Run release-captain once and commit the reports.
