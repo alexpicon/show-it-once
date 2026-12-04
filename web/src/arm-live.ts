@@ -7,6 +7,7 @@ import { validateSkill, type Json, type Skill, type Step } from '../../skeleton/
 import { hideCard, showDone, showFailed } from './arm-card.js';
 import type { Proof } from '../../apps/arm-helper/src/adapter.js';
 import { mountCameraSetup } from './arm-camera.js';
+import { mountHero, stateChip } from './arm-hero.js';
 import type { Box, Frame, Picture } from '../../apps/arm-helper/src/protocol.js';
 import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
 import { renderStatusBar } from './statusbar.js';
@@ -142,9 +143,10 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       row.setAttribute('aria-label', bad ? `${name}, needs a fix` : name);
     }
   };
-  const showCheck = () => { checkStatus.textContent = describeArm(armCheck, nowDate()); };
+  const showCheck = () => { checkStatus.textContent = describeArm(armCheck, nowDate()); hero?.setState(stateChip(armCheck)); };
   const jobMarks = () => saved.flatMap((k) => { const m = k.steps.find((x) => x.expect && x.expect.mark)?.expect.mark; return m ? [{ id: k.id, mark: m as Json }] : [{ id: k.id }]; });
   let checking = false;
+  let hero: ReturnType<typeof mountHero> | null = null;
   /** Reads only. Nobody is told by speech unless `spoken` (a person pressed the button). */
   async function checkArm(spoken: boolean) {
     if (!adapter.ready || checking) return;
@@ -190,7 +192,11 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   // ---- Set up the camera ---------------------------------------------------
   if (adapter.picture && adapter.marks) {
     const cam = { picture: () => adapter.picture!(), marks: (set?: { start?: Box; drop?: Box }) => adapter.marks!(set) };
-    mountCameraSetup(doc, cam, () => void checkArm(false));
+    const camPanel = need(doc, 'cam-panel');
+    // the hero asks for no picture while teaching, running or while the setup panel is open
+    hero = mountHero(doc, { picture: cam.picture, marks: () => cam.marks() }, { busy: () => teaching || running || !camPanel.hidden });
+    hero.setState(stateChip(armCheck));
+    mountCameraSetup(doc, cam, () => { void hero?.reloadMarks(); void checkArm(false); });
   } else { need(doc, 'arm-camera').hidden = true; need(doc, 'cam-open').hidden = true; }
 
   // ---- Tell my helper (ntfy, only if a topic is set) ----------------------------

@@ -61,7 +61,7 @@ describe('camera panel', () => {
   });
 
   it('Take a new picture asks again; Save with nothing drawn says so; a service error is spoken in the panel', async () => {
-    const arm = fakeArm(); bootArm(arm); await flush();
+    const arm = fakeArm(); bootArm(arm); await flush(); arm.calls.length = 0; // the hero took its own picture first
     click('cam-open'); await flush(); click('cam-new'); await flush();
     expect(arm.calls.filter((c: string) => c === 'picture').length).toBe(2);
     click('cam-save'); await flush();

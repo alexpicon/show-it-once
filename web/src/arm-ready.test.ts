@@ -16,14 +16,14 @@ describe('is the arm OK', () => {
 
   it('never moves: a check sends no run, check or stop', async () => {
     const arm = fakeArm(); bootArm(arm); await flush(); click('arm-check-btn'); await flush();
-    expect(arm.calls.filter((c: string) => c !== 'ready')).toEqual([]);
+    expect(arm.calls.filter((c: string) => c !== 'ready' && c !== 'picture')).toEqual([]);
   });
 
   it('runs the morning check by itself at 7:00 and shows Ready', async () => {
     const arm = fakeArm(); bootArm(arm); await flush();
     arm.calls.length = 0;
     vi.advanceTimersByTime(31_000); await flush();
-    expect(arm.calls).toEqual(['ready']);
+    expect(arm.calls.filter((c: string) => c !== 'picture')).toEqual(['ready']);
     expect(text('arm-check-status')).toBe('Checked today 7:00 · Ready');
   });
 
