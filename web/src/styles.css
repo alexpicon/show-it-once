@@ -101,6 +101,7 @@ footer p { max-width: 70ch; }
 .sio-honest { border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 16px 4px 0; color: var(--quiet); font-size: 0.9rem; margin: 16px 0 0; }
 .sio-live { position: absolute; left: -9999px; }
 .sio-menu button { min-height: 48px; border: 1px solid #8d8a7e; border-radius: 10px; background: var(--panel); color: var(--ink); }
+#sio-list { min-height: 64px; }
 #sio-list:focus-visible { outline: 4px solid var(--ring); outline-offset: 4px; }
 
 .clip-wrap { position: relative; display: block; max-width: 100%; }
