@@ -64,12 +64,19 @@ export function mountCameraSetup(doc: Document, api: CameraApi, onSaved: () => v
     try {
       const p = await api.picture();
       img.src = `data:${p.mime};base64,${p.data}`; img.hidden = false;
+      if (p.w > 0 && p.h > 0) stage.style.aspectRatio = `${p.w} / ${p.h}`;
       tell('Here is the picture.');
     } catch (e) { tell(e instanceof Error && e.message ? e.message : "I can't see the camera."); }
   }
+  const close = doc.getElementById('cam-close');
+  const setOpen = (on: boolean) => {
+    panel.hidden = !on;
+    open.setAttribute('aria-expanded', String(on));
+    if (on) stage.focus(); else if (doc.activeElement === null || panel.contains(doc.activeElement) || doc.activeElement === doc.body) open.focus();
+  };
+  close?.addEventListener('click', () => setOpen(false));
   open.addEventListener('click', async () => {
-    panel.hidden = !panel.hidden;
-    open.setAttribute('aria-expanded', String(!panel.hidden));
+    setOpen(panel.hidden);
     if (panel.hidden) return;
     try { const m = await api.marks(); if (m.start) boxes.start = m.start; if (m.drop) boxes.drop = m.drop; draw(); } catch { /* no saved spots yet */ }
     await takePicture();
