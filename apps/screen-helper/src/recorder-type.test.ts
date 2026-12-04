@@ -14,7 +14,7 @@ describe('type steps', () => {
     document.querySelector('button')!.click();
     const steps = await a.record();
     expect(steps.map((s) => [s.action, s.params])).toEqual([
-      ['type', { role: 'searchbox', name: 'Search', text: 'bake off', url: 'https://a.test/' }],
+      ['type', { role: 'searchbox', name: 'Search', text: 'bake off', key: 'q', url: 'https://a.test/' }],
       ['click', { role: 'button', name: 'Go', url: 'https://a.test/' }],
     ]);
     q.value = '';

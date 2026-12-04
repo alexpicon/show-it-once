@@ -388,3 +388,8 @@ Step 41: release-captain ran headless once: Playwright MCP and all three subagen
 - Added `.github/workflows/pages.yml` (build web, deploy to Pages) and a README "Try it" line; arm.html with no service now says "The arm isn't connected here. This is the live demo." (status bar shows recordings after a failed check).
 - Checked built site with `vite preview` on 5199 and stubbed WebSocket: Demo and Studio load, no page errors. Pages must be enabled (Source: GitHub Actions) in repo settings; the URL assumes repo `show-it-once`.
 - Tests green; committed on main with tech.md trailer, not pushed.
+
+### Step 55
+- Choice: a text step now saves `key` (name attribute, then id); replay matches role+name, then key, then the single visible text field with the same placeholder first word. Combobox/searchbox inputs count as text fields. Spec: `.kiro/specs/field-match/`.
+- Step 55 summary: failing `field-match.test.ts` first, `recorder-type.test.ts` expects the new `key`; all suites green, extension built.
+- Step 55 summary: committed on main with the tech.md trailer, not pushed.

@@ -1,5 +1,5 @@
 import type { Step } from '../../../skeleton/src/skill.js';
-import { cleanLinkName, nameOf, roleOf } from './a11y.js';
+import { cleanLinkName, fieldKey, isTextField, nameOf, roleOf } from './a11y.js';
 
 export const UNNAMED_MESSAGE = "That has no name, I can't teach it.";
 export const PASSWORD_MESSAGE = "I don't record passwords.";
@@ -17,15 +17,7 @@ export interface RecorderOptions {
 
 /** Two presses on one element closer than this are one step. */
 const PRESS_MERGE_MS = 1500;
-const NON_TEXT = ['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'image', 'color', 'range', 'hidden'];
-
-/** True for text boxes and text areas (the places where a helper types). */
-export function isTextField(el: Element): boolean {
-  const tag = el.tagName.toLowerCase();
-  if (tag === 'textarea') return true;
-  if (tag !== 'input') return false;
-  return !NON_TEXT.includes((el.getAttribute('type') || 'text').toLowerCase());
-}
+export { isTextField };
 
 const SENSITIVE_WORDS = /(^|[^a-z])(card|cvc|cvv|otp)|credit.?card|security.?code|one.?time|verification.?code/i;
 const CODE_WORDS = /code|pin|digit|token|verif|secur/i;
@@ -58,6 +50,8 @@ export function sensitiveKind(el: Element): 'password' | 'card' | null {
 export function isSensitiveField(el: Element): boolean { return sensitiveKind(el) !== null; }
 export const CARD_MESSAGE = "I don't record card numbers or codes.";
 const refuse = (el: Element) => (sensitiveKind(el) === 'card' ? CARD_MESSAGE : PASSWORD_MESSAGE);
+
+const keyOf = (el: Element): Record<string, string> => { const key = fieldKey(el); return key ? { key } : {}; };
 
 export class Recorder {
   steps: Step[] = [];
@@ -94,7 +88,7 @@ export class Recorder {
     if (!name) { this.speak(UNNAMED_MESSAGE); return; }
     this.lastTyped.set(el, el.value);
     this.dropUnnamed(); // a click that only put the cursor in the box is redundant
-    this.push(roleOf(el) ?? 'textbox', name, 'type', { text: el.value }, this.fieldPoint(el));
+    this.push(roleOf(el) ?? 'textbox', name, 'type', { text: el.value, ...keyOf(el) }, this.fieldPoint(el));
   }
   private inputHandler = (ev: Event) => {
     const el = this.target(ev) as HTMLInputElement | null;
@@ -116,7 +110,7 @@ export class Recorder {
     if (!name) return;
     this.dropUnnamed();
     this.lastEnterAt = Date.now();
-    this.push(roleOf(el) ?? 'textbox', name, 'submit', {}, this.fieldPoint(el));
+    this.push(roleOf(el) ?? 'textbox', name, 'submit', keyOf(el), this.fieldPoint(el));
   };
   private handler = (ev: Event) => {
     const target = this.target(ev);

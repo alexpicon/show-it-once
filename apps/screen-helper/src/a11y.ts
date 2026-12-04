@@ -80,14 +80,49 @@ export function cleanLinkName(name: string): string {
   return out || n;
 }
 
-export function findByRoleName(root: ParentNode, role: string, name: string): Element[] {
+const NON_TEXT = ['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'image', 'color', 'range', 'hidden'];
+const TEXT_ROLES = ['textbox', 'searchbox', 'combobox'];
+
+/** True for text boxes and text areas (the places where a helper types), including inputs with role combobox or searchbox. */
+export function isTextField(el: Element): boolean {
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'textarea') return true;
+  if (tag !== 'input') return false;
+  const type = (el.getAttribute('type') || 'text').toLowerCase();
+  if (type === 'hidden') return false;
+  const role = el.getAttribute('role')?.trim().split(/\s+/)[0];
+  if (role && TEXT_ROLES.includes(role)) return true;
+  return !NON_TEXT.includes(type);
+}
+
+/** A stable key for a text field besides its spoken name: the name attribute, then the id. */
+export function fieldKey(el: Element): string {
+  if (!isTextField(el)) return '';
+  return clean(el.getAttribute('name')) || clean(el.getAttribute('id'));
+}
+
+export function findByRoleName(root: ParentNode, role: string, name: string, key = ''): Element[] {
   const want = clean(name).toLowerCase();
   const all = Array.from(root.querySelectorAll('*')).filter((el) => roleOf(el) === role);
   const exact = all.filter((el) => nameOf(el).toLowerCase() === want);
-  if (exact.length || role !== 'link') return exact;
-  // tolerant: the page's link name may carry a duration or a views tail the teaching did not
-  const clean2 = cleanLinkName(want).toLowerCase();
-  return all.filter((el) => cleanLinkName(nameOf(el)).toLowerCase() === clean2);
+  if (exact.length) return exact;
+  if (role === 'link') {
+    // tolerant: the page's link name may carry a duration or a views tail the teaching did not
+    const clean2 = cleanLinkName(want).toLowerCase();
+    return all.filter((el) => cleanLinkName(nameOf(el)).toLowerCase() === clean2);
+  }
+  if (!TEXT_ROLES.includes(role)) return exact;
+  // a text field whose name changed: its stable key, then the one visible field whose placeholder starts with the same word
+  const fields = Array.from(root.querySelectorAll('*')).filter(isTextField);
+  const k = clean(key);
+  if (k) {
+    const byKey = fields.filter((el) => fieldKey(el) === k);
+    if (byKey.length) return byKey;
+  }
+  const first = want.split(' ')[0];
+  if (!first) return [];
+  const byWord = fields.filter((el) => isVisible(el) && clean(el.getAttribute('placeholder')).toLowerCase().split(' ')[0] === first);
+  return byWord.length === 1 ? byWord : [];
 }
 
 export function isVisible(el: Element): boolean {

@@ -56,7 +56,7 @@ export function traitsOf(doc: Document, el: Element): Traits {
 
 /** Traits of the one control a step points at (null if it is not exactly one). */
 export function traitsForStep(doc: Document, step: Step): Traits | null {
-  const found = findByRoleName(doc, String(step.params.role ?? ''), String(step.params.name ?? ''));
+  const found = findByRoleName(doc, String(step.params.role ?? ''), String(step.params.name ?? ''), String(step.params.key ?? ''));
   return found.length === 1 ? traitsOf(doc, found[0]) : null;
 }
 

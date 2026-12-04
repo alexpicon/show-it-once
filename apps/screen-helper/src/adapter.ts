@@ -18,7 +18,7 @@ export class ScreenAdapter implements Adapter {
   private locate(step: Step): { el?: Element; reason?: string } {
     const role = String(step.params.role ?? '');
     const name = String(step.params.name ?? '');
-    const all = findByRoleName(this.root, role, name);
+    const all = findByRoleName(this.root, role, name, String(step.params.key ?? ''));
     if (all.length === 0) return { reason: `I can't find ${name}.` };
     if (all.length > 1) return { reason: `I found more than one ${name}, so I won't guess.` };
     const el = all[0];

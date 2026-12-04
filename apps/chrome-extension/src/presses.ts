@@ -19,7 +19,7 @@ export function focusPosition(doc: Document, el: Element): number {
 /** About how many presses a step-scanning switch user needs for this step on this page. null if the target is not here. */
 export function pressesForStep(doc: Document, step: Step): number | null {
   if (step.action === 'type') return typingPresses(String(step.params.text ?? ''));
-  const found = findByRoleName(doc, String(step.params.role ?? ''), String(step.params.name ?? ''));
+  const found = findByRoleName(doc, String(step.params.role ?? ''), String(step.params.name ?? ''), String(step.params.key ?? ''));
   if (found.length !== 1) return null;
   return clickPresses(focusPosition(doc, found[0]));
 }
