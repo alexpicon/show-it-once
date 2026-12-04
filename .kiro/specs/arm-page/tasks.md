@@ -26,4 +26,4 @@
 ## Step 30: live camera
 
 - [x] 17. Camera stays open: opened once (lazily), a background thread holds the newest frame, picture/snapshot use a frame read after the call began, errors as before, reopen on the next call, closed at shutdown. Tests: `test_latest_frame.py`, `test_hiwonder_camera.py`.
-- [ ] 18. Live hero: refresh about 6 times a second while idle (`HERO_EVERY_MS` 150), one request in flight, no flash or layout change, 3 s under reduced motion. Test: `arm-hero.test.ts`.
+- [x] 18. Live hero: refresh about 6 times a second while idle (`HERO_EVERY_MS` 150), one request in flight, no flash or layout change, 3 s under reduced motion. Test: `arm-hero.test.ts`.

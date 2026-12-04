@@ -1,7 +1,8 @@
 import type { Box, Picture } from '../../apps/arm-helper/src/protocol.js';
 import type { ArmCheck } from './arm-morning.js';
 
-export const HERO_EVERY_MS = 3000;
+export const HERO_EVERY_MS = 150;          // about 6 pictures a second while idle
+export const HERO_REDUCED_MS = 3000;       // prefers-reduced-motion: a calm refresh
 export interface Marks { start: Box | null; drop: Box | null }
 /** One camera picture together with the boxes that were set when it was taken. */
 export interface Shot { pic: Picture; marks: Marks }
@@ -32,6 +33,15 @@ export function stateChip(c: ArmCheck | null): string {
   return c.ok ? `Ready · checked ${hhmm(c.at)}` : `Not ready · ${c.reason}`;
 }
 
+/** Wait until the browser has decoded the picture, so swapping it in never shows a blank frame. */
+async function decoded(win: Window, src: string): Promise<void> {
+  const Img = (win as unknown as { Image?: typeof Image }).Image;
+  if (!Img) return;
+  const probe = new Img();
+  probe.src = src;
+  try { await probe.decode?.(); } catch { /* show it anyway */ }
+}
+
 /** The hero: the latest camera snapshot with the start and drop-off boxes on it. Refreshes while idle. */
 export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
   const hero = need(doc, 'hero');
@@ -41,6 +51,7 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
   const stateEl = need(doc, 'hero-state');
   const boxEl = { start: need(doc, 'hero-box-start'), drop: need(doc, 'hero-box-drop') };
   const win = doc.defaultView!;
+  const reduced = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let marks: Marks = { start: null, drop: null };
   let marksLoaded = false;
   let last: Shot | null = null;
@@ -51,7 +62,7 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
     const b = raw && pic ? coverBox(raw, pic.w, pic.h, hero.clientWidth, hero.clientHeight) : raw;
     if (b) { e.style.left = `${b.x * 100}%`; e.style.top = `${b.y * 100}%`; e.style.width = `${b.w * 100}%`; e.style.height = `${b.h * 100}%`; }
   };
-  const show = (s: Shot | null) => {
+  const show = (s: Shot | null) => {   // the picture is swapped in place: same box, no hide/show, no layout change
     last = s;
     hero.dataset.state = s ? 'live' : 'off';
     frame.hidden = !s; live.hidden = !s;
@@ -70,6 +81,7 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
       if (!marksLoaded) await loadMarks();
       try {
         const s = { pic: await api.picture(), marks };
+        await decoded(win, `data:${s.pic.mime};base64,${s.pic.data}`);   // swap only when ready: no flash
         show(s);
         return s;
       } catch { show(null); return null; }
@@ -79,7 +91,7 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
     return Promise.race([inflight, late]).finally(() => win.clearTimeout(t));
   }
   const refresh = async () => { if (opts.busy()) return; await snap(); };
-  const timer = win.setInterval(() => void refresh(), opts.everyMs ?? HERO_EVERY_MS);
+  const timer = win.setInterval(() => void refresh(), opts.everyMs ?? (reduced ? HERO_REDUCED_MS : HERO_EVERY_MS));
   void refresh();
 
   return {

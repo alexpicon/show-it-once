@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { bootArm, click, fakeArm, flush, job } from './arm-test-kit.js';
-import { stateChip } from './arm-hero.js';
+import { HERO_EVERY_MS, stateChip } from './arm-hero.js';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -20,11 +20,36 @@ describe('hero camera', () => {
     expect($('hero-box-start').style.left).toBe('10%'); expect($('hero-box-drop').style.top).toBe('50%');
     expect($('hero-state').textContent).toMatch(/^Ready · checked \d\d:\d\d$/);
   });
-  it('refreshes every 3 seconds while idle', async () => {
+  it('refreshes about 6 times a second while idle', async () => {
+    expect(HERO_EVERY_MS).toBe(150);
     const arm = fakeArm(); bootArm(arm); await flush();
     const n = pics(arm);
-    await tick(3000); expect(pics(arm)).toBe(n + 1);
-    await tick(3000); expect(pics(arm)).toBe(n + 2);
+    await tick(150); expect(pics(arm)).toBe(n + 1);
+    await tick(150); expect(pics(arm)).toBe(n + 2);
+    for (let i = 0; i < 6; i++) await tick(150);
+    expect(pics(arm)).toBe(n + 8);
+  });
+  it('keeps the 3 second refresh under reduced motion', async () => {
+    (window as any).matchMedia = (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} });
+    try {
+      const arm = fakeArm(); bootArm(arm); await flush();
+      const n = pics(arm);
+      await tick(2900); expect(pics(arm)).toBe(n);
+      await tick(100); expect(pics(arm)).toBe(n + 1);
+    } finally { delete (window as any).matchMedia; }
+  });
+  it('never has two picture requests in flight', async () => {
+    const arm = fakeArm(); let open = 0, most = 0, started = 0; const release: Array<() => void> = [];
+    arm.picture = async () => {
+      started++; open++; most = Math.max(most, open);
+      await new Promise<void>((r) => release.push(r));
+      open--; return { mime: 'image/png', w: 160, h: 120, data: 'AAAA' };
+    };
+    bootArm(arm); await flush();
+    await tick(1500); expect(started).toBe(1);               // the first is still waiting: no new request
+    release.shift()!(); await flush();
+    await tick(150); expect(started).toBe(2);                // next one only after it finished
+    expect(most).toBe(1);
   });
   it('does not refresh while teaching, and picks up again after STOP', async () => {
     const arm = fakeArm(); bootArm(arm); await flush();

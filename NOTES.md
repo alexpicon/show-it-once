@@ -290,3 +290,4 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Step 29: demo job is now "Bring my medicine"; arm page and service say "the medicine bottle" and "the tray" (Drop-off spot button unchanged); tests updated, TS and pytest green, fake arm only.
 - Assumption: kept the verbatim honest line "The object goes on its mark." (product.md); worked in the `kiroween-2026-arm` worktree (holds arm-upgrades).
 - Committed on arm-upgrades with the tech.md trailer, not pushed.
+- Step 30: camera stays open (LatestFrame thread, newest frame, closed at shutdown); hero refreshes every 150 ms when idle (3 s under reduced motion), one request at a time; motion code and caps untouched. Worked in the `kiroween-2026-arm` worktree (holds arm-upgrades). Not checked: real webcam speed.
