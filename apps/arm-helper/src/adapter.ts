@@ -1,7 +1,7 @@
 import type { Adapter, CheckResult } from '../../../skeleton/src/adapter.js';
 import type { Json, Step } from '../../../skeleton/src/skill.js';
 import { armStepTimeoutMs } from '../../../skeleton/src/safety.js';
-import { LOST_CONNECTION, type Box, type Command, type Frame, type Message, type Picture } from './protocol.js';
+import { LOST_CONNECTION, OTHER_TAB, type Box, type Command, type Frame, type Message, type Picture } from './protocol.js';
 
 export type Proof = { skipped: true } | { skipped: false; ok: boolean; unseen?: boolean; reason?: string };
 export type ReadyReport = Extract<Message, { type: 'ready_result' }>;
@@ -39,6 +39,7 @@ export class ArmAdapter implements Adapter {
   private after: Frame | null = null;
   private note: string | null = null;
   private stopFailed = new Set<(reason: string) => void>();
+  private replaced = false; // a newer page took the connection: this one stays quiet until reloaded
   private slow: boolean | null = null; // null until set_slow is sent; the service starts with Slow off
   private slowMs = 15000; // reading the real camera takes a moment
 
@@ -50,6 +51,7 @@ export class ArmAdapter implements Adapter {
   }
 
   private connect(): Promise<SocketLike> {
+    if (this.replaced) return Promise.reject(new Lost());
     if (this.sock && this.sock.readyState === OPEN) return Promise.resolve(this.sock);
     if (this.opening) return this.opening;
     this.opening = new Promise<SocketLike>((resolve, reject) => {
@@ -61,6 +63,7 @@ export class ArmAdapter implements Adapter {
         try { m = JSON.parse(String(ev.data)) as Message; } catch { return; }
         if (m && typeof m === 'object' && 'type' in m) {
           // STOP could not be confirmed by the arm: tell the page whatever else is going on
+          if (m.type === 'replaced') this.replaced = true;
           if (m.type === 'stop_failed') for (const f of [...this.stopFailed]) f(m.reason);
           for (const l of [...this.listeners]) l(m);
         }
@@ -88,7 +91,7 @@ export class ArmAdapter implements Adapter {
       const end = (fn: () => void) => { clearTimeout(timer); this.listeners.delete(onMsg); fn(); };
       const timer = setTimeout(() => end(() => reject(new Lost())), ms);
       const onMsg = (m: Message | 'closed') => {
-        if (m === 'closed') return end(() => reject(new Lost()));
+        if (m === 'closed' || m.type === 'replaced') return end(() => reject(new Lost()));
         let v: T | undefined;
         try { v = pick(m); } catch (e) { return end(() => reject(e)); }
         if (v !== undefined) end(() => resolve(v));
@@ -104,7 +107,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'status' && m.state === 'recording') return true;
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
-    }, this.checkMs).catch(rethrow);
+    }, this.checkMs).catch((e) => this.rethrow(e));
   }
 
   async record(): Promise<Step[]> {
@@ -112,7 +115,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'recorded') { this.after = m.after ?? null; this.note = m.note ?? null; return m.steps; }
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
-    }, this.checkMs).catch(rethrow);
+    }, this.checkMs).catch((e) => this.rethrow(e));
   }
 
   /** A plain note from the last teaching (the after picture failed, say), once. Null if none. */
@@ -127,7 +130,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'proof_result') return m.skipped ? { skipped: true } as Proof : { skipped: false, ok: m.ok === true, unseen: m.unseen, reason: m.reason } as Proof;
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
-    }, this.slowMs).catch(rethrow);
+    }, this.slowMs).catch((e) => this.rethrow(e));
   }
 
   async check(step: Step): Promise<CheckResult> {
@@ -138,7 +141,7 @@ export class ArmAdapter implements Adapter {
         return undefined;
       }, this.checkMs);
     } catch {
-      return { ok: false, reason: LOST_CONNECTION };
+      return { ok: false, reason: this.replaced ? OTHER_TAB : LOST_CONNECTION };
     }
   }
 
@@ -158,7 +161,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'slow') return true;
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
-    }, this.checkMs).catch(rethrow);
+    }, this.checkMs).catch((e) => this.rethrow(e));
   }
 
   async run(step: Step): Promise<void> {
@@ -169,7 +172,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'error') throw new Error(m.reason);
       if (m.type === 'status' && m.state === 'stopped') throw new Error('The arm stopped.');
       return undefined;
-    }, this.runMs ?? armStepTimeoutMs(step, { slow: this.isSlow() }) ?? 60000).catch(rethrow);
+    }, this.runMs ?? armStepTimeoutMs(step, { slow: this.isSlow() }) ?? 60000).catch((e) => this.rethrow(e));
   }
 
   /** "Is the arm OK?" Reads only, never moves. Also tells which saved jobs can still find their cup. */
@@ -178,7 +181,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'ready_result') return m;
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
-    }, this.slowMs).catch(rethrow);
+    }, this.slowMs).catch((e) => this.rethrow(e));
   }
 
   /** One camera picture for the setup panel. */
@@ -187,7 +190,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'picture') return { mime: m.mime, w: m.w, h: m.h, data: m.data };
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
-    }, this.slowMs).catch(rethrow);
+    }, this.slowMs).catch((e) => this.rethrow(e));
   }
 
   /** Read (no argument) or save the Start spot and Drop-off spot boxes. */
@@ -196,7 +199,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'marks') return { start: m.start, drop: m.drop };
       if (m.type === 'error') throw new Error(m.reason);
       return undefined;
-    }, this.slowMs).catch(rethrow);
+    }, this.slowMs).catch((e) => this.rethrow(e));
   }
 
   /** Called when the service says it could not confirm the arm stopped. */
@@ -205,6 +208,7 @@ export class ArmAdapter implements Adapter {
   /** Sends STOP at once, even while a run is waiting. Never waits for an answer. */
   async stop(): Promise<void> {
     const s = this.sock && this.sock.readyState === OPEN ? this.sock : null;
+    if (!s && this.replaced) return;
     if (s) {
       try { s.send(JSON.stringify({ type: 'stop' } satisfies Command)); return; } catch { /* fall through */ }
     }
@@ -213,9 +217,9 @@ export class ArmAdapter implements Adapter {
       sock.send(JSON.stringify({ type: 'stop' } satisfies Command));
     } catch { /* the service is unreachable: nothing more we can do from here */ }
   }
-}
 
-function rethrow(e: unknown): never {
-  if (e instanceof Lost) throw new Error(LOST_CONNECTION);
-  throw e;
+  private rethrow(e: unknown): never {
+    if (e instanceof Lost) throw new Error(this.replaced ? OTHER_TAB : LOST_CONNECTION);
+    throw e;
+  }
 }

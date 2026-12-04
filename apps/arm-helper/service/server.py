@@ -80,6 +80,7 @@ class Service:
         self.start_error: Exception | None = None   # why that picture failed
         self.times: list[float] = []                # seconds from the start of teaching, one per sample
         self.ws = None
+        self.pages: list = []                       # open page connections, oldest first
         self._cmds: set[asyncio.Task] = set()       # commands in flight; STOP cancels them
         self._order = asyncio.Lock()
         self.slow = False                           # off unless set_slow turns it on (the page has no Slow mode since step 23)
@@ -95,6 +96,9 @@ class Service:
         await self.send(ws, type="status", state=state)
 
     async def handler(self, ws) -> None:
+        for old in self.pages:  # a newer page takes over: tell the older ones, so they don't call it a lost arm
+            await self.send(old, type="replaced")
+        self.pages.append(ws)
         try:
             async for raw in ws:
                 if self._is_stop(raw):
@@ -104,6 +108,8 @@ class Service:
                     self._cmds.add(t)
                     t.add_done_callback(self._cmds.discard)
         finally:
+            if ws in self.pages:
+                self.pages.remove(ws)
             if not await self.halt():  # a dropped connection never leaves a move running
                 await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
 

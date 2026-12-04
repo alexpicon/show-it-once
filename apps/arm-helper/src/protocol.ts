@@ -28,6 +28,8 @@ export type Message =
   | { type: 'marks'; start: Box | null; drop: Box | null }
   | { type: 'slow'; on: boolean }
   | { type: 'stop_failed'; reason: string }
+  | { type: 'replaced' }
   | { type: 'error'; reason: string };
 
 export const LOST_CONNECTION = 'I lost the arm connection.';
+export const OTHER_TAB = 'This page is open in another tab. Use that one, or reload here.';
