@@ -38,19 +38,20 @@ def fraction_to_speed(fraction: object) -> float | None:
     return float(fraction) * JOINT_MAX_SPEED
 
 
-def _caps(n: int, step: float) -> list[float]:
-    """Per-joint step limit: joints in degrees, the gripper on its own 0-100 cap."""
+def _caps(n: int, step: float, dt: float = TICK_S) -> list[float]:
+    """Per-joint step limit for a step of `dt` seconds: joints in degrees, the gripper on its own 0-100 cap.
+    The speed caps are unchanged; dt is the real time the step covers (default one tick)."""
     out = []
     for i in range(n):
-        cap = GRIPPER_MAX_SPEED * TICK_S if i == GRIPPER_INDEX else MAX_STEP
+        cap = (GRIPPER_MAX_SPEED if i == GRIPPER_INDEX else JOINT_MAX_SPEED) * dt
         out.append(min(step, cap))
     return out
 
 
-def clamp_delta(current: list[float], target: list[float], max_step: float = MAX_STEP) -> list[float]:
+def clamp_delta(current: list[float], target: list[float], max_step: float = MAX_STEP, dt: float = TICK_S) -> list[float]:
     """One increment from current toward target. If any joint would go over its cap, the whole move is
     scaled by the same factor, so every joint arrives on the same tick on the straight line between the poses."""
-    caps = _caps(len(current), max_step)
+    caps = _caps(len(current), max_step, dt)
     scale = 1.0
     for c, t, k in zip(current, target, caps):
         d = abs(t - c)

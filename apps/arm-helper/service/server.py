@@ -196,11 +196,15 @@ class Service:
 
     async def _sample(self, ws) -> None:
         # The recording is the leader. The follower copies it one capped step per tick: the first move to
-        # the leader's pose at FIRST_MOVE_SPEED, then at the normal cap. Never a jump.
+        # the leader's pose at FIRST_MOVE_SPEED, then at the normal cap. Steps follow the clock. Never a jump.
         follower = list(self.arm.read_joints())
-        t0 = time.monotonic()
-        step, arrived = FIRST_MOVE_SPEED * TICK_S, False
+        t0 = last = time.monotonic()
+        virtual = self.tick < TICK_S  # fast tests: each tick counts as TICK_S, like replay
+        speed, arrived = FIRST_MOVE_SPEED, False
         while True:
+            now = time.monotonic()
+            dt = TICK_S if virtual else min(now - last, 0.1)  # real time since the last tick, a stall never jumps
+            last = now
             try:
                 leader = list(self.arm.read_leader())
             except Exception:
@@ -211,10 +215,10 @@ class Service:
                 return
             self.samples.append(leader)
             self.times.append(time.monotonic() - t0)
-            follower = clamp_delta(follower, leader, step)
+            follower = clamp_delta(follower, leader, speed * dt, dt)
             self.arm.follow(follower)
             if not arrived and all(abs(a - b) < 1e-9 for a, b in zip(follower, leader)):
-                arrived, step = True, MAX_STEP
+                arrived, speed = True, JOINT_MAX_SPEED
             await asyncio.sleep(self.tick)
 
     async def record_stop(self, ws) -> None:

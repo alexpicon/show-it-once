@@ -13,3 +13,7 @@
 - [x] 8. Replay is scheduled by `time.monotonic()`, not tick counts. Test: `test_wall_clock.py`.
 - [x] 9. (P2) Poses reject Infinity and NaN, times are capped at 600 s, a leader read error stops teaching with a plain line. Test: `test_pose_limits.py`.
 - [x] 10. The `--check` CLI test uses a temporary marks file (`ARM_MARKS_FILE`), not the real `arm-marks.json`.
+
+## Teaching on the real arm (step 22)
+
+- [x] 11. Teaching follows the clock: each tick the allowed step is speed x real time since the last tick (at most 0.1 s), still through `clamp_delta` (new `dt` argument; the speed caps are unchanged). Test: `apps/arm-helper/tests/test_teach_clock.py`.
