@@ -32,6 +32,8 @@ HOST = "127.0.0.1"
 # websites are refused. None = a client that is not a browser (tests, scripts on this machine).
 ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 MAX_POINTS = 60
+MAX_TIME_S = 600.0  # a taught job may last at most ten minutes
+R_LOST_LEADER = "I lost the leader arm. Stop teaching and try again."
 COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "picture", "marks", "proof", "set_slow"}
 R_STOP_FAILED = "I couldn't confirm the arm stopped. Switch off the power."
 R_NO_AFTER = "I saved the job, but I couldn't take the after picture."
@@ -47,7 +49,7 @@ def _is_pose(p: object, n: int) -> bool:
     return (
         isinstance(p, list)
         and len(p) >= n
-        and all(isinstance(v, (int, float)) and not isinstance(v, bool) and v == v for v in p)
+        and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in p)
     )
 
 
@@ -189,17 +191,24 @@ class Service:
             return await self.send(ws, type="error", reason="I'm already recording.")
         self.samples, self.times = [], []
         self.arm.begin_teach()
-        self.sampler = asyncio.create_task(self._sample())
+        self.sampler = asyncio.create_task(self._sample(ws))
         await self._status(ws, "recording")
 
-    async def _sample(self) -> None:
+    async def _sample(self, ws) -> None:
         # The recording is the leader. The follower copies it one capped step per tick: the first move to
         # the leader's pose at FIRST_MOVE_SPEED, then at the normal cap. Never a jump.
         follower = list(self.arm.read_joints())
         t0 = time.monotonic()
         step, arrived = FIRST_MOVE_SPEED * TICK_S, False
         while True:
-            leader = list(self.arm.read_leader())
+            try:
+                leader = list(self.arm.read_leader())
+            except Exception:
+                self._hold()
+                self.arm.end_teach()
+                await self.send(ws, type="error", reason=R_LOST_LEADER)
+                await self._status(ws, "stopped")
+                return
             self.samples.append(leader)
             self.times.append(time.monotonic() - t0)
             follower = clamp_delta(follower, leader, step)
@@ -319,7 +328,7 @@ class Service:
             times = params.get("times")
             if times is not None and not (
                 isinstance(times, list) and len(times) == len(path)
-                and all(isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t) and t >= 0 for t in times)
+                and all(isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t) and 0 <= t <= MAX_TIME_S for t in times)
                 and all(b >= a for a, b in zip(times, times[1:]))
             ):
                 return "That move has no usable path."

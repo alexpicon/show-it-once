@@ -230,3 +230,14 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Joints move together, the gripper is recorded and replayed (grabbed-air check kept), runs follow the taught pace (slow = 3x), teaching keeps up with the leader.
 - New caps 120 / 100 / 20 / 30 deg/s in `motion.py`, `safety.ts`, `arm-safety.md`; all tests green except the one pre-existing marks-file failure; fake arm only, nothing moved a real arm.
 - Not checked on the real arm: the gripper settling before the grab check, the real speed of a taught pace, and how the 120 cap feels.
+
+## Step 21: review fixes for step 20
+- 1 Grabbed-air check compares the reading with the commanded closed value (within 1.0 = air); the old grip step keeps target 0 (`test_grip_target.py`). 2 `_settle`: two reads 50 ms apart within 0.5, 300 ms at most, STOP cancels it (`test_grip_settle.py`).
+- 3 Timed replay follows `time.monotonic()` per segment through `clamp_delta`; the per-tick cap stays `speed x TICK_S`. Choice: a service tick shorter than TICK_S (tests) counts each tick as TICK_S of virtual time, so the fast tests stay fast (`test_wall_clock.py`).
+- P2 `_is_pose` uses `isfinite`, times at most 600 s, a leader read error holds, ends teaching and says "I lost the leader arm. Stop teaching and try again." (`test_pose_limits.py`).
+- Test fix: `ARM_MARKS_FILE` env overrides the marks path; `test_cli_check_fake_prints_lines_and_ready` uses a temp file.
+
+### Step 21 summary
+- Grab check uses the commanded value after the gripper settles; replay follows the clock; P2 and the marks-file test are done.
+- Each fix has its own failing-first test and commit; arm pytest 184 green, caps unchanged, fake arm only.
+- Not checked on the real arm: the 300 ms settle window and replay timing with real serial delays.
