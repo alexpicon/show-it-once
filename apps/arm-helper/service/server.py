@@ -434,10 +434,9 @@ class Service:
             last = now
 
     async def _missed(self, ws, target: float = GRIP_CLOSED) -> bool:
-        """After a closing move: if the fingers closed on nothing (the reading is within tolerance of the value
-        the job commanded), stop the job and say why. True = stopped."""
+        """After a closing move: if the fingers closed on nothing (the claw shut all the way), stop the job and say why. True = stopped."""
         await self._settle()
-        reason = grip_check(self.arm.read_joints()[GRIPPER], target)
+        reason = grip_check(self.arm.read_joints()[GRIPPER])
         if not reason:
             return False
         if not self._hold():

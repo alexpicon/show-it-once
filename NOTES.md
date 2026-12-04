@@ -297,3 +297,4 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Step 32: picture failures now answer "picture_error" (not "error"); adapter picture() accepts only that, so a camera hiccup no longer fails a pending teach or run.
 - Step 32 summary: one commit on arm-upgrades, tests first (red, then green), not pushed.
 - pytest 211 and vitest (per workspace) all green; motion code, caps, sampler and run code untouched.
+- Step 33.1: grip_check is a miss only at reading <= 0 + GRIP_SHUT_TOLERANCE (5); the commanded value no longer matters.

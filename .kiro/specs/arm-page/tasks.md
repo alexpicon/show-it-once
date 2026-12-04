@@ -36,3 +36,7 @@
 ## Step 32: picture errors stay with the picture
 
 - [x] 21. A failed "picture" answers `{"type":"picture_error","reason":...}` instead of "error", and the adapter's `picture()` takes only "picture_error", so a camera hiccup can't fail a pending teach or run (or take another command's error). Tests: `test_picture_error.py`, `adapter-picture-error.test.ts` (`test_marks.py`, `test_camera_fixes.py` updated).
+
+## Step 33: fixes from the real arm
+
+- [x] 22. The grabbed-air check is a miss only when the claw shut all the way (reading at or below `GRIP_CLOSED_VALUE` 0 + `GRIP_SHUT_TOLERANCE` 5), whatever the job commanded. Tests: `test_grip_target.py`, `test_grip_settle.py`.

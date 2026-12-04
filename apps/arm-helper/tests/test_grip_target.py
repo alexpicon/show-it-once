@@ -32,13 +32,19 @@ def step(closed, times=False):
     return {"id": "s1", "action": "move", "params": p, "expect": {}}
 
 
-async def test_closing_on_air_at_a_taught_value_of_12_fails():
+async def test_closing_on_air_all_the_way_fails():
     for times in (False, True):
         arm = FakeArm(miss_grip=True)
-        kinds, sent = await run(arm, step(12.0, times))
+        kinds, sent = await run(arm, step(2.0, times))
         bad = [m for m in sent if m["type"] == "check_result"]
         assert bad and bad[0]["reason"] == R_MISSED and "done" not in kinds, times
         assert arm.held and arm.joints[0] < 20
+
+
+async def test_a_light_grab_at_the_taught_value_is_not_a_miss():
+    for times in (False, True):
+        kinds, sent = await run(FakeArm(miss_grip=True), step(12.0, times))
+        assert "done" in kinds and not [m for m in sent if m["type"] == "check_result"], times
 
 
 async def test_closing_on_a_cup_at_a_taught_value_of_12_passes():
@@ -48,9 +54,10 @@ async def test_closing_on_a_cup_at_a_taught_value_of_12_passes():
 
 
 def test_grip_check_uses_the_commanded_value_and_keeps_the_old_default():
-    assert grip_check(12.5, 12.0) == R_MISSED
-    assert grip_check(30.0, 12.0) is None
-    assert grip_check(0.5) == R_MISSED and grip_check(30.0) is None
+    # a miss is only a claw shut all the way, whatever the job commanded
+    assert grip_check(12.5) is None and grip_check(12.0) is None and grip_check(30.0) is None
+    assert grip_check(2.0) == R_MISSED and grip_check(0.5) == R_MISSED and grip_check(5.0) == R_MISSED
+    assert grip_check(5.5) is None
 
 
 async def test_the_old_grip_step_still_checks_against_closed():

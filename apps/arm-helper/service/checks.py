@@ -5,7 +5,7 @@ from camera import CameraBase, CameraCantOpen, CameraNotSetUp, CameraUnavailable
 
 MARK_THRESHOLD = 25.0   # mean absolute difference (0..255) above which the object is "not there"
 GRIP_CLOSED_VALUE = 0.0
-GRIP_TOLERANCE = 1.0
+GRIP_SHUT_TOLERANCE = 5.0   # a reading this close to fully shut means the claw closed on nothing
 
 R_OBJECT = "The medicine bottle isn't on its spot."
 R_CAMERA = "I can't see the camera."
@@ -45,6 +45,6 @@ def check_step_mark(expect: dict, camera: CameraBase, region: dict | None = None
     return mark_check(ref, frame)
 
 
-def grip_check(position: float, closed_value: float = GRIP_CLOSED_VALUE) -> str | None:
-    """None if something is between the fingers. At or past fully closed means it grabbed air."""
-    return R_MISSED if position <= closed_value + GRIP_TOLERANCE else None
+def grip_check(position: float) -> str | None:
+    """None if something is between the fingers. Only a claw shut all the way is a miss, whatever the job commanded."""
+    return R_MISSED if position <= GRIP_CLOSED_VALUE + GRIP_SHUT_TOLERANCE else None

@@ -35,7 +35,7 @@ class LagArm(FakeArm):
         return j
 
 
-PATH = [[0, 0, 0, 0, 0, 100.0], [10, 0, 0, 0, 0, 100.0], [10, 0, 0, 0, 0, 12.0], [10, 0, 0, 0, 0, 12.0], [30, 0, 0, 0, 0, 12.0]]
+PATH = [[0, 0, 0, 0, 0, 100.0], [10, 0, 0, 0, 0, 100.0], [10, 0, 0, 0, 0, 2.0], [10, 0, 0, 0, 0, 2.0], [30, 0, 0, 0, 0, 2.0]]
 STEPS = {
     "timed": {"id": "s1", "action": "move", "params": {"path": PATH, "times": [0, 0.5, 1.0, 1.5, 2.0]}, "expect": {}},
     "old": {"id": "s1", "action": "move", "params": {"path": PATH}, "expect": {}},
@@ -87,7 +87,7 @@ async def test_stop_cancels_during_the_wait():
     s.task = asyncio.create_task(s.run_step(w, STEPS["old"]))
     while not any(m.get("state") == "running" for m in w.sent):
         await asyncio.sleep(0)
-    while arm.joints[0] < 9.99 or arm.joints[GRIPPER] > 12.01:  # at the closing point: the settle wait starts
+    while arm.joints[0] < 9.99 or arm.joints[GRIPPER] > 2.01:  # at the closing point: the settle wait starts
         await asyncio.sleep(0.001)
     await asyncio.sleep(0.01)
     n = len(arm.commands)
