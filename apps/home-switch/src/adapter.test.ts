@@ -78,4 +78,24 @@ describe('home-switch adapter', () => {
     const [s] = await a.record({ name: 'Turn on the lamp', device: 'the lamp', url: 'http://192.168.1.5/on', success: 'is on' });
     expect(s).toMatchObject({ action: 'call', params: { name: 'Turn on the lamp', device: 'the lamp', url: 'http://192.168.1.5/on', method: 'POST' }, expect: { text: 'is on' } });
   });
+  it('refuses an address with a username or password, and sends nothing', async () => {
+    const url = await start((_q, res) => res.end('ok'));
+    const a = new HomeSwitchAdapter();
+    for (const bad of [url.replace('http://', 'http://bob:pw@'), url.replace('http://', 'http://bob@')]) {
+      expect(await a.check(step(bad))).toEqual({ ok: false, reason: "That address doesn't look right." });
+      await expect(a.run(step(bad))).rejects.toThrow("That address doesn't look right.");
+    }
+    expect(hits).toEqual([]);
+  });
+  it('matches the allowed hosts without caring about case', async () => {
+    const url = await start((_q, res) => res.end('ok'));
+    const a = new HomeSwitchAdapter({ allowedHosts: ['LocalHost'] });
+    expect(await a.check(step(url.replace('127.0.0.1', 'LOCALHOST')))).toEqual({ ok: true });
+  });
+  it('check asks the origin root and never touches the webhook path', async () => {
+    const url = await start((_q, res) => res.end('ok'));
+    expect(await new HomeSwitchAdapter().check(step(url))).toEqual({ ok: true });
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((h) => /^(GET|HEAD) \/$/.test(h))).toBe(true);
+  });
 });

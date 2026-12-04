@@ -49,6 +49,7 @@ export class HomeSwitchAdapter implements Adapter {
   private url(step: Step): URL | null {
     try {
       const u = new URL(String(step.params.url));
+      if (u.username || u.password) return null;   // no name or password in the address
       return u.protocol === 'http:' || u.protocol === 'https:' ? u : null;
     } catch { return null; }
   }
@@ -58,10 +59,10 @@ export class HomeSwitchAdapter implements Adapter {
     const u = this.url(step);
     if (!u) return { ok: false, reason: "That address doesn't look right." };
     const list = this.opts.allowedHosts ?? [];
-    const allowed = list.length ? list.includes(u.hostname) : isPrivateHost(u.hostname);
+    const allowed = list.length ? list.some((h) => h.toLowerCase() === u.hostname.toLowerCase()) : isPrivateHost(u.hostname);
     if (!allowed) return { ok: false, reason: "That address isn't on your list." };
     try {
-      await this.send(u, 'HEAD', this.opts.checkMs ?? CHECK_MS); // any reply means it is there
+      await this.send(new URL('/', u.origin), 'HEAD', this.opts.checkMs ?? CHECK_MS); // the host answers on its origin; the webhook path is never touched. Any reply means it is there
       return { ok: true };
     } catch { return { ok: false, reason: `I can't reach ${this.device(step)}.` }; }
   }
@@ -91,12 +92,18 @@ export class HomeSwitchAdapter implements Adapter {
     for (const c of all) c.abort();
   }
 
+  private headersFor(host: string): Record<string, string> | undefined {
+    const all = this.opts.headers ?? {};
+    const k = Object.keys(all).find((x) => x.toLowerCase() === host.toLowerCase());
+    return k ? all[k] : undefined;
+  }
+
   private async send(u: URL, method: string, ms: number): Promise<{ status: number; text: string }> {
     const ctl = new AbortController();
     this.inflight.add(ctl);
     const timer = setTimeout(() => ctl.abort(timeoutSignal), ms);
     try {
-      const res = await fetch(u, { method, redirect: 'manual', signal: ctl.signal, headers: this.opts.headers?.[u.hostname] });
+      const res = await fetch(u, { method, redirect: 'manual', signal: ctl.signal, headers: this.headersFor(u.hostname) });
       const text = method === 'HEAD' ? '' : await res.text();
       return { status: res.status, text };
     } catch (e) {
