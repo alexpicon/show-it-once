@@ -69,7 +69,7 @@ describe('camera messages (task 15)', () => {
     arm.picture = async () => { throw new Error("I can't see the camera."); };
     click('cam-new'); await flush();
     expect(document.getElementById('cam-status')!.textContent).toBe("I can't see the camera.");
-    expect(document.getElementById('cam-status')!.getAttribute('role')).toBe('status');
-    expect(document.querySelector('.sio-live')!.textContent).not.toContain('camera');
+    expect(document.getElementById('cam-status')!.hasAttribute('role')).toBe(false);   // folded into the one live region
+    expect(document.querySelector('.sio-live')!.textContent).toBe("I can't see the camera.");
   });
 });

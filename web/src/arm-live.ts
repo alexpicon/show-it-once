@@ -267,7 +267,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     hero = mountHero(doc, { picture: cam.picture, marks: () => cam.marks() }, { busy: () => !camPanel.hidden });
     if (checking) chipOverride = CHECKING;
     renderChip();
-    mountCameraSetup(doc, cam, () => { void hero?.reloadMarks(); void checkArm(false); });
+    mountCameraSetup(doc, cam, () => { void hero?.reloadMarks(); void checkArm(false); }, (t) => menu.announce(t));
   } else { need(doc, 'arm-camera').hidden = true; need(doc, 'cam-open').hidden = true; }
 
   // ---- Tell my helper (ntfy, only if a topic is set) ----------------------------

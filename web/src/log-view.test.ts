@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { LogView } from './log-view.js';
 
 describe('LogView', () => {
-  it('is an aria-live log and labels recordings', () => {
+  it('is a plain list (not live) and labels recordings', () => {
     document.body.innerHTML = '<section id="r"></section>';
     const v = new LogView(document.getElementById('r')!);
     const list = document.querySelector('ol')!;
-    expect(list.getAttribute('role')).toBe('log');
-    expect(list.getAttribute('aria-live')).toBe('polite');
+    expect(list.hasAttribute('role')).toBe(false);   // the page's one live region is the menu's
+    expect(list.hasAttribute('aria-live')).toBe(false);
     v.clear('Log', true);
     v.add('Move', 'ok', 0.4);
     v.add('Press', "The clock isn't on its spot.", 1.25);

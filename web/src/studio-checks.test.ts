@@ -34,7 +34,7 @@ describe('checks timeline', () => {
   });
   it('is the only log, and an arm recording failure shows too', async () => {
     const { app } = boot();
-    expect(document.querySelectorAll('[role="log"]').length).toBe(1);
+    expect(document.querySelectorAll('[role="log"]').length).toBe(0);
     await app.run(ARM_SKILLS[0]);
     expect(rows().some((r) => r.dataset.state === 'failed')).toBe(true);
     expect(rows().filter((r) => r.dataset.state === 'pending')).toHaveLength(0);

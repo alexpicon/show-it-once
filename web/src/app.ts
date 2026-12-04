@@ -38,7 +38,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   const video = need(doc, 'clip') as HTMLVideoElement;
   const armNote = need(doc, 'arm-note');
   const clipView = need(doc, 'clip-view');
-  const logView = new LogView(need(doc, 'log'));
+  const logView = new LogView(need(doc, 'log'), (t) => menu?.announce(t));
   const runLabel = need(doc, 'running-label');
   const jobTitle = need(doc, 'job-title');
   const setTitle = (head: string, tail: string) => {

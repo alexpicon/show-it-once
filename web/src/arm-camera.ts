@@ -31,7 +31,7 @@ export interface CameraApi {
 const need = (doc: Document, id: string) => { const e = doc.getElementById(id); if (!e) throw new Error(`Missing #${id} in the page.`); return e; };
 
 /** The "Set up the camera" panel: the picture, two boxes (drag, or arrow keys and Next corner), Save. */
-export function mountCameraSetup(doc: Document, api: CameraApi, onSaved: () => void) {
+export function mountCameraSetup(doc: Document, api: CameraApi, onSaved: () => void, announce: (text: string) => void = () => {}) {
   const open = need(doc, 'cam-open') as HTMLButtonElement;
   const panel = need(doc, 'cam-panel');
   const stage = need(doc, 'cam-stage');
@@ -45,8 +45,8 @@ export function mountCameraSetup(doc: Document, api: CameraApi, onSaved: () => v
   let corner: Corner = 'top-left';
   let drag: { x: number; y: number } | null = null;
 
-  // #cam-status is the one live region for camera messages (role=status): announcing them elsewhere too would read them twice
-  const tell = (t: string) => { status.textContent = t; };
+  // #cam-status is only text on screen. The page's one live region (the menu's) announces it.
+  const tell = (t: string) => { status.textContent = t; announce(t); };
   const draw = () => {
     for (const s of ['start', 'drop'] as Spot[]) {
       const b = boxes[s], e = boxEl[s];

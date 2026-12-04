@@ -46,7 +46,8 @@ export class LogView {
   private title: HTMLElement;
   private badge: HTMLElement;
   private list: HTMLElement;
-  constructor(root: HTMLElement) {
+  /** The page has one live region (the menu's). Finished steps are said through `announce` instead of a second region. */
+  constructor(root: HTMLElement, private announce: (text: string) => void = () => {}) {
     const doc = root.ownerDocument;
     root.replaceChildren();
     this.title = doc.createElement('h2');
@@ -57,8 +58,6 @@ export class LogView {
     this.badge.hidden = true;
     this.list = doc.createElement('ol');
     this.list.className = 'timeline';
-    this.list.setAttribute('role', 'log');
-    this.list.setAttribute('aria-live', 'polite');
     this.list.setAttribute('aria-labelledby', 'log-title');
     root.append(this.title, this.badge, this.list);
   }
@@ -94,6 +93,10 @@ export class LogView {
       p.className = 'tl-reason';
       p.textContent = reason;
       e.li.insertBefore(p, e.li.querySelector('.tl-secs'));
+    }
+    if (state === 'passed' || state === 'failed') {
+      const label = e.li.querySelector('.tl-label')?.textContent ?? '';
+      this.announce([label, word, reason ?? ''].map((x) => x.replace(/\.$/, '')).filter(Boolean).join('. ') + '.');
     }
   }
   pass(e: Entry, secs: number) { this.set(e, 'passed', 'Passed.', secs); }
