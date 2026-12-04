@@ -314,3 +314,7 @@ Tests: 258 web green (new `arm-refusal.test.ts`); task 27 ticked; committed on a
 - Step 36: worked in the kiroween-2026-arm worktree (only place arm-upgrades is checked out).
 Step 36: the "Can't run" card has one "Start spot now" tile (start box grown 3x, clamped, mint dashed outline), no After tile; done and didn't-finish cards untouched.
 Tests: 262 web green (new `arm-refusal-tile.test.ts`); task 28 ticked; committed on arm-upgrades, not pushed. No test hung.
+
+- Step 37: worked in the kiroween-2026-arm worktree (only place arm-upgrades is checked out). The placeholder goes live only when both spots are saved; a hero hook `onShot` feeds it.
+Step 37: the empty result slot now shows live "Start spot · now" and "Tray · now" crops (3x context, mint outline) from the hero picture, quiet style, with the new text.
+Tests: 265 web green (new `arm-slot-live.test.ts`); task 29 ticked; committed on arm-upgrades, not pushed. No test hung.

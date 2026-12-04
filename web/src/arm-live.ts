@@ -7,6 +7,7 @@ import { isThumb, validateSkill, type Json, type Skill, type Step } from '../../
 import { hideCard, showDone, showRefusal, showFailed, type Shots } from './arm-card.js';
 import type { Proof } from '../../apps/arm-helper/src/adapter.js';
 import { mountCameraSetup } from './arm-camera.js';
+import { contextTile } from './arm-crop.js';
 import { mountHero, stateChip, type ChipTone, type Shot } from './arm-hero.js';
 import { makeThumb } from './arm-thumb.js';
 import type { Box, Frame, Picture } from '../../apps/arm-helper/src/protocol.js';
@@ -259,12 +260,26 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   showCheck();
   void checkArm(false); // when the page connects
 
+  const idleSlot = doc.querySelector('.proof-empty') as HTMLElement | null;
+  const idleHtml = idleSlot?.innerHTML ?? '';
+  /** The result slot's placeholder shows both spots live from the hero picture; empty dashed tiles without a picture and both spots. */
+  function fillSlot(s: Shot | null): void {
+    if (!idleSlot) return;
+    if (!s || !s.marks.start || !s.marks.drop) {
+      if (idleSlot.classList.contains('live')) { idleSlot.classList.remove('live'); idleSlot.innerHTML = idleHtml; }
+      return;
+    }
+    const p = doc.createElement('p'); p.textContent = 'The arm watches both spots. After a run, the before and after pictures show here.';
+    idleSlot.classList.add('live');
+    idleSlot.replaceChildren(contextTile(doc, s, 'Start spot · now', 'The start spot now', 'start'), contextTile(doc, s, 'Tray · now', 'The tray now', 'drop'), p);
+  }
+
   // ---- Set up the camera ---------------------------------------------------
   if (adapter.picture && adapter.marks) {
     const cam = { picture: () => adapter.picture!(), marks: (set?: { start?: Box; drop?: Box }) => adapter.marks!(set) };
     const camPanel = need(doc, 'cam-panel');
     // the hero keeps refreshing while teaching and running; it pauses only while the Mark the spots dialog is open
-    hero = mountHero(doc, { picture: cam.picture, marks: () => cam.marks() }, { busy: () => !camPanel.hidden });
+    hero = mountHero(doc, { picture: cam.picture, marks: () => cam.marks() }, { busy: () => !camPanel.hidden, onShot: fillSlot });
     if (checking) chipOverride = CHECKING;
     renderChip();
     mountCameraSetup(doc, cam, () => { void hero?.reloadMarks(); void checkArm(false); });

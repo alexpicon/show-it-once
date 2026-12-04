@@ -55,3 +55,7 @@
 ## Step 36: refusal card polish
 
 - [x] 28. The "Can't run" card shows one tile, "Start spot now" (start box grown 3x around its center, clamped to the picture, with the box outlined in mint dashed), and no After tile; the text column takes the width. Alt: "The start spot now, with no medicine bottle on it". Test: `arm-refusal-tile.test.ts`.
+
+## Step 37: live result slot
+
+- [x] 29. The result slot's placeholder shows "Start spot · now" and "Tray · now" (3x context crop, mint outline) from the hero's latest picture, updated with it (no extra camera requests), with the text "The arm watches both spots. After a run, the before and after pictures show here."; no picture or no spots keeps the empty dashed tiles. Cards still replace it. Test: `arm-slot-live.test.ts`.
