@@ -15,7 +15,6 @@ STEP = {"id": "s1", "action": "move", "params": {"path": [[1, 1, 1, 1, 1]]}, "ex
     {"type": "run", "step": STEP},
     {"type": "check", "step": STEP},
     {"type": "ready"},
-    {"type": "picture"},
     {"type": "marks"},
     {"type": "marks", "set": {"start": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}}},
     {"type": "proof", "after": {"w": 8, "h": 8, "data": "AA=="}},

@@ -103,6 +103,10 @@ class Service:
             async for raw in ws:
                 if self._is_stop(raw):
                     await self.dispatch(ws, raw)  # STOP never waits behind another command (a slow camera, say)
+                elif self._is_busy_picture(raw):
+                    t = asyncio.create_task(self.dispatch(ws, raw))  # a slow picture never holds up record_stop or the next command
+                    self._cmds.add(t)
+                    t.add_done_callback(self._cmds.discard)
                 else:
                     t = asyncio.create_task(self._in_order(ws, raw))
                     self._cmds.add(t)
@@ -120,6 +124,14 @@ class Service:
         except (TypeError, ValueError):
             return False
         return isinstance(m, dict) and m.get("type") == "stop"
+
+    def _is_busy_picture(self, raw) -> bool:
+        busy = bool(self.sampler and not self.sampler.done()) or bool(self.task and not self.task.done())
+        try:
+            m = json.loads(raw)
+        except (TypeError, ValueError):
+            return False
+        return busy and isinstance(m, dict) and m.get("type") == "picture"
 
     async def _in_order(self, ws, raw) -> None:
         """Commands other than STOP run one after the other, in the order they arrived."""
@@ -139,6 +151,8 @@ class Service:
             if not held:
                 await self.send(ws, type="stop_failed", reason=R_STOP_FAILED)
             return await self._status(ws, "stopped")
+        if kind == "picture":  # only reads the newest camera frame in a thread: allowed while teaching or running
+            return await self.picture(ws)
         if self.sampler and not self.sampler.done() and kind != "record_stop":
             return await self.send(ws, type="error", reason=R_TEACHING)
         if self.task and not self.task.done():
