@@ -106,3 +106,12 @@ def test_joint_past_its_limit_blocks_every_job():
 def test_a_healthy_arm_leaves_the_jobs_alone():
     r = ready_report(SpyArm(start=[0, 0, 0, 0, 0, 50]), FakeCamera(), MarksStore(None), JOBS)
     assert all(j["ok"] for j in r["jobs"])
+
+
+def test_unreadable_start_reference_is_not_ready_not_on_its_spot():
+    cam, marks = FakeCamera(), MarksStore(None)
+    assert marks.set({"start": {"x": .1, "y": .1, "w": .2, "h": .2}}, {"junk": True}) is None
+    r = ready_report(SpyArm(), cam, marks)
+    assert not r["ok"]
+    assert r["summary"] == "Not ready: I can't read the saved start spot. Mark the spots again."
+    assert "The medicine bottle is on its spot." not in r["lines"]

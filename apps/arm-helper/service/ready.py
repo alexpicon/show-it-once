@@ -75,11 +75,12 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
         try:
             r = mark_check(Frame.from_json(ref), cur)
         except Exception:
-            r = None
-        if r:
-            bad("The medicine bottle isn't on its spot.")
+            bad("I can't read the saved start spot. Mark the spots again.")
         else:
-            ok("The medicine bottle is on its spot.")
+            if r:
+                bad("The medicine bottle isn't on its spot.")
+            else:
+                ok("The medicine bottle is on its spot.")
     elif cur is not None:
         ok("No start spot is set yet, so I did not look for the medicine bottle.")
 
