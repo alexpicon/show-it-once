@@ -41,14 +41,13 @@ export interface Menu {
   readonly scanner: Scanner<Skill>;
 }
 
-/** True where Space must keep typing or moving a slider: text-like inputs, textareas, range inputs, editable text. */
+/** True where Space has its own job: typing, moving a slider, or activating a native control (checkbox, button, STOP, select). */
 function typesSpace(target: EventTarget | null): boolean {
   const t = target as HTMLElement | null;
   if (!t || !t.tagName) return false;
   if (t.tagName === 'TEXTAREA' || t.isContentEditable) return true;
-  if (t.tagName !== 'INPUT') return false;
-  const type = ((t as HTMLInputElement).type || 'text').toLowerCase();
-  return !['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'image', 'color'].includes(type);
+  if (['BUTTON', 'SELECT', 'SUMMARY'].includes(t.tagName)) return true;
+  return t.tagName === 'INPUT';
 }
 
 export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
@@ -173,7 +172,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); doStop(); return; }
     if (e.key === ' ' || e.code === 'Space') {
-      // Space is the switch everywhere except where it types or moves a slider
+      // Space is the switch everywhere except where it types, moves a slider or presses a native control
       if (typesSpace(e.target)) return;
       e.preventDefault();
       if (e.repeat) return;

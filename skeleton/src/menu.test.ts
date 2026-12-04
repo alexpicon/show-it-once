@@ -64,12 +64,12 @@ describe('menu', () => {
     synth.speak.mockClear(); key(' ');
     expect(synth.speak).not.toHaveBeenCalled(); expect(live()).toBe('Press clock, item 1 of 2');
   });
-  it('space is the switch even when a button has focus', () => {
+  it('space on a focused button is left to the button (it presses it), not the switch', () => {
     const b = root.querySelector('#sio-read') as HTMLElement; b.focus();
     const ev = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
-    b.dispatchEvent(ev); expect(menu.scanner.state).toBe('scanning'); expect(ev.defaultPrevented).toBe(true);
+    b.dispatchEvent(ev); expect(menu.scanner.state).toBe('idle'); expect(ev.defaultPrevented).toBe(false);
     const up = new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
-    b.dispatchEvent(up); expect(up.defaultPrevented).toBe(true);
+    b.dispatchEvent(up); expect(up.defaultPrevented).toBe(false);
   });
   it('space still types in a text input and moves a range slider', () => {
     const t = document.createElement('input'); t.type = 'text'; document.body.append(t);
@@ -99,5 +99,33 @@ describe('menu', () => {
   it('says STOP works when the page is focused', () => {
     expect(root.textContent).toContain('STOP works when this page is focused');
     expect(root.textContent).toContain('power switch');
+  });
+});
+
+describe('Space on native controls', () => {
+  const fire = (el: Element, type: 'keydown' | 'keyup', k = ' ') => {
+    const e = new KeyboardEvent(type, { key: k, code: k === ' ' ? 'Space' : k, bubbles: true, cancelable: true });
+    el.dispatchEvent(e); return e;
+  };
+  it('Space on the Speech checkbox is left alone: not prevented, no scan', () => {
+    const box = root.querySelector('#sio-speech')!;
+    expect(fire(box, 'keydown').defaultPrevented).toBe(false);
+    expect(fire(box, 'keyup').defaultPrevented).toBe(false);
+    expect(root.querySelector('.sio-highlight')).toBeNull();
+  });
+  it('Space on STOP is left to the button (it clicks and stops); Escape still stops', () => {
+    const stop = root.querySelector('#sio-stop')!;
+    key(' '); expect(root.querySelector('.sio-highlight')).not.toBeNull();
+    const n = root.querySelector('.sio-highlight') ? 1 : 0; expect(n).toBe(1);
+    expect(fire(stop, 'keydown').defaultPrevented).toBe(false);
+    expect(fire(stop, 'keyup').defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+    (stop as HTMLButtonElement).click(); expect(onStop).toHaveBeenCalledTimes(1);
+    key(' '); fire(stop, 'keydown', 'Escape'); expect(onStop).toHaveBeenCalledTimes(2);
+  });
+  it('Space elsewhere is still the switch', () => {
+    const list = root.querySelector('#sio-list')!;
+    expect(fire(list, 'keydown').defaultPrevented).toBe(true);
+    expect(root.querySelector('.sio-highlight')).not.toBeNull();
   });
 });
