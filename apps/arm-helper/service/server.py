@@ -11,6 +11,7 @@ import argparse
 import asyncio
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -37,7 +38,8 @@ R_NO_AFTER = "I saved the job, but I couldn't take the after picture."
 R_NOTHING_MOVED = "Nothing moved. Move the leader arm through the job, then stop teaching."
 MIN_MOVE = 1.0  # a joint (degrees) or the gripper (0-100) must travel at least this much, else nothing moved
 R_TEACHING = "I'm learning a job right now. Stop teaching first."
-MARKS_FILE = Path(__file__).resolve().parent.parent / "arm-marks.json"
+# ARM_MARKS_FILE lets tests point at a temporary file instead of the real, gitignored arm-marks.json
+MARKS_FILE = Path(os.environ.get("ARM_MARKS_FILE") or Path(__file__).resolve().parent.parent / "arm-marks.json")
 
 
 def _is_pose(p: object, n: int) -> bool:

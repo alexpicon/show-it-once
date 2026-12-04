@@ -1,5 +1,6 @@
 """The "Is the arm OK?" check. It reads only: a spy arm fails the test on any command or hold."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -77,8 +78,9 @@ async def test_ready_command_over_the_socket_never_commands(svc):  # noqa: F811
     assert m["summary"] == "Ready" and svc.arm_.commands == [] and not svc.arm_.held
 
 
-def test_cli_check_fake_prints_lines_and_ready():
-    r = subprocess.run([sys.executable, str(SERVICE / "server.py"), "--fake", "--check"], capture_output=True, text=True)
+def test_cli_check_fake_prints_lines_and_ready(tmp_path):
+    env = {**os.environ, "ARM_MARKS_FILE": str(tmp_path / "marks.json")}  # never the real arm-marks.json
+    r = subprocess.run([sys.executable, str(SERVICE / "server.py"), "--fake", "--check"], capture_output=True, text=True, env=env)
     assert r.returncode == 0 and r.stdout.strip().splitlines()[-1] == "Ready"
 
 
