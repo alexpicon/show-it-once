@@ -1,5 +1,7 @@
 # Build log
 
+**Open question for Alex:** the teaching first move goes from 20 to 120 deg/s after 1.5 s (`server.py` `FIRST_CHASE_AFTER`), not on arrival. Keep the timer or switch at arrival? Left untouched.
+
 My notes from building Show It Once in Kiro, step by step. I wrote these as I went so I'd have real material for the write-up.
 
 ## Where things stand
@@ -337,3 +339,8 @@ Step 41: release-captain ran headless once: Playwright MCP and all three subagen
 - Step 44: reviewed home-switch. One fix, test first: fetch now uses redirect:'manual', so a reply can't send a call past the allowed-host list. Everything else matched ADAPTER.md; skeleton/src diff empty. Spec written after the fact in .kiro/specs/home-switch/. README: layout row, real-arm paragraph, Mark the spots; the calibration "setup screen isn't built yet" line is the switch-speed setup, left as is. No test hung.
 - Step 44 summary: 2 commits (adapter, spec+README+NOTES), not pushed, on main.
 - Step 44 summary: home-switch 12 tests green, other workspaces green (75+26+57+266+144+11 before the fix, unchanged).
+
+### Step 45
+- Fixed the five report findings (Space on native controls, unreadable start spot, one aria-live region, lerobot-safe import guard test, `call` owner), each its own commit with tests first. Space on any button, select or summary now activates it instead of the switch (I changed the old "space is the switch on a button" test to match).
+- The last release-captain run audited http://localhost:5173, which serves the other worktree (`kiroween-2026-arm`), not this branch, so its a11y findings (two live regions, small sliders) and the `--tick` arm-safety finding are about that older code. Port 8765 stayed untouched. Next: re-run with the auditor pointed at a dev server started from this repo.
+- Full suites green: skeleton 79, web 269, arm-helper 214 pytest. No test hung.
