@@ -48,14 +48,13 @@ def stub(monkeypatch):
     return log
 
 
-def test_opens_both_with_calibration_ids_and_motion_cap(stub):
+def test_opens_both_with_calibration_ids_and_no_max_relative_target(stub):
     import so101
     so101.So101Arm()
     assert stub.connected == ["follower", "leader"]
     assert stub.follower_cfg["id"] == "follower" and stub.leader_cfg["id"] == "leader"
     assert stub.leader_cfg["port"] == "/dev/fake-leader"
-    caps = stub.follower_cfg["max_relative_target"]
-    assert caps["shoulder_pan"] == 4.0 and caps["gripper"] == 8.0
+    assert "max_relative_target" not in stub.follower_cfg  # like arm.sh teleop: it adds a read before every send
 
 
 def test_teaching_reads_leader_and_never_sends_to_the_follower_itself(stub):

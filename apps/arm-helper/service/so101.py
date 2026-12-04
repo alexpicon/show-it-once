@@ -11,7 +11,6 @@ from __future__ import annotations
 import os
 
 from arm import JOINT_NAMES, ArmBase, CalibrationMismatch  # noqa: F401 (re-exported)
-from motion import MAX_RELATIVE_TARGET_DEG, MAX_RELATIVE_TARGET_GRIPPER
 
 
 class So101Arm(ArmBase):
@@ -25,9 +24,9 @@ class So101Arm(ArmBase):
             raise RuntimeError("Set ARM_PORT to the follower's serial port, or use --fake.")
         if leader and not leader_port:
             raise RuntimeError("Set LEADER_PORT to the leader's serial port, or use --fake.")
-        # Per send, the follower may move at most 4 degrees (joints) or 8 units (gripper, 0-100).
-        caps = {n: (MAX_RELATIVE_TARGET_GRIPPER if n == "gripper" else MAX_RELATIVE_TARGET_DEG) for n in JOINT_NAMES}
-        cfg = SO101FollowerConfig(port=port, id=os.environ.get("ARM_ID", "follower"), max_relative_target=caps)
+        # Same as `arm.sh teleop`: no max_relative_target (it adds a position read before every send).
+        # The first move and runs are capped by clamp_delta in the service instead.
+        cfg = SO101FollowerConfig(port=port, id=os.environ.get("ARM_ID", "follower"))
         self._robot = SO101Follower(cfg)
         self._leader = SO101Leader(SO101LeaderConfig(port=leader_port, id=os.environ.get("LEADER_ID", "leader"))) if leader else None
         self._teaching = False
