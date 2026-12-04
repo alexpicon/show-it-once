@@ -36,6 +36,7 @@ COMMANDS = {"record_start", "record_stop", "check", "run", "stop", "ready", "pic
 R_STOP_FAILED = "I couldn't confirm the arm stopped. Switch off the power."
 R_NO_AFTER = "I saved the job, but I couldn't take the after picture."
 R_NOTHING_MOVED = "Nothing moved. Move the leader arm through the job, then stop teaching."
+SETTLE_EVERY, SETTLE_WITHIN, SETTLE_MAX = 0.05, 0.5, 0.3  # seconds, units, seconds: gripper settling before the grab check
 MIN_MOVE = 1.0  # a joint (degrees) or the gripper (0-100) must travel at least this much, else nothing moved
 R_TEACHING = "I'm learning a job right now. Stop teaching first."
 # ARM_MARKS_FILE lets tests point at a temporary file instead of the real, gitignored arm-marks.json
@@ -361,9 +362,21 @@ class Service:
                 return False
         return True
 
+    async def _settle(self) -> None:
+        """Wait until the gripper reading stops changing: two reads SETTLE_EVERY apart agree within SETTLE_WITHIN,
+        or SETTLE_MAX at most. STOP cancels the task, so it cancels the wait too."""
+        last = self.arm.read_joints()[GRIPPER]
+        for _ in range(round(SETTLE_MAX / SETTLE_EVERY)):
+            await asyncio.sleep(SETTLE_EVERY)
+            now = self.arm.read_joints()[GRIPPER]
+            if abs(now - last) <= SETTLE_WITHIN:
+                return
+            last = now
+
     async def _missed(self, ws, target: float = GRIP_CLOSED) -> bool:
         """After a closing move: if the fingers closed on nothing (the reading is within tolerance of the value
         the job commanded), stop the job and say why. True = stopped."""
+        await self._settle()
         reason = grip_check(self.arm.read_joints()[GRIPPER], target)
         if not reason:
             return False

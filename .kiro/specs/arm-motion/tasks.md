@@ -9,7 +9,7 @@
 ## Review of step 20 (step 21)
 
 - [x] 6. The grabbed-air check compares the gripper reading with the commanded closed value (within 1.0 = air), not a fixed 0. Test: `apps/arm-helper/tests/test_grip_target.py`.
-- [ ] 7. Let the gripper settle before that check (two reads 50 ms apart within 0.5, 300 ms at most; STOP cancels the wait). Test: `test_grip_settle.py`.
+- [x] 7. Let the gripper settle before that check (two reads 50 ms apart within 0.5, 300 ms at most; STOP cancels the wait). Test: `test_grip_settle.py`.
 - [ ] 8. Replay is scheduled by `time.monotonic()`, not tick counts. Test: `test_wall_clock.py`.
 - [ ] 9. (P2) Poses reject Infinity and NaN, times are capped at 600 s, a leader read error stops teaching with a plain line. Test: `test_pose_limits.py`.
 - [ ] 10. The `--check` CLI test uses a temporary marks file (`ARM_MARKS_FILE`), not the real `arm-marks.json`.
