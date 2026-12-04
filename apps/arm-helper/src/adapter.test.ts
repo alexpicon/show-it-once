@@ -22,8 +22,8 @@ const make = (reply: any, extra = {}) => {
 
 describe('ArmAdapter', () => {
   it('check ok and failing reason pass through', async () => {
-    const { a } = make((c: any, s: MockSocket) => s.say({ type: 'check_result', ok: false, reason: "The object isn't on its spot." }));
-    expect(await a.check(step)).toEqual({ ok: false, reason: "The object isn't on its spot." });
+    const { a } = make((c: any, s: MockSocket) => s.say({ type: 'check_result', ok: false, reason: "The medicine bottle isn't on its spot." }));
+    expect(await a.check(step)).toEqual({ ok: false, reason: "The medicine bottle isn't on its spot." });
     const b = make((c: any, s: MockSocket) => s.say({ type: 'check_result', ok: true }));
     expect(await b.a.check(step)).toEqual({ ok: true });
     expect(b.sock.sent[0]).toEqual({ type: 'check', step });

@@ -44,11 +44,11 @@ describe('job thumbnails', () => {
     expect(r.querySelector('.row-tag')!.textContent).toBe('');
   });
   it('shows "Needs a fix" and the reason when the job\'s check failed', async () => {
-    const arm = fakeArm(); arm.readyAnswer = { ok: false, lines: ['x'], summary: "Not ready: The cup isn't on its spot.", jobs: [{ id: 'j1', ok: false, reason: "The cup isn't on its spot." }] };
+    const arm = fakeArm(); arm.readyAnswer = { ok: false, lines: ['x'], summary: "Not ready: The medicine bottle isn't on its spot.", jobs: [{ id: 'j1', ok: false, reason: "The medicine bottle isn't on its spot." }] };
     bootArm(arm, { skills: [job({ thumb: JPEG })] }); await flush();
     const r = rows()[0];
     expect(r.querySelector('.row-tag')!.textContent).toBe('Needs a fix');
-    expect(r.querySelector('.row-sub')!.textContent).toBe("The cup isn't on its spot.");
+    expect(r.querySelector('.row-sub')!.textContent).toBe("The medicine bottle isn't on its spot.");
     expect(r.querySelector<HTMLImageElement>('.thumb img')!.src).toBe(JPEG);
   });
   it('makeThumb gives nothing without a picture or a start box', async () => {

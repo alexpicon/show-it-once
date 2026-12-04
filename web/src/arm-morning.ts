@@ -23,7 +23,7 @@ export const reasonOf = (summary: string) => summary.replace(/^Not ready:\s*/, '
 export function nextCheck(prev: ArmCheck | null, ok: boolean, reason: string, now: number): ArmCheck {
   return { at: now, ok, reason, since: !ok && prev && !prev.ok ? prev.since : now };
 }
-/** "Checked today 7:00 · Ready" or "Not ready since today 7:00 · The cup isn't on its spot." */
+/** "Checked today 7:00 · Ready" or "Not ready since today 7:00 · The medicine bottle isn't on its spot." */
 export function describeArm(c: ArmCheck | null, now: Date): string {
   if (!c) return 'Not checked yet';
   return c.ok ? `Checked ${when(c.at, now)} · Ready` : `Not ready since ${when(c.since, now)} · ${c.reason}`;

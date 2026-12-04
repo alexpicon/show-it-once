@@ -77,11 +77,11 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
         except Exception:
             r = None
         if r:
-            bad("The cup isn't on its spot.")
+            bad("The medicine bottle isn't on its spot.")
         else:
-            ok("The cup is on its spot.")
+            ok("The medicine bottle is on its spot.")
     elif cur is not None:
-        ok("No start spot is set yet, so I did not look for the cup.")
+        ok("No start spot is set yet, so I did not look for the medicine bottle.")
 
     job_results = []
     for j in jobs if isinstance(jobs, list) else []:
@@ -96,9 +96,9 @@ def ready_report(arm: ArmBase, camera: CameraBase, marks: MarksStore, jobs: list
             try:
                 reason = mark_check(Frame.from_json(j["mark"]), cur)
             except Exception:
-                reason = "I can't read what the cup should look like."
+                reason = "I can't read what the medicine bottle should look like."
             if reason == R_OBJECT:
-                reason = "The cup isn't on its spot."
+                reason = "The medicine bottle isn't on its spot."
         job_results.append({"id": j["id"], "ok": reason is None, **({"reason": reason} if reason else {})})
 
     summary = "Ready" if not problems else f"Not ready: {problems[0]}"

@@ -8,7 +8,7 @@ const card = () => document.getElementById('arm-card')!;
 const lit = () => [...card().querySelectorAll('button.sio-highlight')].map((b) => b.textContent);
 const live = () => document.querySelector('.sio-live')!.textContent;
 const failed = async () => {
-  const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The drop-off spot doesn't look right." };
+  const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The tray doesn't look right." };
   const kit = bootArm(arm, { skills: [job({ after: AFTER })] }); await flush();
   key(' '); vi.advanceTimersByTime(10); key(' '); await flush();   // run the job with the switch only
   return { arm, ...kit };

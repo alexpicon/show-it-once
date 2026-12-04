@@ -21,3 +21,4 @@
 - [x] 13. Hero uses `object-fit: cover`; spot boxes use the same cover math. Test: `arm-hero-cover.test.ts`.
 - [x] 14. A second page tells the older page ("replaced"); the older page says "This page is open in another tab. Use that one, or reload here." instead of the lost-connection line. Tests: `test_second_page.py`, `adapter-other-tab.test.ts`.
 - [x] 15. The check runs when the page connects and the old saved line is replaced at once by "Checking the arm…". Test: `arm-connect-check.test.ts`.
+- [x] 16. Wording: the demo job is "Bring my medicine". Arm page and service say "the medicine bottle" and "the tray" (button stays "Drop-off spot"). Tests updated: `test_ready.py`, `test_checks.py`, `test_proof.py`, `arm-proof.test.ts`, `arm-slot-empty.test.ts` and others.

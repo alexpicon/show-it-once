@@ -287,3 +287,6 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Three commits, each with its failing test first (arm-slot-empty, arm-done-stays, arm-jobs-safety); `npm test` green, fake arm only, not pushed.
 - Not checked: the placeholder's look in a real browser.
 - Step 28: worked in the `kiroween-2026-arm` worktree (it holds branch arm-upgrades). Picture 1280 px/q85, hero cover math, "open in another tab" message, "Checking the arm…" shown at connect; fake arm only, not pushed, motion code and caps untouched. The older tab stays quiet (only STOP still goes out) until reloaded.
+- Step 29: demo job is now "Bring my medicine"; arm page and service say "the medicine bottle" and "the tray" (Drop-off spot button unchanged); tests updated, TS and pytest green, fake arm only.
+- Assumption: kept the verbatim honest line "The object goes on its mark." (product.md); worked in the `kiroween-2026-arm` worktree (holds arm-upgrades).
+- Committed on arm-upgrades with the tech.md trailer, not pushed.

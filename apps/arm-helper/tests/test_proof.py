@@ -64,7 +64,7 @@ async def test_proof_fails_when_it_does_not(rig):
     after = rig.camera.snapshot("drop").to_json()
     rig.camera.drop_has_cup = False
     m = await proof(rig, after)
-    assert m["ok"] is False and m["reason"] == "The drop-off spot doesn't look right."
+    assert m["ok"] is False and m["reason"] == "The tray doesn't look right."
 
 
 async def test_no_drop_spot_or_no_after_says_nothing(rig):

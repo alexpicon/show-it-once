@@ -6,7 +6,7 @@ from test_server_fake import ask
 
 
 async def teach_and_carry(rig):
-    """Teach a pick-and-place: the cup is on the start spot at record_start and gone at record_stop."""
+    """Teach a pick-and-place: the medicine bottle is on the start spot at record_start and gone at record_stop."""
     rig.arm.set_teach_script([[i * 2.0, 0.0, 0.0, 0.0, 0.0, 100.0] for i in range(40)])
     async with connect(rig.url) as ws:
         await ask(ws, {"type": "record_start"}, {"status"})

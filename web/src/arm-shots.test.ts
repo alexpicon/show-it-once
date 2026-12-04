@@ -52,7 +52,7 @@ describe('result card pictures', () => {
     expect(card().querySelector('button.close')!.textContent).toBe('Close');
   });
   it('the didn\'t-finish card keeps its three choices and shows the same two pictures', async () => {
-    const arm = armWithPictures(); arm.proofAnswer = { skipped: false, ok: false, reason: "The drop-off spot doesn't look right." };
+    const arm = armWithPictures(); arm.proofAnswer = { skipped: false, ok: false, reason: "The tray doesn't look right." };
     const { app } = bootArm(arm, { skills: [job({ after: AFTER })] }); await flush();
     await app.run(app.menu.scanner.items[0] as any); await flush();
     expect([...card().querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Try again', 'Tell my helper', 'Stop']);

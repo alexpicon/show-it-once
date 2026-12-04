@@ -17,7 +17,7 @@ export function fakeArm() {
     readyAnswer: { ok: true, lines: ['The arm answers.', 'The camera works.'], summary: 'Ready', jobs: [] } as ReadyAnswer,
     async startTeaching() { calls.push('startTeaching'); },
     async record() { calls.push('record'); return [step]; },
-    async check(s: Step) { calls.push('check'); return arm.checkOk || !s.expect.mark ? { ok: true } : { ok: false, reason: "The object isn't on its spot." }; },
+    async check(s: Step) { calls.push('check'); return arm.checkOk || !s.expect.mark ? { ok: true } : { ok: false, reason: "The medicine bottle isn't on its spot." }; },
     async run(s: Step) { calls.push('run'); ran.push(s); },
     async stop() { calls.push('stop'); },
     stopFailedCb: null as null | ((r: string) => void),

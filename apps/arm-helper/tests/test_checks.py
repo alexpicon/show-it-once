@@ -11,7 +11,7 @@ def test_object_moved_gives_reason():
     c = FakeCamera()
     exp = {"mark": c.snapshot().to_json()}
     c.move_object()
-    assert check_step_mark(exp, c) == "The object isn't on its spot."
+    assert check_step_mark(exp, c) == "The medicine bottle isn't on its spot."
 
 
 def test_small_noise_tolerated():

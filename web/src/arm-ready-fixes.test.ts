@@ -26,7 +26,7 @@ describe('Try again gives feedback while the arm moves back (task 12)', () => {
   it('shows and speaks the line and clears the old failure text', async () => {
     vi.useFakeTimers();
     try {
-      const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The drop-off spot doesn't look right." };
+      const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The tray doesn't look right." };
       const { spoken } = bootArm(arm, { skills: [job({ after: AFTER })] }); await flush();
       key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
       expect(document.getElementById('status')!.textContent).toContain("didn't finish");
@@ -57,7 +57,7 @@ describe('plain words in the log (task 13)', () => {
     try {
       const arm = fakeArm(); arm.checkOk = false; bootArm(arm, { skills: [job()] }); await flush();
       key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
-      expect(document.getElementById('log')!.textContent).toBe("Stopped before the move. The object isn't on its spot.");
+      expect(document.getElementById('log')!.textContent).toBe("Stopped before the move. The medicine bottle isn't on its spot.");
     } finally { vi.useRealTimers(); }
   });
 });

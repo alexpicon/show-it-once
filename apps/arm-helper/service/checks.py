@@ -7,11 +7,11 @@ MARK_THRESHOLD = 25.0   # mean absolute difference (0..255) above which the obje
 GRIP_CLOSED_VALUE = 0.0
 GRIP_TOLERANCE = 1.0
 
-R_OBJECT = "The object isn't on its spot."
+R_OBJECT = "The medicine bottle isn't on its spot."
 R_CAMERA = "I can't see the camera."
 R_MAC_HINT = "On a Mac, allow Camera for the Terminal app in System Settings, Privacy & Security, Camera."
 R_SETUP = "I can't see the camera. Set up the camera first."
-R_PROOF = "The drop-off spot doesn't look right."
+R_PROOF = "The tray doesn't look right."
 R_MISSED = "I missed it."
 
 
@@ -37,7 +37,7 @@ def check_step_mark(expect: dict, camera: CameraBase, region: dict | None = None
     try:
         ref = Frame.from_json(expect["mark"])
     except Exception:
-        return "I can't read what the object should look like."
+        return "I can't read what the medicine bottle should look like."
     try:
         frame = camera.snapshot("start", region)
     except Exception as e:

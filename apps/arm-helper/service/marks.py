@@ -1,4 +1,4 @@
-"""Where the cup starts and where it is dropped off: two boxes on the camera picture.
+"""Where the medicine bottle starts and where it is dropped off: two boxes on the camera picture.
 
 Boxes are fractions (0..1) of the picture: {"x","y","w","h"}, so they do not depend on the camera's size.
 Saved in arm-marks.json (gitignored). path=None keeps them in memory only (tests).

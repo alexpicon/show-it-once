@@ -263,12 +263,12 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     let check: string | null = null, note: string | null = null;
     if (skill.after && adapter.proof) {
       let r: Proof | null = null;
-      try { r = await adapter.proof(skill.after); } catch { note = "I couldn't check the drop-off spot."; }
+      try { r = await adapter.proof(skill.after); } catch { note = "I couldn't check the tray."; }
       if (r && !r.skipped) {
-        if (r.ok) check = 'I checked: the drop-off spot looks like when you taught it.';
-        else if (r.unseen) note = `I couldn't check the drop-off spot. ${r.reason ?? "I can't see the camera."}`;
+        if (r.ok) check = 'I checked: the tray looks like when you taught it.';
+        else if (r.unseen) note = `I couldn't check the tray. ${r.reason ?? "I can't see the camera."}`;
         else {
-          const reason = r.reason ?? "The drop-off spot doesn't look right.";
+          const reason = r.reason ?? "The tray doesn't look right.";
           const t = `${skill.name} didn't finish. ${reason}`;
           say(t); speech.speak(t);
           const btns = showFailed(doc, cardEl, { title: `${skill.name} didn't finish.`, reason, shots }, {

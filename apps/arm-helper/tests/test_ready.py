@@ -60,7 +60,7 @@ def test_start_spot_checked_when_set():
     assert ready_report(SpyArm(), cam, marks)["ok"]
     cam.move_object()
     r = ready_report(SpyArm(), cam, marks)
-    assert r["summary"] == "Not ready: The cup isn't on its spot."
+    assert r["summary"] == "Not ready: The medicine bottle isn't on its spot."
 
 
 def test_per_job_result():
@@ -68,7 +68,7 @@ def test_per_job_result():
     mark = cam.snapshot().to_json()
     cam.move_object()
     r = ready_report(SpyArm(), cam, MarksStore(None), [{"id": "a", "mark": mark}, {"id": "b"}])
-    assert r["jobs"][0] == {"id": "a", "ok": False, "reason": "The cup isn't on its spot."}
+    assert r["jobs"][0] == {"id": "a", "ok": False, "reason": "The medicine bottle isn't on its spot."}
     assert r["jobs"][1]["ok"]
 
 

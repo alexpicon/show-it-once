@@ -12,7 +12,7 @@ describe('check when the page connects', () => {
     arm.ready = async () => { arm.calls.push('ready'); await new Promise<void>((r) => { answer = r; }); return arm.readyAnswer; };
     const storage = memStorage();
     const t = new Date(2026, 0, 4, 7, 0).getTime();
-    storage.setItem(CHECK_KEY, JSON.stringify({ at: t, ok: false, reason: "The cup isn't on its spot.", since: t }));
+    storage.setItem(CHECK_KEY, JSON.stringify({ at: t, ok: false, reason: "The medicine bottle isn't on its spot.", since: t }));
     bootArm(arm, { storage });
     expect(arm.calls).toContain('ready');
     expect(text('arm-check-status')).toBe('Checking the arm…');

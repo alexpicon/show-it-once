@@ -29,9 +29,9 @@ describe('is the arm OK', () => {
 
   it('shows Not ready since 7:00 with the reason, and the morning time is saved', async () => {
     const arm = fakeArm(); const { storage } = bootArm(arm); await flush();
-    arm.readyAnswer = { ok: false, lines: ['x'], summary: "Not ready: The cup isn't on its spot.", jobs: [] };
+    arm.readyAnswer = { ok: false, lines: ['x'], summary: "Not ready: The medicine bottle isn't on its spot.", jobs: [] };
     vi.advanceTimersByTime(31_000); await flush();
-    expect(text('arm-check-status')).toBe("Not ready since today 7:00 · The cup isn't on its spot.");
+    expect(text('arm-check-status')).toBe("Not ready since today 7:00 · The medicine bottle isn't on its spot.");
     const input = document.getElementById('arm-morning') as HTMLInputElement;
     expect(input.value).toBe('07:00');
     input.value = '08:30'; input.dispatchEvent(new Event('change'));
@@ -40,7 +40,7 @@ describe('is the arm OK', () => {
 
   it('a job whose check fails is tagged and picking it does not move; the helper is told when a topic is set', async () => {
     const arm = fakeArm();
-    arm.readyAnswer = { ok: true, lines: [], summary: 'Ready', jobs: [{ id: 'j1', ok: false, reason: "The cup isn't on its spot." }] };
+    arm.readyAnswer = { ok: true, lines: [], summary: 'Ready', jobs: [{ id: 'j1', ok: false, reason: "The medicine bottle isn't on its spot." }] };
     const fetch = vi.fn(async () => ({ ok: true }));
     const { spoken, storage } = bootArm(arm, { skills: [job()], fetch });
     storage.setItem('sio.arm.helper.v1', 'my-topic');
@@ -49,7 +49,7 @@ describe('is the arm OK', () => {
     key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
     expect(spoken).toContain('This one needs a fix. I told your helper.');
     expect(arm.calls).not.toContain('check'); expect(arm.calls).not.toContain('run');
-    expect(fetch).toHaveBeenCalledWith('https://ntfy.sh/my-topic', expect.objectContaining({ method: 'POST', body: "Press clock: The cup isn't on its spot." }));
+    expect(fetch).toHaveBeenCalledWith('https://ntfy.sh/my-topic', expect.objectContaining({ method: 'POST', body: "Press clock: The medicine bottle isn't on its spot." }));
   });
 
   it('without a helper topic it does not claim it told anyone', async () => {

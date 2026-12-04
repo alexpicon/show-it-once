@@ -175,7 +175,7 @@ export class ArmAdapter implements Adapter {
     }, this.runMs ?? armStepTimeoutMs(step, { slow: this.isSlow() }) ?? 60000).catch((e) => this.rethrow(e));
   }
 
-  /** "Is the arm OK?" Reads only, never moves. Also tells which saved jobs can still find their cup. */
+  /** "Is the arm OK?" Reads only, never moves. Also tells which saved jobs can still find their medicine bottle. */
   async ready(jobs: { id: string; mark?: Json }[] = []): Promise<ReadyReport> {
     return this.ask({ type: 'ready', jobs }, (m) => {
       if (m.type === 'ready_result') return m;

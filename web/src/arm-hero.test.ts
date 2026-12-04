@@ -54,6 +54,6 @@ describe('hero camera', () => {
   it('state chip text', () => {
     expect(stateChip(null)).toBe('Not checked yet');
     expect(stateChip({ at: new Date(2026, 11, 3, 23, 58).getTime(), ok: true, reason: '', since: 0 })).toBe('Ready · checked 23:58');
-    expect(stateChip({ at: 1, ok: false, reason: "The cup isn't on its spot.", since: 1 })).toBe("Not ready · The cup isn't on its spot.");
+    expect(stateChip({ at: 1, ok: false, reason: "The medicine bottle isn't on its spot.", since: 1 })).toBe("Not ready · The medicine bottle isn't on its spot.");
   });
 });

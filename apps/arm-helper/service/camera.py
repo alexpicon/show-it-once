@@ -68,7 +68,7 @@ class FakeCamera(CameraBase):
     def __init__(self, available: bool = True, set_up: bool = True):
         self.available = available
         self.set_up = set_up          # False: behaves like the real camera before any spot is marked
-        self.object_present = True    # the cup is on the start spot
+        self.object_present = True    # the medicine bottle is on the start spot
         self.drop_has_cup = False     # the cup is on the drop-off spot
         self.snapshots = 0
 

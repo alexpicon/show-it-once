@@ -13,7 +13,7 @@ function fakeArm() {
     calls, checkOk: true,
     async startTeaching() { calls.push('startTeaching'); },
     async record() { calls.push('record'); return steps; },
-    async check() { calls.push('check'); return arm.checkOk ? { ok: true } : { ok: false, reason: "The object isn't on its spot." }; },
+    async check() { calls.push('check'); return arm.checkOk ? { ok: true } : { ok: false, reason: "The medicine bottle isn't on its spot." }; },
     async run() { calls.push('run'); },
     async stop() { calls.push('stop'); },
   };
@@ -61,7 +61,7 @@ describe('live arm page', () => {
     key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
     expect(arm.calls).not.toContain('run');
     expect(arm.calls).toContain('stop');
-    expect(spoken).toContain("The object isn't on its spot.");
+    expect(spoken).toContain("The medicine bottle isn't on its spot.");
   });
 
   it('STOP while idle still sends stop to the adapter', async () => {

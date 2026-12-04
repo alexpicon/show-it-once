@@ -78,7 +78,7 @@ async def test_check_ok_then_object_moved(svc):
         assert (await ask(ws, {"type": "check", "step": step}, {"check_result"}))["ok"] is True
         svc.cam_.move_object()
         m = await ask(ws, {"type": "check", "step": step}, {"check_result"})
-    assert m == {"type": "check_result", "ok": False, "reason": "The object isn't on its spot."}
+    assert m == {"type": "check_result", "ok": False, "reason": "The medicine bottle isn't on its spot."}
     assert svc.arm_.commands == []  # a check never moves the arm
 
 
