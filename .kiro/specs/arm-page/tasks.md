@@ -8,3 +8,7 @@
 - [x] 6. Job thumbnails stored on save and shown in Jobs with tags. Test: `arm-thumb.test.ts` and a skill-format case.
 - [x] 7. "Mark the spots" dialog with fixed sizes and keyboard boxes. Test: `arm-dialog.test.ts`.
 - [x] 8. Accessibility checks: switch scanning on the new layout, one live region, alt text, reduced motion, targets. Test: `arm-page-a11y.test.ts`.
+
+## Step 27: polish from the live page
+
+- [x] 9. Empty result slot shows a quiet dashed placeholder with "Before" and "After" tiles, same size. Test: `arm-slot-empty.test.ts`.

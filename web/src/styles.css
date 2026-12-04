@@ -226,6 +226,11 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .proof-slot { height: 176px; }
 .proof { height: 176px; overflow: hidden; display: grid; grid-template-columns: 132px 132px minmax(0, 1fr); gap: 18px; align-items: center; padding: 18px 20px; background: var(--panel); border: 1px solid var(--rule); border-radius: 18px; }
 .proof[hidden] { display: none; }
+.proof-empty { height: 176px; box-sizing: border-box; display: grid; grid-template-columns: 132px 132px minmax(0, 1fr); gap: 18px; align-items: center; padding: 18px 20px; border: 2px dashed var(--quiet); border-radius: 18px; color: var(--quiet); }
+.proof-empty .shot { background: transparent; border: 2px dashed var(--quiet); box-sizing: border-box; }
+.proof-empty .shot b { background: transparent; color: var(--quiet); }
+.proof-empty p { margin: 0; }
+.proof:not([hidden]) + .proof-empty { display: none; }
 .shot { position: relative; width: 132px; height: 132px; border-radius: 12px; overflow: hidden; background: #222; }
 .shot img { position: absolute; max-width: none; }
 .shot b { position: absolute; left: 8px; bottom: 8px; background: #000000d9; color: #fff; font: 700 0.6875rem var(--sans); letter-spacing: 0.06em; padding: 3px 7px; border-radius: 5px; text-transform: uppercase; }
