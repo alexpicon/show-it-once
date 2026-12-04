@@ -22,3 +22,8 @@
 - [x] 14. A second page tells the older page ("replaced"); the older page says "This page is open in another tab. Use that one, or reload here." instead of the lost-connection line. Tests: `test_second_page.py`, `adapter-other-tab.test.ts`.
 - [x] 15. The check runs when the page connects and the old saved line is replaced at once by "Checking the arm…". Test: `arm-connect-check.test.ts`.
 - [x] 16. Wording: the demo job is "Bring my medicine". Arm page and service say "the medicine bottle" and "the tray" (button stays "Drop-off spot"). Tests updated: `test_ready.py`, `test_checks.py`, `test_proof.py`, `arm-proof.test.ts`, `arm-slot-empty.test.ts` and others.
+
+## Step 30: live camera
+
+- [x] 17. Camera stays open: opened once (lazily), a background thread holds the newest frame, picture/snapshot use a frame read after the call began, errors as before, reopen on the next call, closed at shutdown. Tests: `test_latest_frame.py`, `test_hiwonder_camera.py`.
+- [ ] 18. Live hero: refresh about 6 times a second while idle (`HERO_EVERY_MS` 150), one request in flight, no flash or layout change, 3 s under reduced motion. Test: `arm-hero.test.ts`.

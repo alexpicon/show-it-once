@@ -51,6 +51,9 @@ class CameraBase:
         """One whole picture as (mime, width, height, bytes) for the camera setup panel."""
         raise NotImplementedError
 
+    def close(self) -> None:
+        """Let the camera go (service shutdown). Nothing to do for a camera that is not kept open."""
+
 
 def _png(w: int, h: int, rgb) -> bytes:
     raw = b"".join(b"\x00" + b"".join(bytes(rgb(x, y)) for x in range(w)) for y in range(h))

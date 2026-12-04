@@ -50,10 +50,16 @@ def test_any_missing_mark_var_refuses_before_opening_camera(cv, monkeypatch, mis
     assert cv.opened == 0
 
 
-def test_warmup_frames_discarded_then_one_used(cv, monkeypatch):
+def test_camera_opens_once_across_pictures_and_closes_with_the_service(cv, monkeypatch):
     import hiwonder_camera
     for k, v in MARKS.items():
         monkeypatch.setenv(k, v)
-    f = hiwonder_camera.HiwonderCamera().snapshot()
-    assert cv.reads == hiwonder_camera.WARMUP_FRAMES + 1 and hiwonder_camera.WARMUP_FRAMES >= 10
-    assert cv.released == 1 and len(f.data) == 64
+    cam = hiwonder_camera.HiwonderCamera()
+    assert cv.opened == 0                                  # lazy
+    f = cam.snapshot()
+    cam.snapshot()
+    cam.snapshot()
+    assert cv.opened == 1 and cv.released == 0 and len(f.data) == 64
+    assert cv.reads >= hiwonder_camera.WARMUP_FRAMES + 1 and hiwonder_camera.WARMUP_FRAMES >= 10
+    cam.close()
+    assert cv.released == 1

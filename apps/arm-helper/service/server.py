@@ -508,7 +508,10 @@ async def main_async(args) -> None:
     service = make_service(args.fake, args.tick, marks_path=MARKS_FILE)
     server = await serve(service, args.port)
     print(f"arm service on ws://{HOST}:{args.port} ({'fake' if args.fake else 'hardware'})", flush=True)
-    await server.serve_forever()
+    try:
+        await server.serve_forever()
+    finally:
+        service.camera.close()
 
 
 def main() -> None:

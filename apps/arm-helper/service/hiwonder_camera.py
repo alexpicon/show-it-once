@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 
+from latest_frame import LatestFrame
 from camera import CameraBase, CameraCantOpen, CameraNotSetUp, CameraUnavailable, Frame
 
 PICTURE_WIDTH = 1280  # the page picture is shrunk to this width (sharp in the hero)
@@ -16,24 +17,31 @@ WARMUP_FRAMES = 10  # frames thrown away after opening: the first ones are dark 
 MARK_VARS = ("MARK_X", "MARK_Y", "MARK_W", "MARK_H")
 
 
+def _open_capture():
+    try:
+        import cv2  # lazy
+    except ImportError as e:
+        raise CameraUnavailable() from e
+    cap = cv2.VideoCapture(int(os.environ.get("CAMERA_INDEX", "0")))
+    if hasattr(cap, "isOpened") and not cap.isOpened():
+        cap.release()
+        raise CameraCantOpen()
+    return cap
+
+
 class HiwonderCamera(CameraBase):
+    """The webcam is opened once, on first use. A thread keeps the newest frame; calls use a frame read after they began."""
+
+    def __init__(self):
+        self._frames = LatestFrame(_open_capture, warmup=WARMUP_FRAMES)
+
     def _grab(self):
-        try:
-            import cv2  # lazy
-        except ImportError as e:
-            raise CameraUnavailable() from e
-        cap = cv2.VideoCapture(int(os.environ.get("CAMERA_INDEX", "0")))
-        try:
-            if hasattr(cap, "isOpened") and not cap.isOpened():
-                raise CameraCantOpen()
-            for _ in range(WARMUP_FRAMES):
-                cap.read()
-            ok, img = cap.read()
-        finally:
-            cap.release()
-        if not ok or img is None:
-            raise CameraCantOpen()
+        img = self._frames.get()
+        import cv2  # lazy (already imported by _open_capture)
         return cv2, img
+
+    def close(self) -> None:
+        self._frames.close()
 
     def snapshot(self, spot: str = "start", region: dict | None = None) -> Frame:
         env_set = all(os.environ.get(v) for v in MARK_VARS)
