@@ -123,6 +123,16 @@ describe('Space on native controls', () => {
     (stop as HTMLButtonElement).click(); expect(onStop).toHaveBeenCalledTimes(1);
     key(' '); fire(stop, 'keydown', 'Escape'); expect(onStop).toHaveBeenCalledTimes(2);
   });
+  it('Space on a page button outside the menu (Check now, Mark the spots close) is the switch, not a second press', () => {
+    document.body.insertAdjacentHTML('beforeend', '<button id="check-now">Check now</button><details><summary id="sum">More</summary></details><select id="sel"><option>a</option></select>');
+    for (const id of ['check-now', 'sum', 'sel']) {
+      menu.scanner.stop();
+      const b = document.getElementById(id)!;
+      expect(fire(b, 'keydown').defaultPrevented).toBe(true);
+      expect(fire(b, 'keyup').defaultPrevented).toBe(true);
+      expect(root.querySelector('.sio-highlight')).not.toBeNull();
+    }
+  });
   it('Space elsewhere is still the switch', () => {
     const list = root.querySelector('#sio-list')!;
     expect(fire(list, 'keydown').defaultPrevented).toBe(true);

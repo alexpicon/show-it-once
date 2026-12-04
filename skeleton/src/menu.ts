@@ -41,12 +41,12 @@ export interface Menu {
   readonly scanner: Scanner<Skill>;
 }
 
-/** True where Space has its own job: typing, moving a slider, or activating a native control (checkbox, button, STOP, select). */
+/** True where Space has its own job: typing, moving a slider, or the menu's own controls (Speech checkbox, STOP). Anywhere else Space is the switch. */
 function typesSpace(target: EventTarget | null): boolean {
   const t = target as HTMLElement | null;
   if (!t || !t.tagName) return false;
   if (t.tagName === 'TEXTAREA' || t.isContentEditable) return true;
-  if (['BUTTON', 'SELECT', 'SUMMARY'].includes(t.tagName)) return true;
+  if (['BUTTON', 'SELECT', 'SUMMARY'].includes(t.tagName)) return !!t.closest('.sio-controls');
   return t.tagName === 'INPUT';
 }
 
@@ -172,7 +172,7 @@ export function createMenu(root: HTMLElement, opts: MenuOptions): Menu {
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); doStop(); return; }
     if (e.key === ' ' || e.code === 'Space') {
-      // Space is the switch everywhere except where it types, moves a slider or presses a native control
+      // Space is the switch everywhere except where it types, moves a slider or uses the menu's own controls
       if (typesSpace(e.target)) return;
       e.preventDefault();
       if (e.repeat) return;
