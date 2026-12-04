@@ -27,3 +27,8 @@
 
 - [x] 17. Camera stays open: opened once (lazily), a background thread holds the newest frame, picture/snapshot use a frame read after the call began, errors as before, reopen on the next call, closed at shutdown. Tests: `test_latest_frame.py`, `test_hiwonder_camera.py`.
 - [x] 18. Live hero: refresh about 6 times a second while idle (`HERO_EVERY_MS` 150), one request in flight, no flash or layout change, 3 s under reduced motion. Test: `arm-hero.test.ts`.
+
+## Step 31: the hero stays alive while teaching and running
+
+- [x] 19. "picture" is answered while teaching or running (read off the event loop, never touches the arm, a slow camera never holds up the run, teach or STOP); every other command keeps its guard. Tests: `test_picture_busy.py`, `test_teach_refuse.py`.
+- [x] 20. The hero keeps refreshing while teaching and running at the idle rate (calm rate under reduced motion); it pauses only while the Mark the spots dialog is open. Test: `arm-hero.test.ts`.

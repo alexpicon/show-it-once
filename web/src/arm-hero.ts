@@ -1,7 +1,7 @@
 import type { Box, Picture } from '../../apps/arm-helper/src/protocol.js';
 import type { ArmCheck } from './arm-morning.js';
 
-export const HERO_EVERY_MS = 150;          // about 6 pictures a second while idle
+export const HERO_EVERY_MS = 150;          // about 6 pictures a second, also while teaching and running
 export const HERO_REDUCED_MS = 3000;       // prefers-reduced-motion: a calm refresh
 export interface Marks { start: Box | null; drop: Box | null }
 /** One camera picture together with the boxes that were set when it was taken. */
@@ -11,7 +11,7 @@ export interface HeroApi {
   marks(): Promise<Marks>;
 }
 export interface HeroOptions {
-  /** True while teaching, running or setting up the camera: no snapshot is requested then. */
+  /** True while the Mark the spots dialog is open: no snapshot is requested then. */
   busy: () => boolean;
   everyMs?: number;
 }

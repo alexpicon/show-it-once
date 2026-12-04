@@ -51,22 +51,42 @@ describe('hero camera', () => {
     await tick(150); expect(started).toBe(2);                // next one only after it finished
     expect(most).toBe(1);
   });
-  it('does not refresh while teaching, and picks up again after STOP', async () => {
+  it('keeps refreshing while teaching at the idle rate, and after STOP', async () => {
     const arm = fakeArm(); bootArm(arm); await flush();
     click('arm-teach'); await flush();
     const n = pics(arm);
-    await tick(9000); expect(pics(arm)).toBe(n);
+    await tick(150); expect(pics(arm)).toBe(n + 1);
+    await tick(150); expect(pics(arm)).toBe(n + 2);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await flush();
-    await tick(3000); expect(pics(arm)).toBe(n + 1);
+    const m = pics(arm);
+    await tick(150); expect(pics(arm)).toBe(m + 1);
   });
-  it('does not refresh while a run is going', async () => {
+  it('keeps refreshing while a run is going', async () => {
     const arm = fakeArm(); let done!: () => void;
     arm.run = async () => { arm.calls.push('run'); await new Promise<void>((r) => { done = r; }); };
     const { app } = bootArm(arm, { skills: [job()] }); await flush();
     const p = app.run(app.menu.scanner.items[0] as any); await flush();
     const n = pics(arm);
-    await tick(9000); expect(pics(arm)).toBe(n);
+    await tick(150); await tick(150); await tick(150); expect(pics(arm)).toBe(n + 3);
     done(); await p;
+  });
+  it('keeps the calm rate while teaching under reduced motion', async () => {
+    (window as any).matchMedia = (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} });
+    try {
+      const arm = fakeArm(); bootArm(arm); await flush();
+      click('arm-teach'); await flush();
+      const n = pics(arm);
+      await tick(2900); expect(pics(arm)).toBe(n);
+      await tick(100); expect(pics(arm)).toBe(n + 1);
+    } finally { delete (window as any).matchMedia; }
+  });
+  it('pauses only while the Mark the spots dialog is open', async () => {
+    const arm = fakeArm(); bootArm(arm); await flush();
+    click('cam-open'); await flush();
+    const n = pics(arm);
+    await tick(3000); expect(pics(arm)).toBe(n);
+    click('cam-close'); await flush();
+    await tick(150); expect(pics(arm)).toBe(n + 1);
   });
   it('shows a plain dark panel with the same size when the camera is not available', async () => {
     const arm = fakeArm(); arm.picture = async () => { throw new Error("I can't see the camera."); };

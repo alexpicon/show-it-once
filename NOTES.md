@@ -291,3 +291,6 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Assumption: kept the verbatim honest line "The object goes on its mark." (product.md); worked in the `kiroween-2026-arm` worktree (holds arm-upgrades).
 - Committed on arm-upgrades with the tech.md trailer, not pushed.
 - Step 30: camera stays open (LatestFrame thread, newest frame, closed at shutdown); hero refreshes every 150 ms when idle (3 s under reduced motion), one request at a time; motion code and caps untouched. Worked in the `kiroween-2026-arm` worktree (holds arm-upgrades). Not checked: real webcam speed.
+- Step 31: work done in the `kiroween-2026-arm` worktree, the only place `arm-upgrades` is checked out (main worktree `kiroween-2026` is on main).
+- Step 31: "picture" now answers while teaching/running (off the loop, own task so a slow camera never delays record_stop); hero refreshes during teach/run, pauses only while the Mark the spots dialog is open.
+- Step 31 summary: 2 commits on arm-upgrades, tests first (red, then green); pytest 208 and vitest all green. Motion code, caps, sampler and run code untouched.

@@ -213,8 +213,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   if (adapter.picture && adapter.marks) {
     const cam = { picture: () => adapter.picture!(), marks: (set?: { start?: Box; drop?: Box }) => adapter.marks!(set) };
     const camPanel = need(doc, 'cam-panel');
-    // the hero asks for no picture while teaching, running or while the setup panel is open
-    hero = mountHero(doc, { picture: cam.picture, marks: () => cam.marks() }, { busy: () => teaching || running || !camPanel.hidden });
+    // the hero keeps refreshing while teaching and running; it pauses only while the Mark the spots dialog is open
+    hero = mountHero(doc, { picture: cam.picture, marks: () => cam.marks() }, { busy: () => !camPanel.hidden });
     hero.setState(checking ? CHECKING : stateChip(armCheck));
     mountCameraSetup(doc, cam, () => { void hero?.reloadMarks(); void checkArm(false); });
   } else { need(doc, 'arm-camera').hidden = true; need(doc, 'cam-open').hidden = true; }
