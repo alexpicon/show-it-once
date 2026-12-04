@@ -21,7 +21,7 @@ async def test_picture_answers_while_teaching(rig):
     rig.arm.set_teach_script([[float(i), 0, 0, 0, 0, 100.0] for i in range(50)])
     async with connect(rig.url) as ws:
         await ask(ws, {"type": "record_start"}, {"status"})
-        m = await ask(ws, {"type": "picture"}, {"picture", "error"})
+        m = await ask(ws, {"type": "picture"}, {"picture", "picture_error", "error"})
         assert m["type"] == "picture"
         await ask(ws, {"type": "stop"}, {"status"})
 

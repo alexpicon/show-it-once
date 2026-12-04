@@ -25,6 +25,7 @@ export type Message =
   | { type: 'ready_result'; ok: boolean; lines: string[]; summary: string; jobs: { id: string; ok: boolean; reason?: string }[] }
   | { type: 'proof_result'; skipped: boolean; ok?: boolean; unseen?: boolean; reason?: string }
   | { type: 'picture'; mime: string; w: number; h: number; data: string }
+  | { type: 'picture_error'; reason: string }
   | { type: 'marks'; start: Box | null; drop: Box | null }
   | { type: 'slow'; on: boolean }
   | { type: 'stop_failed'; reason: string }

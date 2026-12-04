@@ -188,7 +188,7 @@ export class ArmAdapter implements Adapter {
   async picture(): Promise<Picture> {
     return this.ask({ type: 'picture' }, (m) => {
       if (m.type === 'picture') return { mime: m.mime, w: m.w, h: m.h, data: m.data };
-      if (m.type === 'error') throw new Error(m.reason);
+      if (m.type === 'picture_error') throw new Error(m.reason);
       return undefined;
     }, this.slowMs).catch((e) => this.rethrow(e));
   }

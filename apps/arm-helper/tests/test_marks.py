@@ -32,7 +32,7 @@ DROP = {"x": 0.6, "y": 0.5, "w": 0.2, "h": 0.2}
 
 async def test_picture_is_one_small_image_with_a_cup(rig):
     async with connect(rig.url) as ws:
-        m = await ask(ws, {"type": "picture"}, {"picture", "error"})
+        m = await ask(ws, {"type": "picture"}, {"picture", "picture_error"})
     data = base64.b64decode(m["data"])
     assert m["type"] == "picture" and data[:8] == b"\x89PNG\r\n\x1a\n" and m["mime"] == "image/png"
     assert len(data) < 20000 and m["w"] > 0 and m["h"] > 0
@@ -42,8 +42,8 @@ async def test_picture_is_one_small_image_with_a_cup(rig):
 async def test_picture_without_camera_says_so(rig):
     rig.camera.available = False
     async with connect(rig.url) as ws:
-        m = await ask(ws, {"type": "picture"}, {"picture", "error"})
-    assert m == {"type": "error", "reason": "I can't see the camera."}
+        m = await ask(ws, {"type": "picture"}, {"picture", "picture_error"})
+    assert m == {"type": "picture_error", "reason": "I can't see the camera."}
 
 
 async def test_save_both_spots_writes_the_file_and_reloads(rig):

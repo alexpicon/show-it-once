@@ -294,3 +294,6 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Step 31: work done in the `kiroween-2026-arm` worktree, the only place `arm-upgrades` is checked out (main worktree `kiroween-2026` is on main).
 - Step 31: "picture" now answers while teaching/running (off the loop, own task so a slow camera never delays record_stop); hero refreshes during teach/run, pauses only while the Mark the spots dialog is open.
 - Step 31 summary: 2 commits on arm-upgrades, tests first (red, then green); pytest 208 and vitest all green. Motion code, caps, sampler and run code untouched.
+- Step 32: picture failures now answer "picture_error" (not "error"); adapter picture() accepts only that, so a camera hiccup no longer fails a pending teach or run.
+- Step 32 summary: one commit on arm-upgrades, tests first (red, then green), not pushed.
+- pytest 211 and vitest (per workspace) all green; motion code, caps, sampler and run code untouched.

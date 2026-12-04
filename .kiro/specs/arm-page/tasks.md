@@ -32,3 +32,7 @@
 
 - [x] 19. "picture" is answered while teaching or running (read off the event loop, never touches the arm, a slow camera never holds up the run, teach or STOP); every other command keeps its guard. Tests: `test_picture_busy.py`, `test_teach_refuse.py`.
 - [x] 20. The hero keeps refreshing while teaching and running at the idle rate (calm rate under reduced motion); it pauses only while the Mark the spots dialog is open. Test: `arm-hero.test.ts`.
+
+## Step 32: picture errors stay with the picture
+
+- [x] 21. A failed "picture" answers `{"type":"picture_error","reason":...}` instead of "error", and the adapter's `picture()` takes only "picture_error", so a camera hiccup can't fail a pending teach or run (or take another command's error). Tests: `test_picture_error.py`, `adapter-picture-error.test.ts` (`test_marks.py`, `test_camera_fixes.py` updated).

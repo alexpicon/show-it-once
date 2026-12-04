@@ -40,14 +40,14 @@ async def test_the_hint_is_added_when_the_camera_cannot_open(rig):
         def snapshot(self, spot="start", region=None): raise CameraCantOpen()
     rig.camera = Closed()
     async with connect(rig.url) as ws:
-        m = await ask(ws, {"type": "picture"}, {"error", "picture"})
+        m = await ask(ws, {"type": "picture"}, {"picture_error", "picture"})
     assert m["reason"] == f"I can't see the camera. {HINT}"
 
 
 async def test_a_plain_camera_error_has_no_mac_hint(rig):
     rig.camera.available = False
     async with connect(rig.url) as ws:
-        m = await ask(ws, {"type": "picture"}, {"error", "picture"})
+        m = await ask(ws, {"type": "picture"}, {"picture_error", "picture"})
     assert m["reason"] == "I can't see the camera."
 
 
