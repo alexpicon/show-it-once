@@ -534,6 +534,8 @@ def main() -> None:
     ap.add_argument("--tick", type=float, default=0.02, help="seconds between motion increments")
     ap.add_argument("--check", action="store_true", help="is the arm OK? Reads only, never moves")
     args = ap.parse_args()
+    if not args.fake and args.tick < TICK_S:
+        sys.exit("--tick below 0.02 is only for --fake.")
     if args.check:
         sys.exit(run_check(args))
     asyncio.run(main_async(args))
