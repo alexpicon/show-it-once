@@ -17,3 +17,4 @@
 ## Teaching on the real arm (step 22)
 
 - [x] 11. Teaching follows the clock: each tick the allowed step is speed x real time since the last tick (at most 0.1 s), still through `clamp_delta` (new `dt` argument; the speed caps are unchanged). Test: `apps/arm-helper/tests/test_teach_clock.py`.
+- [x] 12. The first move of teaching ends when every joint (gripper too) is within 3 of the leader, or after it ran as long as its starting distance needs at FIRST_MOVE_SPEED, whichever is first. Test: `apps/arm-helper/tests/test_teach_first_move.py`.

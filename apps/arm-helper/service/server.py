@@ -40,6 +40,7 @@ R_NO_AFTER = "I saved the job, but I couldn't take the after picture."
 R_NOTHING_MOVED = "Nothing moved. Move the leader arm through the job, then stop teaching."
 SETTLE_EVERY, SETTLE_WITHIN, SETTLE_MAX = 0.05, 0.5, 0.3  # seconds, units, seconds: gripper settling before the grab check
 MIN_MOVE = 1.0  # a joint (degrees) or the gripper (0-100) must travel at least this much, else nothing moved
+FIRST_MOVE_DONE = 3.0  # degrees (gripper: units): the first move ends when every joint is this close to the leader
 R_TEACHING = "I'm learning a job right now. Stop teaching first."
 # ARM_MARKS_FILE lets tests point at a temporary file instead of the real, gitignored arm-marks.json
 MARKS_FILE = Path(os.environ.get("ARM_MARKS_FILE") or Path(__file__).resolve().parent.parent / "arm-marks.json")
@@ -200,7 +201,7 @@ class Service:
         follower = list(self.arm.read_joints())
         t0 = last = time.monotonic()
         virtual = self.tick < TICK_S  # fast tests: each tick counts as TICK_S, like replay
-        speed, arrived = FIRST_MOVE_SPEED, False
+        speed, arrived, first_time, first_need = FIRST_MOVE_SPEED, False, 0.0, None
         while True:
             now = time.monotonic()
             dt = TICK_S if virtual else min(now - last, 0.1)  # real time since the last tick, a stall never jumps
@@ -215,9 +216,13 @@ class Service:
                 return
             self.samples.append(leader)
             self.times.append(time.monotonic() - t0)
+            if first_need is None:  # how long the first move needs for the distance it started with
+                first_need = max(abs(a - b) for a, b in zip(follower, leader)) / FIRST_MOVE_SPEED
             follower = clamp_delta(follower, leader, speed * dt, dt)
             self.arm.follow(follower)
-            if not arrived and all(abs(a - b) < 1e-9 for a, b in zip(follower, leader)):
+            first_time += dt
+            # first move ends when close (3 degrees or units), or when it has run as long as it needed
+            if not arrived and (first_time >= first_need or all(abs(a - b) <= FIRST_MOVE_DONE for a, b in zip(follower, leader))):
                 arrived, speed = True, JOINT_MAX_SPEED
             await asyncio.sleep(self.tick)
 

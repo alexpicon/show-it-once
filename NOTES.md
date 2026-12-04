@@ -241,3 +241,8 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Grab check uses the commanded value after the gripper settles; replay follows the clock; P2 and the marks-file test are done.
 - Each fix has its own failing-first test and commit; arm pytest 184 green, caps unchanged, fake arm only.
 - Not checked on the real arm: the 300 ms settle window and replay timing with real serial delays.
+
+## Step 22
+- Task 11: teach steps follow `time.monotonic()` (dt capped 0.1 s) through `clamp_delta(..., dt)`; caps unchanged. Choice: a service tick under TICK_S counts as TICK_S (fast tests), like replay. The real follower still trims each send to 4 deg (LeRobot), which can still slow it on a 0.1 s stall.
+- Task 12: first move ends at 3 deg/units from the leader or after start-distance / FIRST_MOVE_SPEED seconds.
+- Work was done in the worktree ~/hackathons/kiroween-2026-arm (where branch arm-upgrades lives; the main checkout is on main). Not checked on the real arm. Summary: both fixes failing-test-first, one commit each, arm pytest 186 green, TypeScript tests run, never pushed.
