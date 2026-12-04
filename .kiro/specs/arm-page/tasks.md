@@ -59,3 +59,7 @@
 ## Step 37: live result slot
 
 - [x] 29. The result slot's placeholder shows "Start spot · now" and "Tray · now" (3x context crop, mint outline) from the hero's latest picture, updated with it (no extra camera requests), with the text "The arm watches both spots. After a run, the before and after pictures show here."; no picture or no spots keeps the empty dashed tiles. Cards still replace it. Test: `arm-slot-live.test.ts`.
+
+## Step 38: slot class clash
+
+- [x] 30. The filled result slot uses the class `spots-live`, not `live`, so the global `.live` red pulsing dot rule no longer collapses it. Test: `arm-slot-live.test.ts` (no `live` class, no non-`.proof-empty` rule matches it).

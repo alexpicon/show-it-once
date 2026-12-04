@@ -266,11 +266,11 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   function fillSlot(s: Shot | null): void {
     if (!idleSlot) return;
     if (!s || !s.marks.start || !s.marks.drop) {
-      if (idleSlot.classList.contains('live')) { idleSlot.classList.remove('live'); idleSlot.innerHTML = idleHtml; }
+      if (idleSlot.classList.contains('spots-live')) { idleSlot.classList.remove('spots-live'); idleSlot.innerHTML = idleHtml; }
       return;
     }
     const p = doc.createElement('p'); p.textContent = 'The arm watches both spots. After a run, the before and after pictures show here.';
-    idleSlot.classList.add('live');
+    idleSlot.classList.add('spots-live');
     idleSlot.replaceChildren(contextTile(doc, s, 'Start spot · now', 'The start spot now', 'start'), contextTile(doc, s, 'Tray · now', 'The tray now', 'drop'), p);
   }
 

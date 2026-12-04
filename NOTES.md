@@ -318,3 +318,7 @@ Tests: 262 web green (new `arm-refusal-tile.test.ts`); task 28 ticked; committed
 - Step 37: worked in the kiroween-2026-arm worktree (only place arm-upgrades is checked out). The placeholder goes live only when both spots are saved; a hero hook `onShot` feeds it.
 Step 37: the empty result slot now shows live "Start spot · now" and "Tray · now" crops (3x context, mint outline) from the hero picture, quiet style, with the new text.
 Tests: 265 web green (new `arm-slot-live.test.ts`); task 29 ticked; committed on arm-upgrades, not pushed. No test hung.
+- Step 38: slot class renamed live -> spots-live (global .live dot rule collapsed it); worked in kiroween-2026-arm worktree.
+Step 38: filled result slot class renamed "live" -> "spots-live" (arm-live.ts, styles.css, test) so the global .live red dot rule stops collapsing it.
+Tests: 265 web green (new assertions in `arm-slot-live.test.ts`); task 30 ticked; committed on arm-upgrades, not pushed.
+No test hung.

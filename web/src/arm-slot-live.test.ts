@@ -17,8 +17,12 @@ describe('result slot shows the two spots live', () => {
     expect(tiles.map((t) => t.querySelector('img')!.alt)).toEqual(['The start spot now', 'The tray now']);
     expect(tiles.every((t) => t.querySelector('.spot-box'))).toBe(true);
     expect(empty().textContent).toContain('The arm watches both spots. After a run, the before and after pictures show here.');
-    expect(empty().classList.contains('live')).toBe(true);
-    expect(css).toMatch(/\.proof-empty\.live \.shot/);
+    expect(empty().classList.contains('spots-live')).toBe(true);
+    expect(css).toMatch(/\.proof-empty\.spots-live \.shot/);
+    // the global .live rule (small red pulsing dot) must not match the filled slot
+    expect(empty().classList.contains('live')).toBe(false);
+    const sel = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',')).map((x) => x.trim());
+    expect(sel.filter((x) => /\.live\b(?!-)/.test(x) && !/\.proof-empty/.test(x))).toEqual(['.live', '.live']);
   });
   it('updates on the next picture, with no extra camera request', async () => {
     const arm = fakeArm(); arm.savedBoxes = boxes;
@@ -35,12 +39,12 @@ describe('result slot shows the two spots live', () => {
     const arm = fakeArm(); arm.savedBoxes = boxes;
     arm.picture = async () => { throw new Error('no camera'); };
     bootArm(arm); await flush();
-    expect(empty().classList.contains('live')).toBe(false);
+    expect(empty().classList.contains('spots-live')).toBe(false);
     expect([...empty().querySelectorAll('.shot b')].map((b) => b.textContent)).toEqual(['Before', 'After']);
     expect(empty().querySelector('img')).toBeNull();
     const arm2 = fakeArm();   // picture works, no spots saved
     bootArm(arm2); await flush();
-    expect(empty().classList.contains('live')).toBe(false);
+    expect(empty().classList.contains('spots-live')).toBe(false);
     expect(empty().textContent).toContain('Your last run shows here');
   });
 });
