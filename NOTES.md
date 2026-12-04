@@ -349,3 +349,9 @@ Step 41: release-captain ran headless once: Playwright MCP and all three subagen
 - Committed the reports ("Release check at 79dc993"); `.playwright-mcp/` is gitignored; Demo page switches are full-row 48 px labels (`demo-switch-size.test.ts`, failing first); "one live region per document" is in `accessibility.md` and the auditor counts per document.
 - The first-move note stays the open question at the top of NOTES.md; code untouched. No test hung; full `npm test` passed in under 100 s (`timeout` doesn't exist on this Mac, so I polled instead).
 - Committed with the tech.md trailer on main, not pushed. `apps/chrome-extension/.DS_Store` is left untracked.
+
+### Step 48
+- Missing Done card on the real arm: not reproduced, no guess-fix; ruled-out list and 4 open leads in `.kiro/specs/real-done-card/bugfix.md`. **Mistake:** my first test runs saved marks to the real `apps/arm-helper/arm-marks.json`; I deleted that test file, so redo "Mark the spots" before the next real run (the test now uses a temp file).
+- Step 48 summary: added test-only `--slow-camera`/`--camera-fails` fake (`SlowFakeCamera`) and a full Space→Done test against the real service in fake mode (`web/src/arm-real-done.test.ts`, about 30 s, never port 8765).
+- Step 48 summary: slow camera (0.3/1/2 s) and failures over the run end, the after picture and proof all still show Done; motion, caps, sampler and replay timing untouched.
+- Step 48 summary: all green (skeleton 79, web 272, arm-helper pytest 222 and others); `ws` added as a root devDependency for the test; committed on main, not pushed.

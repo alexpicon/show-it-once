@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from arm import ArmBase, CalibrationMismatch, FakeArm, GRIPPER, GRIP_CLOSED, GRIP_OPEN, N_ARM  # noqa: E402
 import base64  # noqa: E402
-from camera import CameraBase, CameraNotSetUp, CameraUnavailable, FakeCamera, Frame  # noqa: E402
+from camera import CameraBase, CameraNotSetUp, CameraUnavailable, FakeCamera, Frame, SlowFakeCamera  # noqa: E402
 from checks import R_CAMERA, R_PROOF, R_SETUP, camera_reason, check_step_mark, grip_check, mark_check  # noqa: E402
 from marks import MarksStore  # noqa: E402
 from ready import ready_report  # noqa: E402
@@ -483,10 +483,12 @@ class Service:
             await self._status(ws, "stopped")
 
 
-def make_service(fake: bool, tick: float = 0.02, leader: bool = True, marks_path=None, check: bool = False) -> Service:
+def make_service(fake: bool, tick: float = 0.02, leader: bool = True, marks_path=None, check: bool = False, slow_camera: float = 0.0, camera_fails: tuple[float, float] = (0.0, 0.0)) -> Service:
     marks = MarksStore(marks_path)
     if fake:
-        return Service(FakeArm(), FakeCamera(), tick, marks)
+        arm = FakeArm()
+        cam = SlowFakeCamera(slow_camera, *camera_fails, arm) if slow_camera else FakeCamera()
+        return Service(arm, cam, tick, marks)
     from so101 import So101Arm  # noqa: E402 (hardware, lazy)
     from hiwonder_camera import HiwonderCamera  # noqa: E402
 
@@ -518,7 +520,7 @@ def run_check(args) -> int:
 
 
 async def main_async(args) -> None:
-    service = make_service(args.fake, args.tick, marks_path=MARKS_FILE)
+    service = make_service(args.fake, args.tick, marks_path=MARKS_FILE, slow_camera=args.slow_camera, camera_fails=tuple(args.camera_fails))
     server = await serve(service, args.port)
     print(f"arm service on ws://{HOST}:{args.port} ({'fake' if args.fake else 'hardware'})", flush=True)
     try:
@@ -532,10 +534,14 @@ def main() -> None:
     ap.add_argument("--fake", action="store_true", help="simulated arm and camera, no serial port")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--tick", type=float, default=0.02, help="seconds between motion increments")
+    ap.add_argument("--slow-camera", type=float, default=0.0, help="test only, with --fake: every camera call takes this many seconds")
+    ap.add_argument("--camera-fails", type=float, nargs=2, default=[0.0, 0.0], metavar=("FROM", "UNTIL"), help="test only, with --slow-camera: camera calls fail in this window (seconds after the first call)")
     ap.add_argument("--check", action="store_true", help="is the arm OK? Reads only, never moves")
     args = ap.parse_args()
     if not args.fake and args.tick < TICK_S:
         sys.exit("--tick below 0.02 is only for --fake.")
+    if args.slow_camera and not args.fake:
+        sys.exit("--slow-camera is only for --fake.")
     if args.check:
         sys.exit(run_check(args))
     asyncio.run(main_async(args))

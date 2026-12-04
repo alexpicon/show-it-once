@@ -111,3 +111,35 @@ class FakeCamera(CameraBase):
             return (150, 110, 70) if y > 40 else (200, 200, 195)
 
         return "image/png", w, h, _png(w, h, rgb)
+
+
+class SlowFakeCamera(FakeCamera):
+    """Test only (`--fake --slow-camera S`): a fake camera that behaves like the real one on a bad day.
+    Every picture or snapshot takes S seconds, pictures are as big as the real JPEGs, and every camera call
+    fails between fail_from and fail_until seconds after the first call (like the real camera reopening). With an arm to watch, the bottle leaves the start
+    spot for the drop-off spot once the arm's first joint passes `moved_at` degrees."""
+
+    def __init__(self, delay: float = 0.3, fail_from: float = 0.0, fail_until: float = 0.0, arm=None, moved_at: float = 9.5):
+        super().__init__()
+        self.delay, self.fail_from, self.fail_until = delay, fail_from, fail_until
+        self.arm, self.moved_at = arm, moved_at
+        self._t0: float | None = None
+
+    def _wait(self, may_fail: bool) -> None:
+        import time
+        now = time.monotonic()
+        self._t0 = self._t0 if self._t0 is not None else now
+        time.sleep(self.delay)
+        if self.arm is not None and self.arm.joints[0] >= self.moved_at:
+            self.object_present, self.drop_has_cup = False, True
+        if may_fail and self.fail_from <= time.monotonic() - self._t0 < self.fail_until:
+            raise CameraCantOpen()
+
+    def snapshot(self, spot: str = "start", region: dict | None = None) -> Frame:
+        self._wait(True)
+        return super().snapshot(spot, region)
+
+    def picture(self) -> tuple[str, int, int, bytes]:
+        self._wait(True)
+        mime, w, h, data = super().picture()
+        return mime, w, h, data + bytes(250_000)  # as big as a real 1280-wide JPEG (the page ignores the tail)
