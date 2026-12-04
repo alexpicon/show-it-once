@@ -59,4 +59,18 @@ export function showFailed(doc: Document, host: HTMLElement, d: { title: string;
   return btns;
 }
 
+/** The refusal: the job needs a fix, so nothing moves. Same fixed size as the done card. The text is also in the page's one live region (status). */
+export function showRefusal(doc: Document, host: HTMLElement, d: { title: string; reason: string; hint: string; told: boolean; shots?: Shots }, onClose: () => void): void {
+  host.className = 'proof refused';
+  const mark = el(doc, 'span', 'card-mark', '✕'); mark.setAttribute('aria-hidden', 'true');
+  const head = el(doc, 'div', 'refuse-head'); head.append(mark, el(doc, 'h2', 'card-title', d.title));
+  const body = el(doc, 'div', 'proof-body');
+  const foot = el(doc, 'div', 'foot');
+  if (d.told) foot.append(el(doc, 'p', 'quiet', 'I told your helper.'));
+  foot.append(button(doc, 'Close', onClose, 'close'));
+  body.append(head, el(doc, 'p', 'card-reason', d.reason), el(doc, 'p', 'card-hint', d.hint), foot);
+  host.replaceChildren(...tiles(doc, d.shots), body);
+  host.hidden = false;
+}
+
 export function hideCard(host: HTMLElement): void { host.replaceChildren(); host.hidden = true; }

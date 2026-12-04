@@ -48,7 +48,8 @@ describe('is the arm OK', () => {
     await flush();
     expect(document.querySelector('.row-tag')!.textContent).toBe('Needs a fix');
     key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
-    expect(spoken).toContain('This one needs a fix. I told your helper.');
+    expect(spoken).toContain("Can't run Press clock. The medicine bottle isn't on its spot.");
+    expect(spoken).toContain('I told your helper.');
     expect(arm.calls).not.toContain('check'); expect(arm.calls).not.toContain('run');
     expect(fetch).toHaveBeenCalledWith('https://ntfy.sh/my-topic', expect.objectContaining({ method: 'POST', body: "Press clock: The medicine bottle isn't on its spot." }));
   });
@@ -58,8 +59,8 @@ describe('is the arm OK', () => {
     arm.readyAnswer = { ok: true, lines: [], summary: 'Ready', jobs: [{ id: 'j1', ok: false, reason: 'x' }] };
     const { spoken } = bootArm(arm, { skills: [job()] }); await flush();
     key(' '); vi.advanceTimersByTime(10); key(' '); await flush();
-    expect(spoken.join('|')).toContain("This one needs a fix. I couldn't tell your helper.");
-    expect(spoken.join('|')).not.toContain('I told your helper');
+    expect(spoken.join('|')).toContain("Can't run Press clock. x");
+    expect(spoken.join('|')).not.toMatch(/helper/);
     expect(arm.calls).not.toContain('run');
   });
 

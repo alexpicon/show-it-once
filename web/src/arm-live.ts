@@ -4,7 +4,7 @@ import { Speech } from '../../skeleton/src/speech.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
 import { isThumb, validateSkill, type Json, type Skill, type Step } from '../../skeleton/src/skill.js';
-import { hideCard, showDone, showFailed, type Shots } from './arm-card.js';
+import { hideCard, showDone, showRefusal, showFailed, type Shots } from './arm-card.js';
 import type { Proof } from '../../apps/arm-helper/src/adapter.js';
 import { mountCameraSetup } from './arm-camera.js';
 import { mountHero, stateChip, type ChipTone, type Shot } from './arm-hero.js';
@@ -87,6 +87,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   let chipOverride: string | null = null;   // "Checking the arm…"
   const saved = load(storage);
   const nowDate = () => (opts.now ? opts.now() : new Date());
+  let refusedId: string | null = null;   // the job whose refusal card is showing
   const broken = new Map<string, string>();   // job id -> why its last check failed ("Needs a fix")
   let armCheck = loadCheck(storage);
   const checkStatus = need(doc, 'arm-check-status');
@@ -201,6 +202,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       summary = `Not ready: ${e instanceof Error && e.message ? e.message : 'I could not check the arm.'}`; lines = [summary];
     } finally { checking = false; chipOverride = null; }
     if (ok) doneHold = false;
+    if (refusedId !== null && !broken.has(refusedId)) closeCard();   // its check passes again
     armCheck = nextCheck(armCheck, ok, reasonOf(summary), nowDate().getTime());
     try { storage.setItem(CHECK_KEY, JSON.stringify(armCheck)); } catch { /* blocked */ }
     checkLines.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
@@ -229,6 +231,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (mine !== gen || teaching || running) return;   // a run or teach began meanwhile: this answer is old
     for (const id of [...broken.keys()]) if (!failing.has(id)) broken.delete(id);   // clears "Needs a fix", never adds it
     if (ok) doneHold = false;
+    if (refusedId !== null && !failing.has(refusedId)) closeCard();   // its check passes again
     armCheck = nextCheck(armCheck, ok, reasonOf(summary), nowDate().getTime());
     try { storage.setItem(CHECK_KEY, JSON.stringify(armCheck)); } catch { /* blocked */ }
     checkLines.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
@@ -290,13 +293,21 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   async function pick(skill: Skill) {
     const why = broken.get(skill.id);
     if (why === undefined) return run(skill);
-    const sent = await tellHelper(skill.name, why);
-    const t = sent ? 'This one needs a fix. I told your helper.' : "This one needs a fix. I couldn't tell your helper. Please tell them.";
+    gen++;
+    refusedId = skill.id;
+    const told = tellHelper(skill.name, why);
+    const t = `Can't run ${skill.name}. ${why}`;
     say(t); speech.speak(t);
+    const showIt = (sent: boolean) => {
+      if (refusedId !== skill.id) return;   // closed or replaced meanwhile
+      showRefusal(doc, cardEl, { title: `Can't run ${skill.name}`, reason: why, hint: "Put it back on its start spot, and I'll be ready.", told: sent, shots: { before: hero?.latest() ?? null, after: null } }, closeCard);
+    };
+    showIt(false);
+    if (await told) { showIt(true); const m = 'I told your helper.'; say(`${t} ${m}`); speech.speak(m); }
   }
 
   const cardEl = need(doc, 'arm-card');
-  const closeCard = () => { hideCard(cardEl); menu.endChoices(); };
+  const closeCard = () => { refusedId = null; hideCard(cardEl); menu.endChoices(); };
 
   /** The same job, but first slowly back to its start pose. Its own checks still run before the job's first step. */
   function withBackToStart(skill: Skill): Skill {

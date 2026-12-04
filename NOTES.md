@@ -306,3 +306,8 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Step 34: worked in the `kiroween-2026-arm` worktree (the only place `arm-upgrades` is checked out; `kiroween-2026` is on main).
 Step 34: hero state chip is `width: fit-content` up to `min(22rem, 100vw - 80px)`; the quiet 2 s check now clears a job's "Needs a fix" tag when that job passes (never adds it).
 Two commits on arm-upgrades (chip width, stale tag), tests green (251 web), tasks 25-26 ticked. No arm service code touched.
+
+- Step 35: worked in the `kiroween-2026-arm` worktree (the only place `arm-upgrades` is checked out). Refusal text uses `--refuse: #8a1c15` (AAA on white); the text lives in the existing `#status` live region, the card has no live region of its own.
+Step 35: pressing a "Needs a fix" job shows a fixed-size red refusal card (✕, "Can't run <job>", reason, hint, current start-spot crop) and speaks "Can't run <job>. <reason>".
+"I told your helper." only appears when sent; the card closes on Close, a new run, or when the check passes. Web page only, no arm code touched.
+Tests: 258 web green (new `arm-refusal.test.ts`); task 27 ticked; committed on arm-upgrades.

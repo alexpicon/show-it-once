@@ -7,7 +7,7 @@
 /* Studio: see .kiro/steering/design.md */
 :root {
   --page: #f4f1ea; --panel: #ffffff; --ink: #1d1d1b; --quiet: #46453f; --rule: #dcd7cb;
-  --green: #2f5d4a; --green-tint: #e4eee8; --stop: #b3261e;
+  --green: #2f5d4a; --green-tint: #e4eee8; --stop: #b3261e; --refuse: #8a1c15;
   --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --sans: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ring: #1d1d1b;
@@ -250,6 +250,13 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .proof .card-big { margin: 0; }
 .proof .card-big b { font: 400 2.4rem/1 var(--serif); }
 .proof .foot .quiet { margin: 0; font-size: 0.85rem; }
+.proof.refused { border-left: 8px solid var(--refuse); outline: 2px solid var(--refuse); outline-offset: -2px; }
+.refuse-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.refuse-head .card-title { min-width: 0; }
+.card-mark { flex: none; color: var(--refuse); font: 700 1.6rem/1 var(--sans); }
+.proof.refused .card-reason, .proof.refused .card-hint { margin: 2px 0 0; height: 1.5em; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: var(--ink); }
+.proof.refused .foot { margin-top: 4px; justify-content: flex-end; }
+.proof.refused .foot .quiet { margin-right: auto; color: var(--ink); }
 .proof .choices { display: flex; gap: 8px; margin-top: 8px; }
 .proof .choices button { margin: 0; min-height: 48px; height: 48px; padding: 0 14px; font-size: 1rem; }
 .proof .choices button.sio-highlight { font-size: 1rem; }

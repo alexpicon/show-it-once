@@ -47,3 +47,7 @@
 
 - [x] 25. The hero state chip is as wide as its text (`width: fit-content`) up to a max width; long text still ends with an ellipsis and the full text stays in the live region. Test: `arm-chip.test.ts`.
 - [x] 26. The quiet 2-second check clears a job's "Needs a fix" tag and reason line when that job's check now passes; it never adds the tag. Test: `arm-chip.test.ts`.
+
+## Step 35: refusal card
+
+- [x] 27. Pressing a job that "Needs a fix" shows a fixed-size refusal card (red border and ✕, "Can't run <job>", the reason, "Put it back on its start spot, and I'll be ready.", before tile = current start-spot crop, after tile empty) and says "Can't run <job>. <reason>". "I told your helper." only when sent; nothing about the helper with no topic. It closes when the job's check passes, on Close, or when a run starts. Test: `arm-refusal.test.ts` (`arm-ready` updated).
