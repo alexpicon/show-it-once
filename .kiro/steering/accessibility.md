@@ -20,6 +20,7 @@ Non-negotiable across all apps and pages.
 ## Screen readers
 - All interactive elements are reachable and operable with a screen reader (proper roles, labels, states).
 - Announce scan position and selection results via `aria-live` regions.
+- One live region per document; an iframe is its own document.
 - No keyboard traps. Focus order follows visual order.
 - Respect `prefers-reduced-motion`.
 

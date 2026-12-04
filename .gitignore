@@ -10,3 +10,6 @@ apps/arm-helper/arm-marks.json
 
 # webhook tokens stay on this Mac
 apps/home-switch/home-switch.local.json
+
+# Playwright MCP scratch folder
+.playwright-mcp/

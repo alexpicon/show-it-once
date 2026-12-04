@@ -344,3 +344,8 @@ Step 41: release-captain ran headless once: Playwright MCP and all three subagen
 - Fixed the five report findings (Space on native controls, unreadable start spot, one aria-live region, lerobot-safe import guard test, `call` owner), each its own commit with tests first. Space on any button, select or summary now activates it instead of the switch (I changed the old "space is the switch on a button" test to match).
 - The last release-captain run audited http://localhost:5173, which serves the other worktree (`kiroween-2026-arm`), not this branch, so its a11y findings (two live regions, small sliders) and the `--tick` arm-safety finding are about that older code. Port 8765 stayed untouched. Next: re-run with the auditor pointed at a dev server started from this repo.
 - Full suites green: skeleton 79, web 269, arm-helper 214 pytest. No test hung.
+
+### Step 47
+- Committed the reports ("Release check at 79dc993"); `.playwright-mcp/` is gitignored; Demo page switches are full-row 48 px labels (`demo-switch-size.test.ts`, failing first); "one live region per document" is in `accessibility.md` and the auditor counts per document.
+- The first-move note stays the open question at the top of NOTES.md; code untouched. No test hung; full `npm test` passed in under 100 s (`timeout` doesn't exist on this Mac, so I polled instead).
+- Committed with the tech.md trailer on main, not pushed. `apps/chrome-extension/.DS_Store` is left untracked.

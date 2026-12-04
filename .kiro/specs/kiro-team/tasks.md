@@ -29,3 +29,11 @@
 - [x] 18. Real arm rejects `--tick` below 0.02 at startup ("--tick below 0.02 is only for --fake."); `--fake` keeps any tick (test: `tests/test_tick_guard.py`).
 - [x] 19. `#sio-list` has a real 64 px minimum height, so its focus ring surrounds an area (test: `web/src/sio-list-focus.test.ts`).
 - [x] 20. Run release-captain once and commit the reports.
+
+## Fixes from the step 47 reports
+
+- [x] 21. Commit the current reports as "Release check at 79dc993".
+- [x] 22. `.playwright-mcp/` is gitignored.
+- [x] 23. Demo page switches (Redesign, Rename, No answer) are full-row labels, 48 px tall hit area (test: `apps/screen-helper/src/demo-switch-size.test.ts`).
+- [x] 24. `accessibility.md` says one live region per document (an iframe is its own document); `a11y-auditor` counts per document.
+- [x] 25. First-move note stays an open question for Alex at the top of NOTES.md; code untouched.

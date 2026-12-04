@@ -51,8 +51,8 @@ body[data-muted="true"] .round.mute { background: var(--ink); color: #fff; }
 /* video call demo: switches that change the page so the checks have something to catch */
 .pagehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
 .pagehead h1 { margin: 0; }
-.demo-switches { display: flex; gap: 8px; }
-.demo-switches label { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px; font: 600 0.8125rem var(--sans); color: var(--ink); }
+.demo-switches { display: flex; flex-direction: column; gap: 8px; }
+.demo-switches label { display: flex; width: 100%; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px; font: 600 0.8125rem var(--sans); color: var(--ink); }
 .demo-switches input { width: 24px; height: 24px; margin: 0; }
 .demo-switches input:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 /* Redesign: the round controls move to the top and swap sides, names stay the same */
