@@ -66,6 +66,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   let menu!: Menu;
   let setup!: SwitchSetup;
   let setupKey: ((e: KeyboardEvent) => void) | undefined;
+  let setupKeyUp: ((e: KeyboardEvent) => void) | undefined;
 
   const say = (t: string) => { status.textContent = t; menu?.announce(t); };
   const io = {
@@ -120,7 +121,7 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
     speak: io.speak,
     announce: say,
     beforeTeach: () => (running ? 'Wait for the job to finish.' : null),
-    onPage: (d) => { menu?.attachDocument(d); if (setupKey) d.addEventListener('keydown', setupKey); },
+    onPage: (d) => { menu?.attachDocument(d); if (setupKey) d.addEventListener('keydown', setupKey); if (setupKeyUp) d.addEventListener('keyup', setupKeyUp); },
     onSaved(skill) {
       saveTaught(storage, skill);
       menu.addSkill(labelled(skill));
@@ -287,10 +288,16 @@ export function mountApp(doc: Document, opts: AppOptions = {}) {
   setupKey = (e: KeyboardEvent) => {
     if (!setup.active) return;
     if (e.key === 'Escape') setup.cancel();
-    else if ((e.key === ' ' || e.code === 'Space') && !e.repeat) setup.press();
+    else if (e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();   // the focused "Press here" button must not also click on keyup
+      if (!e.repeat) setup.press();
+    }
   };
+  setupKeyUp = (e: KeyboardEvent) => { if (setup.active && (e.key === ' ' || e.code === 'Space')) e.preventDefault(); };
   doc.addEventListener('keydown', setupKey);
+  doc.addEventListener('keyup', setupKeyUp);
   frame.pageDocument.addEventListener('keydown', setupKey);
+  frame.pageDocument.addEventListener('keyup', setupKeyUp);
   async function runSetup() {
     if (engine || setup.active) return;
     menu.scanner.stop();
