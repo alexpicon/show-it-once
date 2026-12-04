@@ -6,7 +6,7 @@ from websockets.asyncio.client import connect
 from motion import FIRST_MOVE_SPEED, SLOW_SPEED, TICK_S
 from test_server_fake import ask
 
-FAST = {"id": "s1", "action": "move", "params": {"path": [[6, 0, 0, 0, 0], [8, 0, 0, 0, 0]], "speed": 1.0}, "expect": {}}
+FAST = {"id": "s1", "action": "move", "params": {"path": [[6, 0, 0, 0, 0], [18, 0, 0, 0, 0]], "speed": 1.0}, "expect": {}}
 
 
 def biggest_jump(cmds, prev=None):
@@ -36,7 +36,7 @@ async def test_set_slow_off_lets_the_normal_speeds_through(rig):
         m = await ask(ws, {"type": "set_slow", "on": False}, {"slow", "error"})
         assert m == {"type": "slow", "on": False}
         await run_it(ws)
-    ramp = rig.arm.commands[:30]  # the first 6 degrees: the ramp, at the first-move speed
+    ramp = rig.arm.commands[:10]  # the first 4 degrees: the ramp, at the first-move speed
     assert SLOW_SPEED * TICK_S < biggest_jump(ramp) <= FIRST_MOVE_SPEED * TICK_S + 1e-9
     assert biggest_jump(rig.arm.commands) > FIRST_MOVE_SPEED * TICK_S  # the fast step runs at its own speed
 

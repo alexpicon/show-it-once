@@ -28,8 +28,8 @@ Do these in order. Nothing here is tested on the real arm yet.
 4. `./start-arm.sh --check` asks "Is the arm OK?" and never sends a move. It connects without calibrating (the motors may go loose for a second, so hold the arm). If the calibration does not match this Mac it stops and says so. It must end with "Ready".
 5. `./start-arm.sh` starts the service on the real arm. Then open `http://localhost:5173/arm.html` (from `npm run dev -w web`).
 6. Press **Set up the camera**. Put the cup on its start spot, drag a box over it (Start spot) and a second box over where it gets dropped off (Drop-off spot), then Save. The boxes go to `arm-marks.json` (gitignored). `MARK_X`, `MARK_Y`, `MARK_W`, `MARK_H` (pixels) still win for the start spot if you set them.
-7. Teach with the leader arm: Start teaching, move it through the job once, Stop teaching, name it, Save job. If a drop-off spot is set, a picture of it is saved with the job.
-8. Run it with **Slow mode** on (the default, 3.3 degrees per second at most). The arm service holds the setting and caps every move with it, including the ramp to the start pose and Try again. Teaching never moves the follower faster than the normal cap.
+7. Teach with the leader arm: Start teaching, move it through the job once, Stop teaching, name it, Save job. The job keeps all six values (five joints and the gripper) and the time of each point, so it is replayed at the pace you taught, and the cup is grabbed and let go where you did it. Jobs saved earlier (five values, a separate grip step) still run, at 30 degrees per second. If a drop-off spot is set, a picture of it is saved with the job.
+8. Run it with **Slow mode** on (the default: the whole job takes 3 times as long as you taught it, and no joint goes above 10 degrees per second). The arm service holds the setting and caps every move with it, including the ramp to the start pose and Try again. Joints always move together: if one joint would go over its cap, the whole move slows down, so the arm stays on the straight line. Speed caps (set 2026-12-03): joints 120 degrees per second, gripper 100 units per second, first move to the start pose 20. Teaching sends the follower the leader's pose every tick through the same cap.
 9. **STOP test first.** Before the first real run, start a job and press Escape (or the second pedal). The arm must stop at once. Keep a hand on the power switch.
 
 `./start-arm.sh --fake` runs the same service with a fake arm and camera, no hardware. `--check` works with it too.
@@ -53,5 +53,5 @@ Use the pedal's own config tool. Set pedal 1 to send Space (the switch) and peda
 ## Checks
 
 - **Mark check:** mean pixel difference at the mark against the teach snapshot. It's weak on purpose, no ML. If it fails, it says "The object isn't on its spot." and the arm doesn't move.
-- **Grip check:** if the gripper is fully closed after a grab, it grabbed air. It says "I missed it." and stops.
+- **Grip check:** when the gripper finishes closing during a job (or at a grip step), if it is fully closed, it grabbed air. It says "I missed it." and stops.
 - **No camera:** it says "I can't see the camera." The check is never skipped. With no start spot saved it adds "Set up the camera first." If the camera will not open it adds: "On a Mac, allow Camera for the Terminal app in System Settings, Privacy & Security, Camera."

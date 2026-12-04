@@ -12,9 +12,9 @@ export function clampSpeed(v: unknown): number {
 }
 
 // Mirrors of the arm service caps (apps/arm-helper/service/motion.py). Used only to estimate how long a step takes.
-const ARM_CAP_DEG_S = 30;      // JOINT_MAX_SPEED
-const ARM_DEFAULT_DEG_S = 10;  // DEFAULT_SPEED, when a step has no speed
-const ARM_FIRST_MOVE_DEG_S = 8; // FIRST_MOVE_SPEED
+const ARM_CAP_DEG_S = 120; // JOINT_MAX_SPEED
+const ARM_DEFAULT_DEG_S = 30;  // DEFAULT_SPEED, when a step has no speed
+const ARM_FIRST_MOVE_DEG_S = 20; // FIRST_MOVE_SPEED
 const ARM_SLOW_DEG_S = ARM_DEFAULT_DEG_S / 3; // SLOW_SPEED
 const RAMP_ALLOWANCE_DEG = 180; // the current pose is unknown: allow a worst-case ramp to the first pose
 const PAD_MS = 10000;

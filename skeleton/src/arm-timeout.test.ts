@@ -6,7 +6,7 @@ import type { Skill, Step } from './skill.js';
 
 afterEach(() => vi.useRealTimers());
 const io = () => ({ speak: vi.fn(), show: vi.fn(), cancelSpeech: vi.fn() });
-const SLOW = 0.11; // 3.3 deg/s
+const SLOW = 0.0275; // 3.3 deg/s (of the 120 deg/s cap)
 const job120 = (): Skill => {
   const move: Step = { id: 's1', action: 'move', params: { path: [[0, 0, 0, 0, 0], [120, 0, 0, 0, 0]], speed: SLOW }, expect: {} };
   return { version: 1, id: 'k', name: 'Job', spokenLabel: 'Job', kind: 'arm', steps: [move] };
@@ -65,7 +65,7 @@ describe('arm step timeouts come from the path', () => {
     });
     it('a segment taught faster than the caps counts at the cap', () => {
       const s: Step = { id: 's', action: 'move', expect: {}, params: { path: [[0, 0, 0, 0, 0, 0], [90, 0, 0, 0, 0, 0]], times: [0, 0.1] } };
-      expect(armStepTimeoutMs(s)!).toBeGreaterThan((90 / 30) * 1.5 * 1000 + 10000);
+      expect(armStepTimeoutMs(s)!).toBeGreaterThan((90 / 120) * 1.5 * 1000 + 10000);
     });
   });
 });

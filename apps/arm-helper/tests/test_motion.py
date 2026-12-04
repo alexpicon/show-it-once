@@ -41,7 +41,7 @@ def test_no_setter_for_cap():
 
 def test_units_and_safer_defaults():
     # joints in degrees/s, gripper (0-100) on its own cap, first move slow, default replay below the cap
-    assert motion.FIRST_MOVE_SPEED == 8.0 and motion.DEFAULT_SPEED == 10.0
+    assert motion.FIRST_MOVE_SPEED == 20.0 and motion.DEFAULT_SPEED == 30.0
     assert motion.FIRST_MOVE_SPEED < motion.DEFAULT_SPEED < motion.JOINT_MAX_SPEED
     assert motion.MAX_RELATIVE_TARGET_DEG == 4.0
     assert motion.GRIPPER_MAX_SPEED > 0
@@ -49,10 +49,17 @@ def test_units_and_safer_defaults():
 
 def test_gripper_has_its_own_cap():
     out = clamp_delta([0.0] * 6, [100.0] * 6, max_step=1000)
-    assert out[0] == MAX_STEP
-    assert out[5] == motion.GRIPPER_MAX_SPEED * motion.TICK_S
+    assert out[5] == motion.GRIPPER_MAX_SPEED * motion.TICK_S  # the gripper's own, lower cap sets the pace
+    assert out[0] == out[5] <= MAX_STEP                         # and the whole move is scaled with it
 
 
 def test_ramp_default_is_first_move_speed():
     pts = list(ramp_to_start([0.0] * 6, [10, 0, 0, 0, 0, 0.0]))
     assert abs(pts[0][0] - motion.FIRST_MOVE_SPEED * motion.TICK_S) < 1e-9
+
+
+def test_caps_set_on_2026_12_03_after_the_first_real_run():
+    assert motion.JOINT_MAX_SPEED == 120.0 and motion.GRIPPER_MAX_SPEED == 100.0
+    assert motion.FIRST_MOVE_SPEED == 20.0 and motion.DEFAULT_SPEED == 30.0
+    assert motion.SLOW_SPEED == motion.DEFAULT_SPEED / 3
+    assert motion.MAX_RELATIVE_TARGET_DEG == 4.0 and motion.MAX_RELATIVE_TARGET_GRIPPER == 8.0

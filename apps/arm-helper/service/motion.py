@@ -7,11 +7,12 @@ from __future__ import annotations
 
 from typing import Iterator
 
-JOINT_MAX_SPEED = 30.0     # deg/s, hard cap for joints 0..4
-GRIPPER_MAX_SPEED = 30.0   # gripper units/s (0-100 scale), hard cap for joint 5
+# The caps below were set by Alex on 2026-12-03 after the first real run. Never raise them further without him saying so.
+JOINT_MAX_SPEED = 120.0    # deg/s, hard cap for joints 0..4
+GRIPPER_MAX_SPEED = 100.0  # gripper units/s (0-100 scale), hard cap for joint 5
 ARM_MAX_SPEED = JOINT_MAX_SPEED  # older name, same value
-FIRST_MOVE_SPEED = 8.0     # deg/s, the ramp from where the arm is to the start pose
-DEFAULT_SPEED = 10.0       # deg/s, replay speed when a step has no speed
+FIRST_MOVE_SPEED = 20.0    # deg/s, the ramp from where the arm is to the start pose
+DEFAULT_SPEED = 30.0       # deg/s, replay speed when a step has no speed
 SLOW_SPEED = DEFAULT_SPEED / 3  # deg/s, the ceiling for every motion while Slow mode is on (below every other cap)
 MAX_RELATIVE_TARGET_DEG = 4.0       # deg per send, set on the follower config (joints 0..4)
 MAX_RELATIVE_TARGET_GRIPPER = 8.0   # gripper units (0-100) per send
