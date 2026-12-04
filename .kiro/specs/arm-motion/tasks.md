@@ -30,3 +30,7 @@
 ## Safety fix to step 23 (step 24)
 
 - [x] 18. The first move of teaching ends only when every joint (gripper too) is within 3 of the leader, never by time. After 1.5 s it chases the leader at JOINT_MAX_SPEED (still `clamp_delta`), so the switch to the direct copy is never a jump. Test: `test_teach_first_move.py`.
+
+## First real pick-and-place (step 25)
+
+- [x] 19. The job's start-spot picture (`mark`) is taken at `record_start`, before anything moves, and used by `record_stop`; a camera failure at the start still ends in the camera error at stop. The drop-off "after" picture stays at the end. Test: `apps/arm-helper/tests/test_start_picture.py`.

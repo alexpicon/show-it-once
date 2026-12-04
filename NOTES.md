@@ -260,3 +260,7 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Not checked on the real arm: how the direct copy feels and whether the first move ends smoothly into it.
 
 - Step 24: first move of teaching ends only within 3 of the leader (no time end), chases at JOINT_MAX_SPEED after 1.5 s via clamp_delta; test_teach_first_move.py replaced. Ran in kiroween-2026-arm (the workspace on branch arm-upgrades).
+
+- Step 25: the job's start-spot picture is taken at record_start (not record_stop) so pick-and-place jobs check with the object on its start spot; if that picture fails, teaching runs and record_stop reports the camera error (test_start_picture.py).
+- Ran in kiroween-2026-arm (branch arm-upgrades), the workspace; not in kiroween-2026. Committed, not pushed. Fake arm only.
+- Not checked on the real arm: a real pick-and-place after this fix.

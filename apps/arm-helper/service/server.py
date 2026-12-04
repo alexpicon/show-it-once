@@ -76,6 +76,8 @@ class Service:
         self.task: asyncio.Task | None = None       # the running step
         self.sampler: asyncio.Task | None = None    # the recorder
         self.samples: list[list[float]] = []
+        self.start_mark: dict | None = None         # the start spot's picture from record_start
+        self.start_error: Exception | None = None   # why that picture failed
         self.times: list[float] = []                # seconds from the start of teaching, one per sample
         self.ws = None
         self._cmds: set[asyncio.Task] = set()       # commands in flight; STOP cancels them
@@ -193,6 +195,11 @@ class Service:
         if self.sampler and not self.sampler.done():
             return await self.send(ws, type="error", reason="I'm already recording.")
         self.samples, self.times = [], []
+        # the start spot's picture is taken now, before anything moves: by the end of a pick-and-place the object has left it
+        try:
+            self.start_mark, self.start_error = (await self._camera(self.camera.snapshot, "start", self.marks.region("start"))).to_json(), None
+        except Exception as e:
+            self.start_mark, self.start_error = None, e  # record_stop says why, like before
         self.arm.begin_teach()
         self.sampler = asyncio.create_task(self._sample(ws))
         await self._status(ws, "recording")
@@ -245,10 +252,9 @@ class Service:
             return await self.send(ws, type="error", reason="I didn't see the arm move.")
         if max(max(col) - min(col) for col in zip(*samples)) < MIN_MOVE:
             return await self.send(ws, type="error", reason=R_NOTHING_MOVED)
-        try:
-            mark = (await self._camera(self.camera.snapshot, "start", self.marks.region("start"))).to_json()
-        except Exception as e:
-            return await self.send(ws, type="error", reason=camera_reason(e))
+        if self.start_mark is None:
+            return await self.send(ws, type="error", reason=camera_reason(self.start_error or CameraUnavailable()))
+        mark = self.start_mark
         after, note = None, None
         if self.marks.box("drop"):
             try:
