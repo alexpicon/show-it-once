@@ -236,8 +236,6 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .proof-empty .shot { background: transparent; border: 2px dashed var(--quiet); box-sizing: border-box; }
 .proof-empty .shot b { background: transparent; color: var(--quiet); }
 .proof-empty p { margin: 0; }
-.proof-empty.live .shot { background: #222; border: 0; }
-.proof-empty.live .shot b { background: #000000d9; color: #fff; }
 .proof:not([hidden]) + .proof-empty { display: none; }
 .shot { position: relative; width: 132px; height: 132px; border-radius: 12px; overflow: hidden; background: #222; }
 .shot img { position: absolute; max-width: none; }

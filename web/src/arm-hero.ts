@@ -14,8 +14,6 @@ export interface HeroOptions {
   /** True while the Mark the spots dialog is open: no snapshot is requested then. */
   busy: () => boolean;
   everyMs?: number;
-  /** Called each time the hero picture changes (null when there is none). */
-  onShot?: (s: Shot | null) => void;
 }
 
 /** Where a box (fractions of the picture) lands in a hero of W x H that shows the picture with object-fit: cover. Fractions of the hero. */
@@ -67,7 +65,6 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
   };
   const show = (s: Shot | null) => {   // the picture is swapped in place: same box, no hide/show, no layout change
     last = s;
-    opts.onShot?.(s);
     hero.dataset.state = s ? 'live' : 'off';
     frame.hidden = !s; live.hidden = !s;
     if (!s) return;

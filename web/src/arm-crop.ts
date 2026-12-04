@@ -46,9 +46,9 @@ export function grownBox(b: Box): Box {
 }
 
 /** The "Start spot now" tile: the start box with its surroundings, and the box outlined. */
-export function contextTile(doc: Document, shot: Shot | null, label: string, alt: string, spot: 'start' | 'drop' = 'start'): HTMLElement {
+export function contextTile(doc: Document, shot: Shot | null, label: string, alt: string): HTMLElement {
   const tile = doc.createElement('div'); tile.className = 'shot';
-  const box = shot?.marks[spot] ?? null;
+  const box = shot?.marks.start ?? null;
   if (shot && box) {
     const img = doc.createElement('img');
     img.alt = alt;
