@@ -355,13 +355,13 @@ class Service:
         """The speed to use: never above SLOW_SPEED while Slow mode is on."""
         return min(speed, SLOW_SPEED) if self.slow else speed
 
-    async def _go(self, target: list[float], speed: float) -> None:
+    async def _go(self, target: list[float], speed: float, start: list[float] | None = None) -> None:
         speed = self._speed(speed)
-        for p in ramp_to_start(self.arm.read_joints(), target, speed):
+        for p in ramp_to_start(self.arm.read_joints() if start is None else start, target, speed):
             self.arm.command_joints(p)
             await asyncio.sleep(self.tick)
 
-    async def _run_timed(self, ws, step: dict, ends: set[int], grip: float) -> bool:
+    async def _run_timed(self, ws, step: dict, ends: set[int], grip: float, start: list[float]) -> bool:
         """Reach each point at its taught time (x3 in Slow mode), never faster than the caps. Time is the clock
         (time.monotonic), so slow reads and writes do not stretch the job: each tick aims at the pose for
         the time elapsed in this segment, through clamp_delta. A capped segment takes longer and the rest starts
@@ -371,8 +371,8 @@ class Service:
         cap = JOINT_MAX_SPEED if "speed" not in params else fraction_to_speed(params["speed"])
         max_step = self._speed(cap) * TICK_S
         poses = [[float(v) for v in p[:N_ARM]] + [min(GRIP_OPEN, max(GRIP_CLOSED, float(p[GRIPPER]))) if len(p) > GRIPPER else grip] for p in path]
-        await self._go(poses[0], FIRST_MOVE_SPEED)
-        pos = list(self.arm.read_joints())
+        await self._go(poses[0], FIRST_MOVE_SPEED, start)  # the one read of the run is `start`; after this, commands only
+        pos = list(poses[0])  # the ramp ends exactly there: the schedule rests on commanded positions
         virtual = self.tick < TICK_S
         t0, now = time.monotonic(), 0.0
 
@@ -428,9 +428,10 @@ class Service:
             if step["action"] == "move":
                 path = params["path"]
                 ends = set(closing_ends(path)) if all(len(p) > GRIPPER for p in path) else set()
-                grip = self.arm.read_joints()[GRIPPER]  # old 5-value paths hold the gripper as it is
+                start = self.arm.read_joints()
+                grip = start[GRIPPER]  # old 5-value paths hold the gripper as it is
                 if isinstance(params.get("times"), list):
-                    if not await self._run_timed(ws, step, ends, grip):
+                    if not await self._run_timed(ws, step, ends, grip, start):
                         return
                 else:
                     for i, point in enumerate(path):

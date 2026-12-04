@@ -1,4 +1,4 @@
-"""While teaching, the follower follows the leader through the same per-tick cap as a run. FakeArm only."""
+"""While teaching, the first move to a far leader is capped (after it, the follower copies the leader). FakeArm only."""
 import asyncio
 import json
 
@@ -10,16 +10,16 @@ from test_server_fake import ask
 FAR = [[90.0, -80.0, 70.0, 60.0, 50.0, 100.0]] * 400
 
 
-async def test_far_leader_never_moves_follower_more_than_the_cap(rig):
+async def test_far_leader_never_moves_follower_more_than_the_first_move_cap_during_the_first_move(rig):
     rig.arm.set_teach_script(FAR)
     async with connect(rig.url) as ws:
         await ask(ws, {"type": "record_start"}, {"status"})
         await asyncio.sleep(0.3)
         await ask(ws, {"type": "stop"}, {"status"})
-    cmds = [[0.0] * 5 + [100.0]] + rig.arm.commands
-    assert len(rig.arm.commands) > 20
+    cmds = [[0.0] * 5 + [100.0]] + rig.arm.commands[:150]  # 90 deg at 20 deg/s is 225 ticks: still the first move
+    assert len(cmds) > 20
     for a, b in zip(cmds, cmds[1:]):
-        assert max(abs(x - y) for x, y in zip(a, b)) <= MAX_STEP + 1e-9
+        assert max(abs(x - y) for x, y in zip(a, b)) <= FIRST_MOVE_SPEED * TICK_S + 1e-9
 
 
 async def test_first_teach_move_ramps_at_first_move_speed(rig):

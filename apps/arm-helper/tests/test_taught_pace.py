@@ -109,3 +109,19 @@ async def test_stop_still_works_in_a_timed_run():
     s.task = asyncio.create_task(s.run_step(w, {**GENTLE, "params": {**GENTLE["params"], "times": [0.0, 30.0, 60.0]}}))
     await asyncio.sleep(0.05)
     assert await s.halt() and arm.held and arm.joints[0] < 30
+
+
+async def test_a_timed_run_reads_the_follower_once_at_the_start():
+    class Counting(FakeArm):
+        reads = 0
+        def read_joints(self):
+            Counting.reads += 1
+            return super().read_joints()
+
+    arm = Counting(start=[3.0, 0, 0, 0, 0, 100.0])  # off the start pose, so the ramp runs too
+    s = srv.Service(arm, FakeCamera(), tick=0)
+    s.slow = False
+    w = W()
+    await s.run_step(w, GENTLE)
+    assert any(m["type"] == "done" for m in w.sent)
+    assert Counting.reads == 1  # no read per tick, none for the ramp or the schedule

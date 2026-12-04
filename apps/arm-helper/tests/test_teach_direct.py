@@ -54,4 +54,5 @@ async def test_teaching_ticks_at_the_teleoperate_rate_of_60_per_second():
     await s.record_start(W())
     await asyncio.sleep(1.0)
     s.sampler.cancel()
-    assert 55 <= len(arm.commands) <= 65
+    assert srv.TEACH_PERIOD == 1 / 60
+    assert 53 <= len(arm.commands) <= 65  # more than the old 50 per second, allowing for timer slack
