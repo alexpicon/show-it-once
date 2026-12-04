@@ -47,9 +47,17 @@ def _caps(n: int, step: float) -> list[float]:
 
 
 def clamp_delta(current: list[float], target: list[float], max_step: float = MAX_STEP) -> list[float]:
-    """One increment from current toward target. No joint moves more than max_step (never above its own cap)."""
+    """One increment from current toward target. If any joint would go over its cap, the whole move is
+    scaled by the same factor, so every joint arrives on the same tick on the straight line between the poses."""
     caps = _caps(len(current), max_step)
-    return [t if abs(t - c) <= k + 1e-9 else c + (k if t > c else -k) for c, t, k in zip(current, target, caps)]
+    scale = 1.0
+    for c, t, k in zip(current, target, caps):
+        d = abs(t - c)
+        if d > k + 1e-9:
+            scale = min(scale, k / d)
+    if scale >= 1.0:
+        return list(target)
+    return [c + (t - c) * scale for c, t in zip(current, target)]
 
 
 def ramp_to_start(current: list[float], start: list[float], max_speed: float = FIRST_MOVE_SPEED) -> Iterator[list[float]]:
