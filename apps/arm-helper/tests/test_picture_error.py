@@ -15,6 +15,11 @@ class NoPicture(FakeCamera):
         raise RuntimeError("cv2 exploded")
 
 
+class NoSnapshot(FakeCamera):
+    def snapshot(self, *a, **k):
+        raise RuntimeError("cv2 exploded")
+
+
 async def test_picture_failure_is_picture_error(rig):
     rig.camera = NoPicture()
     async with connect(rig.url) as ws:
@@ -43,3 +48,11 @@ async def test_picture_failure_while_running_sends_no_error(rig):
         while "done" not in seen:
             seen.append(json.loads(await asyncio.wait_for(ws.recv(), 3))["type"])
         assert "error" not in seen
+
+
+async def test_saving_the_spots_with_a_broken_camera_answers_error(rig):
+    """The adapter's marks() listens for "error" only, so a camera failure there must be an "error"."""
+    rig.camera = NoSnapshot()
+    async with connect(rig.url) as ws:
+        m = await ask(ws, {"type": "marks", "set": {"start": {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}}}, {"error", "picture_error", "marks"})
+    assert m["type"] == "error" and m["reason"]

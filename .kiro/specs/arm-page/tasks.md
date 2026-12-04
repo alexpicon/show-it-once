@@ -40,3 +40,4 @@
 ## Step 33: fixes from the real arm
 
 - [x] 22. The grabbed-air check is a miss only when the claw shut all the way (reading at or below `GRIP_CLOSED_VALUE` 0 + `GRIP_SHUT_TOLERANCE` 5), whatever the job commanded. Tests: `test_grip_target.py`, `test_grip_settle.py`.
+- [x] 23. Saving the spots with a broken camera answers "error" again (only the picture call answers "picture_error"), so the adapter's `marks()` fails with the reason. Test: `test_picture_error.py`.

@@ -331,7 +331,7 @@ class Service:
                 try:
                     ref = (await self._camera(self.camera.snapshot, "start", new["start"] if isinstance(new["start"], dict) else None)).to_json()
                 except Exception as e:
-                    return await self.send(ws, type="picture_error", reason=camera_reason(e) if not isinstance(e, CameraNotSetUp) else R_CAMERA)
+                    return await self.send(ws, type="error", reason=camera_reason(e) if not isinstance(e, CameraNotSetUp) else R_CAMERA)
             err = self.marks.set(new, ref)
             if err:
                 return await self.send(ws, type="error", reason=err)
