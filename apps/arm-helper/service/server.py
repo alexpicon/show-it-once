@@ -341,8 +341,10 @@ class Service:
             await asyncio.sleep(self.tick)
 
     async def _run_timed(self, ws, step: dict, ends: set[int], grip: float) -> bool:
-        """Reach each point at its taught time (x3 in Slow mode), never faster than the caps. Time is counted in
-        ticks, so a capped segment takes longer and the rest of the job simply starts later. False = stopped."""
+        """Reach each point at its taught time (x3 in Slow mode), never faster than the caps. Time is the clock
+        (time.monotonic), so slow reads and writes do not stretch the job: each tick aims at the pose for
+        the time elapsed in this segment, through clamp_delta. A capped segment takes longer and the rest starts
+        later. With a tick shorter than TICK_S (tests) each tick counts as TICK_S of time. False = stopped."""
         params, path, times = step["params"], step["params"]["path"], step["params"]["times"]
         scale = 3.0 if self.slow else 1.0
         cap = JOINT_MAX_SPEED if "speed" not in params else fraction_to_speed(params["speed"])
@@ -350,14 +352,25 @@ class Service:
         poses = [[float(v) for v in p[:N_ARM]] + [min(GRIP_OPEN, max(GRIP_CLOSED, float(p[GRIPPER]))) if len(p) > GRIPPER else grip] for p in path]
         await self._go(poses[0], FIRST_MOVE_SPEED)
         pos = list(self.arm.read_joints())
+        virtual = self.tick < TICK_S
+        t0, now = time.monotonic(), 0.0
+
+        def clock(prev: float) -> float:
+            return prev + TICK_S if virtual else time.monotonic() - t0
+
         for i in range(1, len(poses)):
-            left = max(0, math.ceil((times[i] - times[i - 1]) * scale / TICK_S - 1e-6))
-            while left > 0 or any(abs(a - b) > 1e-9 for a, b in zip(pos, poses[i])):  # a pause in the job takes its time too
-                want = poses[i] if left <= 1 else [c + (t - c) / left for c, t in zip(pos, poses[i])]
+            began, begin_pose = now, list(pos)
+            span = (times[i] - times[i - 1]) * scale
+            while True:
+                tick_start = time.monotonic()
+                now = clock(now)
+                frac = 1.0 if span <= 0 else min(1.0, (now - began) / span)
+                want = poses[i] if frac >= 1 else [a + (b - a) * frac for a, b in zip(begin_pose, poses[i])]
                 pos = clamp_delta(pos, want, max_step)
                 self.arm.command_joints(pos)
-                left -= 1
-                await asyncio.sleep(self.tick)
+                if frac >= 1 and all(abs(a - b) <= 1e-9 for a, b in zip(pos, poses[i])):  # a pause takes its time too
+                    break
+                await asyncio.sleep(self.tick if virtual else max(0.0, self.tick - (time.monotonic() - tick_start)))
             if i in ends and await self._missed(ws, poses[i][GRIPPER]):
                 return False
         return True
