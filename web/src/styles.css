@@ -244,6 +244,11 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .proof .choices button.sio-highlight { font-size: 1rem; }
 .proof .card-big span { font-size: 1.1rem; }
 
+/* camera dialog and settings buttons: same 48px targets as the panels */
+.cam-card button, .settings-body button { min-height: 48px; min-width: 48px; padding: 8px 18px; background: var(--panel); color: var(--ink); border: 1px solid #8d8a7e; border-radius: 10px; font: 600 1rem var(--sans); cursor: pointer; }
+.cam-card button[aria-pressed="true"], .cam-card button.primary { background: var(--green); color: #fff; border-color: var(--green); }
+.cam-card #cam-status { height: 3em; overflow: hidden; }
+
 /* jobs column */
 .arm-page .jobs-panel { position: static; padding: 20px 22px; }
 .arm-page .sio-menu { padding: 0; }

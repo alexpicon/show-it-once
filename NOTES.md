@@ -264,3 +264,19 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Step 25: the job's start-spot picture is taken at record_start (not record_stop) so pick-and-place jobs check with the object on its start spot; if that picture fails, teaching runs and record_stop reports the camera error (test_start_picture.py).
 - Ran in kiroween-2026-arm (branch arm-upgrades), the workspace; not in kiroween-2026. Committed, not pushed. Fake arm only.
 - Not checked on the real arm: a real pick-and-place after this fix.
+
+## Step 26
+- Task 1: spec in `.kiro/specs/arm-page/` (requirements, design, tasks) with the approved `mock.html`.
+- Task 2: shared top bar on both pages with Demo and Live arm tabs, `aria-current="page"` on the current one (`topbar-tabs.test.ts`). Quiet text colour darkened to #46453f for AAA.
+- Task 3: arm.html is the two-column layout with fixed sizes (hero 400 px, result slot 176 px, fixed message lines); stacks under 900 px. Choice: the one gradient allowed is the scrim under the hero text (test updated).
+- Task 4: hero shows the latest `picture` snapshot with the boxes (`arm-hero.ts`), refreshes every 3 s only when idle; dark "I can't see the camera." panel otherwise. Choice: the picture is shown whole (centered, not cropped) so box fractions land right.
+- Task 5: snapshot (2 s limit) just before and after a run; Before/After crops are done with CSS sizes from `cropStyle` (no canvas). STOP during the first snapshot means the run never starts.
+- Task 6: optional `Skill.thumb` (JPEG data URL under 20000 chars, validated); made from the snapshot taken when teaching starts, cropped to the start box on a canvas; Jobs rows show thumb, ARM and "Needs a fix". Not seen in a real browser: the canvas path (jsdom has none, so the tests inject the maker).
+- Task 7: "Mark the spots" is a dialog under the top bar (Close returns focus; Escape stays STOP, it does not close it); picture area keeps the camera's aspect ratio.
+- Task 8: a11y test covers scanning on the new layout, one live region (`.sio-live`; the check status is no longer a live region), alt text, reduced motion, 48 px targets, AAA contrast for text. STOP red with white text stays at its design colour (about 6.6:1, not AAA).
+- Ran in kiroween-2026-arm (branch arm-upgrades, the workspace) because that is where the branch and the mock live; the main checkout was untouched. No arm service code changed. Not looked at in a real browser.
+
+### Step 26 summary
+- Live arm page redesigned to the mock: shared top bar, two columns, camera hero, before/after result card, job thumbnails, Mark the spots dialog.
+- One commit per task with tests first-or-with; `npm test` green, fake arm only, never pushed.
+- Not checked: how it looks in a real browser and with the real camera (the thumbnail canvas path especially).
