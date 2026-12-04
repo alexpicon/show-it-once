@@ -9,7 +9,8 @@ import os
 
 from camera import CameraBase, CameraCantOpen, CameraNotSetUp, CameraUnavailable, Frame
 
-PICTURE_WIDTH = 480  # the setup picture is shrunk to this width (a small JPEG)
+PICTURE_WIDTH = 1280  # the page picture is shrunk to this width (sharp in the hero)
+PICTURE_QUALITY = 85  # JPEG quality of that picture
 PATCH = 8  # the mark patch is shrunk to PATCH x PATCH grayscale
 WARMUP_FRAMES = 10  # frames thrown away after opening: the first ones are dark or still adjusting
 MARK_VARS = ("MARK_X", "MARK_Y", "MARK_W", "MARK_H")
@@ -57,7 +58,7 @@ class HiwonderCamera(CameraBase):
         ih, iw = img.shape[:2]
         if iw > PICTURE_WIDTH:
             img = cv2.resize(img, (PICTURE_WIDTH, round(ih * PICTURE_WIDTH / iw)), interpolation=cv2.INTER_AREA)
-        ok, buf = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
+        ok, buf = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), PICTURE_QUALITY])
         if not ok:
             raise CameraUnavailable()
         h, w = img.shape[:2]
