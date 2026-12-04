@@ -245,8 +245,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   }
 
   const cardEl = need(doc, 'arm-card');
-  let cardTimer: ReturnType<typeof setTimeout> | null = null;
-  const closeCard = () => { if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; } hideCard(cardEl); menu.endChoices(); };
+  const closeCard = () => { hideCard(cardEl); menu.endChoices(); };
 
   /** The same job, but first slowly back to its start pose. Its own checks still run before the job's first step. */
   function withBackToStart(skill: Skill): Skill {
@@ -294,7 +293,6 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (check) speech.speak(check); else if (note) speech.speak(note);
     speech.speak('1 press instead of asking someone.');
     showDone(doc, cardEl, { title: `Done: ${skill.name}`, check, note, press: true, shots }, closeCard);
-    cardTimer = setTimeout(closeCard, 15000);
   }
 
   async function run(skill: Skill, retry = false) {

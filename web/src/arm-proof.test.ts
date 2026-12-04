@@ -29,12 +29,6 @@ describe('proof it worked', () => {
     expect(card().hidden).toBe(true);
   });
 
-  it('the done card closes by itself after 15 seconds', async () => {
-    bootArm(fakeArm(), { skills: [job({ after: AFTER })] }); await flush();
-    await runIt(); vi.advanceTimersByTime(15001);
-    expect(card().hidden).toBe(true);
-  });
-
   it('proof fails: says the job did not finish and offers Try again, Tell my helper, Stop', async () => {
     const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The drop-off spot doesn't look right." };
     const { spoken } = bootArm(arm, { skills: [job({ after: AFTER })] }); await flush();
