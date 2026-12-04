@@ -246,3 +246,15 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Task 11: teach steps follow `time.monotonic()` (dt capped 0.1 s) through `clamp_delta(..., dt)`; caps unchanged. Choice: a service tick under TICK_S counts as TICK_S (fast tests), like replay. The real follower still trims each send to 4 deg (LeRobot), which can still slow it on a 0.1 s stall.
 - Task 12: first move ends at 3 deg/units from the leader or after start-distance / FIRST_MOVE_SPEED seconds.
 - Work was done in the worktree ~/hackathons/kiroween-2026-arm (where branch arm-upgrades lives; the main checkout is on main). Not checked on the real arm. Summary: both fixes failing-test-first, one commit each, arm pytest 186 green, TypeScript tests run, never pushed.
+
+## Step 23
+- Task 13: after the ramped first move, teaching sends the leader's pose straight to the follower at 60 ticks/s (TEACH_PERIOD, teleoperate's fps), one leader read and one send per tick, no app-side clamp. Choice: skipped teleoperate's per-tick follower read (it is only for display there). `test_teach_caps.py` now checks the first move only.
+- Task 14: `so101.py` creates the follower without `max_relative_target`; the MAX_RELATIVE_TARGET constants stay in `motion.py` (tests pin them) but are unused.
+- Task 15: a timed run reads the follower once (the start), then schedules on commanded positions; no read per tick.
+- Task 16: no Slow checkbox or note on arm.html; service `slow` defaults off, `set_slow` stays; the adapter treats "never set" as not slow. Choice: the Try again back-to-start step carries speed 1/6 (20 deg/s) since slowSkill no longer slows it.
+- Task 17: arm-safety.md and the arm README say teleoperate-style teaching and no Slow mode. Not checked on the real arm.
+
+### Step 23 summary
+- Teaching copies the leader like lerobot-teleoperate after the first move; follower has no max_relative_target; runs stay capped at 120 deg/s through clamp_delta.
+- Slow mode is off the page (service keeps set_slow); one commit per task, tests written first, arm pytest and `npm test` green, never pushed, fake arm only.
+- Not checked on the real arm: how the direct copy feels and whether the first move ends smoothly into it.

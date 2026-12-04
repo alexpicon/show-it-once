@@ -25,4 +25,4 @@
 - [x] 14. The follower is created without `max_relative_target`, like `arm.sh teleop`. Test: `test_so101_leader.py`.
 - [x] 15. Runs read the follower once at the start and nothing per tick. Test: `test_taught_pace.py`.
 - [x] 16. arm.html has no Slow mode box or note, the service defaults slow off, `set_slow` stays. Test: `web/src/arm-ready-fixes.test.ts`, `test_slow_service.py`.
-- [ ] 17. `arm-safety.md` and the README say teleoperate-style teaching and no Slow mode on the page.
+- [x] 17. `arm-safety.md` and the README say teleoperate-style teaching and no Slow mode on the page.

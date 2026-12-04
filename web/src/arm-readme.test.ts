@@ -6,7 +6,7 @@ const readme = readFileSync('../apps/arm-helper/README.md', 'utf8');
 describe('arm README: First real run', () => {
   it('has the steps in order', () => {
     const at = (t: string) => readme.indexOf(t);
-    const order = ['## First real run', './find-ports.sh', 'cp arm.env.example arm.env', './start-arm.sh --check', '`./start-arm.sh` starts', 'Set up the camera', 'Teach with the leader', 'Slow mode', 'STOP test first'];
+    const order = ['## First real run', './find-ports.sh', 'cp arm.env.example arm.env', './start-arm.sh --check', '`./start-arm.sh` starts', 'Set up the camera', 'Teach with the leader', 'Run it at the pace you taught', 'STOP test first'];
     const pos = order.map(at);
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
