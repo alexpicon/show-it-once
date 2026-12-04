@@ -14,3 +14,10 @@
 - [x] 9. Empty result slot shows a quiet dashed placeholder with "Before" and "After" tiles, same size. Test: `arm-slot-empty.test.ts`.
 - [x] 10. Done card stays until Close or the next run (no 15 s auto close). Test: `arm-done-stays.test.ts` (old auto-close case removed from `arm-proof.test.ts`).
 - [x] 11. Jobs panel no longer repeats the long safety paragraph; it stays in the footer, Jobs keeps the list and the Space hint. Test: `arm-jobs-safety.test.ts`.
+
+## Step 28: sharp camera pictures
+
+- [x] 12. Page picture sent at 1280 px wide, JPEG quality 85; the mark patch is unchanged. Test: `test_picture_sharp.py`.
+- [x] 13. Hero uses `object-fit: cover`; spot boxes use the same cover math. Test: `arm-hero-cover.test.ts`.
+- [x] 14. A second page tells the older page ("replaced"); the older page says "This page is open in another tab. Use that one, or reload here." instead of the lost-connection line. Tests: `test_second_page.py`, `adapter-other-tab.test.ts`.
+- [x] 15. The check runs when the page connects and the old saved line is replaced at once by "Checking the arm…". Test: `arm-connect-check.test.ts`.

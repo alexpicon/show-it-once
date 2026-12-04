@@ -164,11 +164,13 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   const showCheck = () => { checkStatus.textContent = describeArm(armCheck, nowDate()); hero?.setState(stateChip(armCheck)); };
   const jobMarks = () => saved.flatMap((k) => { const m = k.steps.find((x) => x.expect && x.expect.mark)?.expect.mark; return m ? [{ id: k.id, mark: m as Json }] : [{ id: k.id }]; });
   let checking = false;
+  const CHECKING = 'Checking the arm…';
   let hero: ReturnType<typeof mountHero> | null = null;
   /** Reads only. Nobody is told by speech unless `spoken` (a person pressed the button). */
   async function checkArm(spoken: boolean) {
     if (!adapter.ready || checking) return;
     checking = true;
+    checkStatus.textContent = CHECKING; hero?.setState(CHECKING);   // the old saved line goes away at once
     let ok = false, summary: string, lines: string[] = [];
     try {
       const r = await adapter.ready(jobMarks());
@@ -213,7 +215,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     const camPanel = need(doc, 'cam-panel');
     // the hero asks for no picture while teaching, running or while the setup panel is open
     hero = mountHero(doc, { picture: cam.picture, marks: () => cam.marks() }, { busy: () => teaching || running || !camPanel.hidden });
-    hero.setState(stateChip(armCheck));
+    hero.setState(checking ? CHECKING : stateChip(armCheck));
     mountCameraSetup(doc, cam, () => { void hero?.reloadMarks(); void checkArm(false); });
   } else { need(doc, 'arm-camera').hidden = true; need(doc, 'cam-open').hidden = true; }
 
