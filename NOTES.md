@@ -321,3 +321,7 @@ Web 262, skeleton 75, screen 57, arm pytest 213 pass.
 Step 40: hero subtitle restored to the short "...to the tray..." sentence (fits the hero); other drop-off spot wording kept; test added in arm-page-layout.test.ts.
 Committed on arm-upgrades in the worktree ~/hackathons/kiroween-2026-arm.
 Web 263 pass.
+
+Step 41: agents are JSON in .kiro/agents/ (CLI V3 fields: tools, permissions.rules, resources, includeMcpJson). Not used (legacy/unsupported in V3): toolsSettings, allowedTools, toolAliases. Kiro can't scope `write` by path except through permissions.rules, so reviewers are allowed `.kiro/reports/**` and denied code paths.
+Step 41: ports 5173 (vite from the arm worktree) and 8765 (an arm service not started with --fake) were taken by other processes, so I ran vite on 5176 and did NOT start or touch the service. The auditor saw the arm page without a service (the origin check refuses 5176). Run the captain again with free ports to test STOP on the arm page.
+Step 41: release-captain ran headless once: Playwright MCP and all three subagents worked, no hang. Reports committed as written (a11y: arm page sliders/checkbox under 44px; arm-safety: 120 deg/s teaching chase not mentioned in arm-safety.md; adapters pass). Fixing them is the next step. Web 263, skeleton 75, screen 57 green.

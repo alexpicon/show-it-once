@@ -97,6 +97,20 @@ Heads up: I haven't run this on hardware yet. The code is written and tested aga
 
 Speed in a step is a 0..1 fraction of the Python cap in `motion.py`. Replay defaults to 10 deg/s and the first move to 8 deg/s. More detail is in `apps/arm-helper/README.md`.
 
+## My Kiro team
+
+Four Kiro agents in `.kiro/agents/`, plus a Playwright MCP server (headless) in `.kiro/settings/mcp.json`.
+
+- **adapter-builder**: builds a new adapter from the script, failing skill-format test first, never touches `skeleton/src`.
+- **a11y-auditor**: opens the live link pages in a browser and checks them against the accessibility rules. Reports only.
+- **arm-safety-reviewer**: reviews arm code against the safety rules (speed caps, STOP, fake-only tests). Reports only.
+- **release-captain**: runs the other three in parallel before I ship and writes `.kiro/reports/release-check.md`.
+
+```
+kiro-cli chat --no-interactive --agent release-captain "check the release"
+kiro-cli chat --no-interactive --agent adapter-builder "build a new adapter called lamp"
+```
+
 ## Libraries and pre-existing code
 
 - LeRobot (Hugging Face, Apache-2.0) and the Hiwonder fork, for the SO-101 follower and leader arms. I only use them in `apps/arm-helper/service/so101.py`.
