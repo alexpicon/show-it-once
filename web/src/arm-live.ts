@@ -7,7 +7,7 @@ import { isThumb, validateSkill, type Json, type Skill, type Step } from '../../
 import { hideCard, showDone, showFailed, type Shots } from './arm-card.js';
 import type { Proof } from '../../apps/arm-helper/src/adapter.js';
 import { mountCameraSetup } from './arm-camera.js';
-import { mountHero, stateChip, type Shot } from './arm-hero.js';
+import { mountHero, stateChip, type ChipTone, type Shot } from './arm-hero.js';
 import { makeThumb } from './arm-thumb.js';
 import type { Box, Frame, Picture } from '../../apps/arm-helper/src/protocol.js';
 import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
@@ -48,6 +48,8 @@ export interface ArmLiveOptions {
 const TOPIC_KEY = 'sio.arm.helper.v1';
 const NTFY_MS = 5000;
 const SNAP_MS = 2000;
+const QUIET_MS = 2000;
+const DONE_CHIP = 'Done · the medicine bottle is on the tray';
 
 const KEY = 'sio.arm.live.v1';
 const need = (doc: Document, id: string) => {
@@ -79,6 +81,10 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   let startShot: Shot | null = null;   // the snapshot before teaching: the object is on its start spot
   let pendingThumb: string | null = null;
   let running = false;
+  let runName = '';
+  let doneHold = false;   // the last run ended Done: the chip says so until a check finds the bottle on its start spot
+  let gen = 0;            // bumps when a run or teach starts, so an older quiet check cannot change the chip
+  let chipOverride: string | null = null;   // "Checking the arm…"
   const saved = load(storage);
   const nowDate = () => (opts.now ? opts.now() : new Date());
   const broken = new Map<string, string>();   // job id -> why its last check failed ("Needs a fix")
@@ -161,7 +167,19 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       row.setAttribute('aria-label', bad ? `${name}, needs a fix` : name);
     }
   };
-  const showCheck = () => { checkStatus.textContent = describeArm(armCheck, nowDate()); hero?.setState(stateChip(armCheck)); };
+  let chipSaid = '';
+  const renderChip = () => {
+    if (!hero) return;
+    let t: string, tone: ChipTone;
+    if (running) { t = `Running: ${runName}`; tone = 'amber'; }
+    else if (doneHold) { t = DONE_CHIP; tone = 'green'; }
+    else if (chipOverride) { t = chipOverride; tone = 'none'; }
+    else { t = stateChip(armCheck); tone = !armCheck ? 'none' : armCheck.ok ? 'green' : 'red'; }
+    hero.setState(t, tone);
+    const cardUp = doc.getElementById('arm-card')?.hidden === false;   // never talk over a result card's choices
+    if (t !== chipSaid && t !== CHECKING && !cardUp) { chipSaid = t; menu.announce(t); }   // the full text, once per change
+  };
+  const showCheck = () => { checkStatus.textContent = describeArm(armCheck, nowDate()); renderChip(); };
   const jobMarks = () => saved.flatMap((k) => { const m = k.steps.find((x) => x.expect && x.expect.mark)?.expect.mark; return m ? [{ id: k.id, mark: m as Json }] : [{ id: k.id }]; });
   let checking = false;
   const CHECKING = 'Checking the arm…';
@@ -170,7 +188,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   async function checkArm(spoken: boolean) {
     if (!adapter.ready || checking) return;
     checking = true;
-    checkStatus.textContent = CHECKING; hero?.setState(CHECKING);   // the old saved line goes away at once
+    checkStatus.textContent = CHECKING; chipOverride = CHECKING; renderChip();   // the old saved line goes away at once
     let ok = false, summary: string, lines: string[] = [];
     try {
       const r = await adapter.ready(jobMarks());
@@ -181,7 +199,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       if (ok && broken.size) { ok = false; summary = `Not ready: ${[...broken.values()][0]}`; lines = [...lines, summary]; }
     } catch (e) {
       summary = `Not ready: ${e instanceof Error && e.message ? e.message : 'I could not check the arm.'}`; lines = [summary];
-    } finally { checking = false; }
+    } finally { checking = false; chipOverride = null; }
+    if (ok) doneHold = false;
     armCheck = nextCheck(armCheck, ok, reasonOf(summary), nowDate().getTime());
     try { storage.setItem(CHECK_KEY, JSON.stringify(armCheck)); } catch { /* blocked */ }
     checkLines.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
@@ -189,6 +208,32 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (spoken) { speech.speak(summary); status.textContent = summary; }
   }
   checkBtn.addEventListener('click', () => void checkArm(true));
+  // The quiet check: idle only, one at a time, never spoken. It updates the chip and the Checks panel, not the job tags.
+  let quietBusy = false;
+  async function quietCheck() {
+    if (!adapter.ready || quietBusy || checking || teaching || running) return;
+    const camPanel = doc.getElementById('cam-panel');
+    if (camPanel && !camPanel.hidden) return;   // Mark the spots is open
+    quietBusy = true;
+    const mine = gen;
+    let ok = false, summary: string, lines: string[] = [];
+    try {
+      const r = await adapter.ready(jobMarks());
+      ok = r.ok; summary = r.summary; lines = r.lines;
+      const bad = r.jobs.find((j) => !j.ok);
+      if (ok && bad) { ok = false; summary = `Not ready: ${bad.reason ?? 'The check failed.'}`; lines = [...lines, summary]; }
+    } catch (e) {
+      summary = `Not ready: ${e instanceof Error && e.message ? e.message : 'I could not check the arm.'}`; lines = [summary];
+    } finally { quietBusy = false; }
+    if (mine !== gen || teaching || running) return;   // a run or teach began meanwhile: this answer is old
+    if (ok) doneHold = false;
+    armCheck = nextCheck(armCheck, ok, reasonOf(summary), nowDate().getTime());
+    try { storage.setItem(CHECK_KEY, JSON.stringify(armCheck)); } catch { /* blocked */ }
+    checkLines.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
+    showCheck();
+  }
+  const quietTimer = doc.defaultView!.setInterval(() => void quietCheck(), QUIET_MS);
+  doc.defaultView!.addEventListener('pagehide', () => doc.defaultView!.clearInterval(quietTimer));
   // the morning check: only while this page is open
   let morningAt = loadMorning(storage);
   let morningTimer: ReturnType<typeof setTimeout> | null = null;
@@ -215,7 +260,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     const camPanel = need(doc, 'cam-panel');
     // the hero keeps refreshing while teaching and running; it pauses only while the Mark the spots dialog is open
     hero = mountHero(doc, { picture: cam.picture, marks: () => cam.marks() }, { busy: () => !camPanel.hidden });
-    hero.setState(checking ? CHECKING : stateChip(armCheck));
+    if (checking) chipOverride = CHECKING;
+    renderChip();
     mountCameraSetup(doc, cam, () => { void hero?.reloadMarks(); void checkArm(false); });
   } else { need(doc, 'arm-camera').hidden = true; need(doc, 'cam-open').hidden = true; }
 
@@ -259,7 +305,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   }
 
   /** After a finished run: look at the drop-off spot if this job has an after picture. Silent about proof otherwise. */
-  async function showResult(skill: Skill, shots: Shots) {
+  async function showResult(skill: Skill, shots: Shots): Promise<boolean> {
     let check: string | null = null, note: string | null = null;
     if (skill.after && adapter.proof) {
       let r: Proof | null = null;
@@ -287,7 +333,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
           });
           // one switch: the choices are scanned and spoken like the menu, Space picks the lit one
           menu.scanChoices(btns.map((b) => ({ label: b.textContent ?? '', el: b, pick: () => b.click() })));
-          return;
+          return false;
         }
       }
     }
@@ -296,11 +342,13 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (check) speech.speak(check); else if (note) speech.speak(note);
     speech.speak('1 press instead of asking someone.');
     showDone(doc, cardEl, { title: `Done: ${skill.name}`, check, note, press: true, shots }, closeCard);
+    return true;
   }
 
   async function run(skill: Skill, retry = false) {
     if (running) return;
-    running = true;
+    running = true; runName = skill.name; doneHold = false; gen++;
+    renderChip();
     menu.setBusy(true);
     logEl.replaceChildren();
     closeCard();
@@ -326,11 +374,13 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       if (out.status === 'stopped') say('Stopped.');
       if (out.status === 'done') {
         const after = hero ? await hero.snap(SNAP_MS) : null;
-        await showResult(skill, { before, after });
+        const fin = await showResult(skill, { before, after });
+        if (fin) doneHold = true;
       }
     } finally {
       running = false;
       menu.setBusy(teaching);
+      renderChip();
     }
   }
 
@@ -339,6 +389,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (!teaching) {
       try {
         startShot = hero?.latest() ?? null;
+        doneHold = false; gen++; renderChip();
         await adapter.startTeaching();
         pending = null; pendingAfter = null; pendingThumb = null;
         setTeaching(true);

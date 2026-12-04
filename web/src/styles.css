@@ -213,7 +213,13 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .hero .chips { position: absolute; top: 18px; left: 20px; z-index: 3; display: flex; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: #000000cc; font: 600 0.8rem var(--sans); letter-spacing: 0.04em; color: #fff; font-variant-numeric: tabular-nums; }
 .live { width: 8px; height: 8px; border-radius: 50%; background: #ff8a80; box-shadow: 0 0 0 4px #ff5a4e44; animation: live-pulse 1.6s infinite; }
-.ok { width: 8px; height: 8px; border-radius: 50%; background: #9fd8b8; }
+.ok { width: 10px; height: 10px; flex: none; border-radius: 50%; background: #9fd8b8; }
+.ok[data-tone="green"] { background: #9fd8b8; }
+.ok[data-tone="red"] { background: #ff8a80; }
+.ok[data-tone="amber"] { background: #ffc766; }
+.ok[data-tone="none"] { background: #fff; }
+.state-chip { width: 22rem; max-width: calc(100vw - 80px); box-sizing: border-box; }
+.state-chip #hero-state { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes live-pulse { 50% { box-shadow: 0 0 0 8px #ff5a4e00; } }
 @media (prefers-reduced-motion: reduce) { .live { animation: none !important; } }
 .hero .copy { position: absolute; left: 28px; right: 28px; bottom: 24px; z-index: 3; }

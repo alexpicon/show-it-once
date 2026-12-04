@@ -18,7 +18,7 @@ describe('hero camera', () => {
     expect($('hero-live').hidden).toBe(false);
     expect($('hero-live').textContent).toContain('LIVE CAMERA');
     expect($('hero-box-start').style.left).toBe('10%'); expect($('hero-box-drop').style.top).toBe('50%');
-    expect($('hero-state').textContent).toMatch(/^Ready · checked \d\d:\d\d$/);
+    expect($('hero-state').textContent).toBe('Ready · the medicine bottle is on its spot');
   });
   it('refreshes about 6 times a second while idle', async () => {
     expect(HERO_EVERY_MS).toBe(150);
@@ -98,7 +98,7 @@ describe('hero camera', () => {
   });
   it('state chip text', () => {
     expect(stateChip(null)).toBe('Not checked yet');
-    expect(stateChip({ at: new Date(2026, 11, 3, 23, 58).getTime(), ok: true, reason: '', since: 0 })).toBe('Ready · checked 23:58');
+    expect(stateChip({ at: new Date(2026, 11, 3, 23, 58).getTime(), ok: true, reason: '', since: 0 })).toBe('Ready · the medicine bottle is on its spot');
     expect(stateChip({ at: 1, ok: false, reason: "The medicine bottle isn't on its spot.", since: 1 })).toBe("Not ready · The medicine bottle isn't on its spot.");
   });
 });

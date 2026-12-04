@@ -25,13 +25,13 @@ export function coverBox(b: Box, pw: number, ph: number, W: number, H: number): 
 }
 
 const need = (doc: Document, id: string) => { const e = doc.getElementById(id); if (!e) throw new Error(`Missing #${id} in the page.`); return e; };
-const hhmm = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 /** The arm state chip: "Ready · checked 23:58". */
 export function stateChip(c: ArmCheck | null): string {
   if (!c) return 'Not checked yet';
-  return c.ok ? `Ready · checked ${hhmm(c.at)}` : `Not ready · ${c.reason}`;
+  return c.ok ? 'Ready · the medicine bottle is on its spot' : `Not ready · ${c.reason}`;
 }
+export type ChipTone = 'green' | 'red' | 'amber' | 'none';
 
 /** Wait until the browser has decoded the picture, so swapping it in never shows a blank frame. */
 async function decoded(win: Window, src: string): Promise<void> {
@@ -49,6 +49,7 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
   const img = need(doc, 'hero-img') as HTMLImageElement;
   const live = need(doc, 'hero-live');
   const stateEl = need(doc, 'hero-state');
+  const dotEl = need(doc, 'hero-dot');
   const boxEl = { start: need(doc, 'hero-box-start'), drop: need(doc, 'hero-box-drop') };
   const win = doc.defaultView!;
   const reduced = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -95,7 +96,10 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
   void refresh();
 
   return {
-    refresh, snap, setState: (t: string) => { stateEl.textContent = t; },
+    refresh, snap, setState: (t: string, tone: ChipTone = 'none') => {
+      stateEl.textContent = t; dotEl.dataset.tone = tone;
+      stateEl.title = t;   // the chip cuts a long text with an ellipsis; the full text is in the title and the page's live region
+    },
     latest: () => last,
     /** Boxes changed (saved in "Mark the spots"). */
     async reloadMarks() { await loadMarks(); if (last) show({ pic: last.pic, marks }); },

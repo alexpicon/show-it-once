@@ -299,3 +299,6 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - pytest 211 and vitest (per workspace) all green; motion code, caps, sampler and run code untouched.
 - Step 33.1: grip_check is a miss only at reading <= 0 + GRIP_SHUT_TOLERANCE (5); the commanded value no longer matters.
 - Step 33.3: set_marks answers "error" on a camera failure (it is only sent while idle); "picture_error" stays for "picture".
+- Step 33.2: hero chip shows live state (dot tone green/red/amber + text); quiet 2 s check skips tags; full chip text is announced in the page live region and set as the chip title. Done also needs the tray proof not to fail (else the failed card shows).
+- Step 33 summary: 3 commits on arm-upgrades (grip miss, live chip, set_marks "error"), tests first, not pushed.
+- Work was done in the arm-upgrades worktree ~/hackathons/kiroween-2026-arm (same repo as kiroween-2026; main there has no arm-page spec). pytest 213 and vitest all green; motion code, caps, sampler untouched.

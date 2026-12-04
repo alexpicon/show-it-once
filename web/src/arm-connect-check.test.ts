@@ -19,6 +19,6 @@ describe('check when the page connects', () => {
     expect(text('hero-state')).toBe('Checking the arm…');
     answer(); await flush();
     expect(text('arm-check-status')).toBe('Checked today 12:00 · Ready');
-    expect(text('hero-state')).toBe('Ready · checked 12:00');
+    expect(text('hero-state')).toBe('Ready · the medicine bottle is on its spot');
   });
 });
