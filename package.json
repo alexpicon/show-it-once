@@ -9,7 +9,8 @@
     "apps/screen-helper",
     "web",
     "apps/help-chime",
-    "apps/chrome-extension"
+    "apps/chrome-extension",
+    "apps/home-switch"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present"
