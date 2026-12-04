@@ -87,7 +87,7 @@ python -m venv .venv && .venv/bin/pip install websockets pytest pytest-asyncio
 
 ### Arm service with the real arm
 
-This has run on the real SO-101 since 2026-12-03. The helper teaches by moving the leader arm, the job replays with one press, and the camera checks the start and drop-off spots. A Done card shows before and after pictures, a Can't run card says why it stopped, and STOP is always there. Tests still only use the fake arm.
+This has run on the real SO-101 since 2026-12-03. The helper teaches by moving the leader arm, the job replays with one press, and the camera checks the start and drop-off spots. A Done card with before and after pictures shows on the fake arm. On the real arm the move works, but the Done card has not shown yet (see `.kiro/specs/real-done-card`). A Can't run card says why it stopped, and STOP is always there. Tests still only use the fake arm.
 
 1. Set `ARM_PORT` (follower serial port) and `LEADER_PORT` (leader serial port). Calibration ids are `follower` and `leader`, same as in `arm.sh`.
 2. Optionally set `ARM_ID`, `LEADER_ID`, and `CAMERA_INDEX`.

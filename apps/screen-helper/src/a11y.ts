@@ -59,14 +59,35 @@ export function nameOf(el: Element): string {
   if (tag === 'img') { const a = clean(el.getAttribute('alt')); if (a) return a; }
   const content = clean(textOf(el));
   if (content) return content;
-  return clean(el.getAttribute('title'));
+  const title = clean(el.getAttribute('title'));
+  if (title) return title;
+  if (tag === 'input' || tag === 'textarea') {
+    const ph = clean(el.getAttribute('placeholder'));
+    if (ph) return ph;
+    const nm = clean((el.getAttribute('name') || '').replace(/[_-]+/g, ' '));
+    if (nm && !['button', 'submit', 'reset', 'hidden', 'image', 'checkbox', 'radio', 'file'].includes((el.getAttribute('type') || '').toLowerCase())) return nm.charAt(0).toUpperCase() + nm.slice(1);
+  }
+  return '';
+}
+
+const UNIT = '(?:hours?|minutes?|seconds?)';
+const DURATION = new RegExp(`[\\s,.]*(?:\\d+ ${UNIT}(?:,? (?:and )?\\d+ ${UNIT})*|\\d{1,2}(?::\\d{2}){1,2})\\s*$`, 'i');
+const VIEWS = /\s+by\s.+?\s\d[\d.,]*\s?[KMB]?\s+views?\b.*$/i;
+/** A link's name without a trailing duration ("3 minutes, 35 seconds", "3:35") and without a "by <channel> N views ..." tail. */
+export function cleanLinkName(name: string): string {
+  const n = clean(name);
+  const out = clean(n.replace(VIEWS, '').replace(DURATION, ''));
+  return out || n;
 }
 
 export function findByRoleName(root: ParentNode, role: string, name: string): Element[] {
   const want = clean(name).toLowerCase();
-  return Array.from(root.querySelectorAll('*')).filter(
-    (el) => roleOf(el) === role && nameOf(el).toLowerCase() === want,
-  );
+  const all = Array.from(root.querySelectorAll('*')).filter((el) => roleOf(el) === role);
+  const exact = all.filter((el) => nameOf(el).toLowerCase() === want);
+  if (exact.length || role !== 'link') return exact;
+  // tolerant: the page's link name may carry a duration or a views tail the teaching did not
+  const clean2 = cleanLinkName(want).toLowerCase();
+  return all.filter((el) => cleanLinkName(nameOf(el)).toLowerCase() === clean2);
 }
 
 export function isVisible(el: Element): boolean {

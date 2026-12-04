@@ -1,5 +1,5 @@
 import type { Step } from '../../../skeleton/src/skill.js';
-import { nameOf, roleOf } from './a11y.js';
+import { cleanLinkName, nameOf, roleOf } from './a11y.js';
 
 export const UNNAMED_MESSAGE = "That has no name, I can't teach it.";
 export const PASSWORD_MESSAGE = "I don't record passwords.";
@@ -15,6 +15,8 @@ export interface RecorderOptions {
   startAt?: number;
 }
 
+/** Two presses on one element closer than this are one step. */
+const PRESS_MERGE_MS = 1500;
 const NON_TEXT = ['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'image', 'color', 'range', 'hidden'];
 
 /** True for text boxes and text areas (the places where a helper types). */
@@ -74,17 +76,70 @@ export class Recorder {
     const t = ev.target as Element | null;
     return t && 'closest' in t ? t : null;
   }
+  /** the box whose typing is not a step yet */
+  private pendingType: HTMLInputElement | null = null;
+  private lastTyped = new WeakMap<Element, string>();
+  private lastPress: { el: Element; at: number } | null = null;
+  private lastEnterAt = -Infinity;
+  private unnamed: ReturnType<typeof setTimeout> | null = null;
+  private fieldPoint(el: Element) { const r = el.getBoundingClientRect?.(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined; }
+  private dropUnnamed() { if (this.unnamed) { clearTimeout(this.unnamed); this.unnamed = null; } }
+  private flushUnnamed() { if (this.unnamed) { this.dropUnnamed(); this.speak(UNNAMED_MESSAGE); } }
+  /** Typing becomes a step now: on Enter, blur, before a click, on change and when teaching ends. */
+  private commitTyping() {
+    const el = this.pendingType; this.pendingType = null;
+    if (!el || el.value === '' || this.lastTyped.get(el) === el.value) return;
+    if (isSensitiveField(el)) return;
+    const name = nameOf(el);
+    if (!name) { this.speak(UNNAMED_MESSAGE); return; }
+    this.lastTyped.set(el, el.value);
+    this.dropUnnamed(); // a click that only put the cursor in the box is redundant
+    this.push(roleOf(el) ?? 'textbox', name, 'type', { text: el.value }, this.fieldPoint(el));
+  }
+  private inputHandler = (ev: Event) => {
+    const el = this.target(ev) as HTMLInputElement | null;
+    if (!el || !isTextField(el)) return;
+    if (isSensitiveField(el)) { this.speak(refuse(el)); return; }
+    if (this.pendingType && this.pendingType !== el) this.commitTyping();
+    this.pendingType = el;
+    this.dropUnnamed();
+  };
+  private blurHandler = (ev: Event) => { const el = this.target(ev); if (el && el === this.pendingType) this.commitTyping(); };
+  private keyHandler = (ev: Event) => {
+    const k = ev as KeyboardEvent;
+    const el = this.target(ev);
+    if (k.key !== 'Enter' || !el || !isTextField(el) || k.isComposing) return;
+    if (el.tagName.toLowerCase() === 'textarea') return;
+    if (isSensitiveField(el)) return;
+    if (this.pendingType === el) this.commitTyping();
+    const name = nameOf(el);
+    if (!name) return;
+    this.dropUnnamed();
+    this.lastEnterAt = Date.now();
+    this.push(roleOf(el) ?? 'textbox', name, 'submit', {}, this.fieldPoint(el));
+  };
   private handler = (ev: Event) => {
     const target = this.target(ev);
     if (!target) return;
     if (isSensitiveField(target)) { this.speak(refuse(target)); return; }
-    if (isTextField(target)) return; // the typing is recorded when the field changes
+    if (this.pendingType && this.pendingType !== target) this.commitTyping();
+    if (isTextField(target)) return; // the typing is recorded from its input events
     let el: Element | null = target;
     while (el && !roleOf(el)) el = el.parentElement;
     if (!el) return;
     const role = roleOf(el)!;
-    const name = nameOf(el);
-    if (!name) { this.speak(UNNAMED_MESSAGE); return; }
+    let name = nameOf(el);
+    if (!name) {
+      // right after Enter this is the search icon: redundant. Otherwise say it, unless typing follows.
+      if (Date.now() - this.lastEnterAt < PRESS_MERGE_MS) return;
+      this.flushUnnamed();
+      this.unnamed = setTimeout(() => { this.unnamed = null; this.speak(UNNAMED_MESSAGE); }, PRESS_MERGE_MS);
+      return;
+    }
+    if (role === 'link') name = cleanLinkName(name);
+    const now = Date.now();
+    if (this.lastPress && this.lastPress.el === el && now - this.lastPress.at < PRESS_MERGE_MS) { this.lastPress.at = now; return; }
+    this.lastPress = { el, at: now };
     const m = ev as MouseEvent;
     this.push(role, name, 'click', {}, typeof m.clientX === 'number' ? { x: m.clientX, y: m.clientY } : undefined);
   };
@@ -92,22 +147,30 @@ export class Recorder {
     const el = this.target(ev) as HTMLInputElement | null;
     if (!el || !isTextField(el)) return;
     if (isSensitiveField(el)) { this.speak(refuse(el)); return; }
-    const role = roleOf(el) ?? 'textbox';
-    const name = nameOf(el);
-    if (!name) { this.speak(UNNAMED_MESSAGE); return; }
-    if (el.value === '') return;
-    const r = el.getBoundingClientRect?.();
-    this.push(role, name, 'type', { text: el.value }, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined);
+    this.pendingType = el;
+    this.commitTyping();
   };
+  private pageHide = () => this.commitTyping();
   constructor(private root: Document, private speak: (t: string) => void = () => {}, private opts: RecorderOptions = {}) {}
   start() {
     if (this.on) return;
-    this.on = true; this.steps = []; this.count = this.opts.startAt ?? 0;
+    this.on = true; this.steps = []; this.pendingType = null; this.lastPress = null; this.lastEnterAt = -Infinity; this.dropUnnamed(); this.count = this.opts.startAt ?? 0;
     this.root.addEventListener('click', this.handler, true);
     this.root.addEventListener('change', this.changeHandler, true);
+    this.root.addEventListener('input', this.inputHandler, true);
+    this.root.addEventListener('focusout', this.blurHandler, true);
+    this.root.addEventListener('keydown', this.keyHandler, true);
+    this.root.defaultView?.addEventListener('pagehide', this.pageHide);
+    this.root.defaultView?.addEventListener('beforeunload', this.pageHide);
   }
   stop(): Step[] {
     if (this.on) {
+      this.commitTyping(); this.flushUnnamed();
+      this.root.removeEventListener('input', this.inputHandler, true);
+      this.root.removeEventListener('focusout', this.blurHandler, true);
+      this.root.removeEventListener('keydown', this.keyHandler, true);
+      this.root.defaultView?.removeEventListener('pagehide', this.pageHide);
+      this.root.defaultView?.removeEventListener('beforeunload', this.pageHide);
       this.root.removeEventListener('click', this.handler, true);
       this.root.removeEventListener('change', this.changeHandler, true);
       this.on = false;

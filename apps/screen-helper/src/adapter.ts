@@ -38,6 +38,7 @@ export class ScreenAdapter implements Adapter {
     if (this.cancelled) return;
     const el = r.el as HTMLElement;
     if (step.action === 'type') { setValue(el, String(step.params.text ?? '')); return; }
+    if (step.action === 'submit') { submitField(el); return; }
     // no focus(): it would move focus into the iframe and the pedals (Space, Escape) would stop reaching the menu
     el.click();
   }
@@ -61,4 +62,11 @@ export function setValue(el: Element, text: string): void {
   }
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** Presses Enter in a text box: submits its form, or sends the Enter key if there is none. */
+export function submitField(el: Element): void {
+  const form = (el as HTMLInputElement).form ?? el.closest('form');
+  if (form && typeof form.requestSubmit === 'function') { form.requestSubmit(); return; }
+  for (const type of ['keydown', 'keypress', 'keyup']) el.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
 }
