@@ -51,3 +51,7 @@
 ## Step 35: refusal card
 
 - [x] 27. Pressing a job that "Needs a fix" shows a fixed-size refusal card (red border and ✕, "Can't run <job>", the reason, "Put it back on its start spot, and I'll be ready.", before tile = current start-spot crop, after tile empty) and says "Can't run <job>. <reason>". "I told your helper." only when sent; nothing about the helper with no topic. It closes when the job's check passes, on Close, or when a run starts. Test: `arm-refusal.test.ts` (`arm-ready` updated).
+
+## Step 36: refusal card polish
+
+- [x] 28. The "Can't run" card shows one tile, "Start spot now" (start box grown 3x around its center, clamped to the picture, with the box outlined in mint dashed), and no After tile; the text column takes the width. Alt: "The start spot now, with no medicine bottle on it". Test: `arm-refusal-tile.test.ts`.

@@ -250,7 +250,7 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .proof .card-big { margin: 0; }
 .proof .card-big b { font: 400 2.4rem/1 var(--serif); }
 .proof .foot .quiet { margin: 0; font-size: 0.85rem; }
-.proof.refused { border-left: 8px solid var(--refuse); outline: 2px solid var(--refuse); outline-offset: -2px; }
+.proof.refused { grid-template-columns: 132px minmax(0, 1fr); border-left: 8px solid var(--refuse); outline: 2px solid var(--refuse); outline-offset: -2px; }
 .refuse-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .refuse-head .card-title { min-width: 0; }
 .card-mark { flex: none; color: var(--refuse); font: 700 1.6rem/1 var(--sans); }
@@ -342,3 +342,5 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 #arm-card button.sio-highlight::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--green); transform-origin: left; transform: scaleX(0); animation: sio-fill var(--sio-dwell, 2s) linear forwards; }
 @media (prefers-reduced-motion: reduce) { #arm-card button.sio-highlight::after { display: none; } }
 
+
+.spot-box { position: absolute; box-sizing: border-box; outline: 2px dashed #9fd8b8; box-shadow: 0 0 0 1px #0f2a1f; border-radius: 4px; pointer-events: none; }

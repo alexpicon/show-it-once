@@ -1,5 +1,5 @@
 /** The result cards on the arm page, in the same look as the extension's: pictures, title, green check line, Close. */
-import { cropTile } from './arm-crop.js';
+import { cropTile, contextTile } from './arm-crop.js';
 import type { Shot } from './arm-hero.js';
 
 function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -69,7 +69,7 @@ export function showRefusal(doc: Document, host: HTMLElement, d: { title: string
   if (d.told) foot.append(el(doc, 'p', 'quiet', 'I told your helper.'));
   foot.append(button(doc, 'Close', onClose, 'close'));
   body.append(head, el(doc, 'p', 'card-reason', d.reason), el(doc, 'p', 'card-hint', d.hint), foot);
-  host.replaceChildren(...tiles(doc, d.shots), body);
+  host.replaceChildren(contextTile(doc, d.shots?.before ?? null, 'Start spot now', 'The start spot now, with no medicine bottle on it'), body);
   host.hidden = false;
 }
 

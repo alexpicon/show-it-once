@@ -311,3 +311,6 @@ Two commits on arm-upgrades (chip width, stale tag), tests green (251 web), task
 Step 35: pressing a "Needs a fix" job shows a fixed-size red refusal card (✕, "Can't run <job>", reason, hint, current start-spot crop) and speaks "Can't run <job>. <reason>".
 "I told your helper." only appears when sent; the card closes on Close, a new run, or when the check passes. Web page only, no arm code touched.
 Tests: 258 web green (new `arm-refusal.test.ts`); task 27 ticked; committed on arm-upgrades.
+- Step 36: worked in the kiroween-2026-arm worktree (only place arm-upgrades is checked out).
+Step 36: the "Can't run" card has one "Start spot now" tile (start box grown 3x, clamped, mint dashed outline), no After tile; done and didn't-finish cards untouched.
+Tests: 262 web green (new `arm-refusal-tile.test.ts`); task 28 ticked; committed on arm-upgrades, not pushed. No test hung.

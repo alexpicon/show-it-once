@@ -36,3 +36,32 @@ export function cropTile(doc: Document, shot: Shot | null, spot: 'start' | 'drop
   const b = doc.createElement('b'); b.textContent = label; tile.append(b);
   return tile;
 }
+
+/** The box grown to 3x its width and height around its center, cut to the picture. */
+export function grownBox(b: Box): Box {
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const x0 = Math.max(0, cx - b.w * 1.5), x1 = Math.min(1, cx + b.w * 1.5);
+  const y0 = Math.max(0, cy - b.h * 1.5), y1 = Math.min(1, cy + b.h * 1.5);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** The "Start spot now" tile: the start box with its surroundings, and the box outlined. */
+export function contextTile(doc: Document, shot: Shot | null, label: string, alt: string): HTMLElement {
+  const tile = doc.createElement('div'); tile.className = 'shot';
+  const box = shot?.marks.start ?? null;
+  if (shot && box) {
+    const img = doc.createElement('img');
+    img.alt = alt;
+    img.src = `data:${shot.pic.mime};base64,${shot.pic.data}`;
+    const c = cropStyle(shot.pic, grownBox(box), TILE);
+    img.style.width = `${c.width}px`; img.style.height = `${c.height}px`; img.style.left = `${c.left}px`; img.style.top = `${c.top}px`;
+    const o = doc.createElement('span'); o.className = 'spot-box'; o.setAttribute('aria-hidden', 'true');
+    o.style.left = `${c.left + box.x * c.width}px`; o.style.top = `${c.top + box.y * c.height}px`;
+    o.style.width = `${box.w * c.width}px`; o.style.height = `${box.h * c.height}px`;
+    tile.append(img, o);
+  } else {
+    const none = doc.createElement('i'); none.textContent = 'No picture'; tile.append(none);
+  }
+  const b = doc.createElement('b'); b.textContent = label; tile.append(b);
+  return tile;
+}
