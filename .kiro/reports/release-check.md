@@ -1,16 +1,12 @@
-# Release check
+Audited commit: 79dc993, URL http://localhost:5199
 
-- **Adapters:** Pass. No failures. 598 TS tests (141 files) and 214 Python tests pass, and check-adapters.sh exits 0.
-- **Accessibility:** Needs work. Two aria-live regions per page where the rule says one. `/arm.html` Settings sliders and checkbox are under 44 px, and `#sio-list` has a 0 px focus target.
-- **Arm safety:** Needs work. `--tick` below 0.02 on the real arm moves about 20x faster than the caps (`server.py:232`, `:402`). Fix: reject it unless `--fake`.
+- Adapters: Pass. check-adapters.sh and all tests pass (no failures). chrome-extension and home-switch have no `check:adapters` script, so that script doesn't cover them.
+- Accessibility: Needs work. Demo page checkboxes (Redesign, Rename, No answer) are 24x24 px, below the 44x44 minimum. Also two aria-live regions on `/` (one is inside the demo iframe).
+- Arm safety: Pass. No failures. For Alex: after 1.5 s the first move can chase at 120 deg/s instead of 20 (`server.py:44,249`). It stays under the cap, but steering doesn't mention it.
 
-## Details
-- Accessibility: [.kiro/reports/a11y.md](a11y.md)
-- Arm safety: [.kiro/reports/arm-safety.md](arm-safety.md)
-- Adapters: `check-adapters.sh` passed. `npm test` ran 7 workspaces: 141 files, 598 tests, 0 failed. `pytest` in `apps/arm-helper`: 214 passed.
+Links:
+- [a11y.md](a11y.md)
+- [arm-safety.md](arm-safety.md)
+- Adapter test output: check-adapters.sh passed in skeleton (9), arm-helper (1), screen-helper (1) and help-chime (2). `npm test` passed: skeleton 79, arm-helper 26, screen-helper 57, web 271, help-chime 11, chrome-extension 144, home-switch 12. pytest (fake only): 218 passed, 0 failed.
 
-## Run notes
-- Port 8765 was held by a service Alex did not start. It was not contacted, stopped or replaced, and the arm service was not started.
-- The a11y audit stubbed WebSocket before loading `/arm.html`, so only the no-arm states were checked (not teach flow, running a job or camera dialog).
-- The dev server on 5173 was already running, so it was left alone.
-- No subagent failed.
+All three subagents finished. The dev server on port 5199 was stopped. The fake arm service was not needed.
