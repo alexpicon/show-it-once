@@ -280,3 +280,10 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Live arm page redesigned to the mock: shared top bar, two columns, camera hero, before/after result card, job thumbnails, Mark the spots dialog.
 - One commit per task with tests first-or-with; `npm test` green, fake arm only, never pushed.
 - Not checked: how it looks in a real browser and with the real camera (the thumbnail canvas path especially).
+- Step 27: the "Read safety note" button in the arm page's Jobs panel still reads the full safety line aloud; only the repeated paragraph was removed.
+
+### Step 27 summary
+- Arm page polish: dashed Before/After placeholder in the empty result slot, done card stays until Close or the next run, safety paragraph only in the footer.
+- Three commits, each with its failing test first (arm-slot-empty, arm-done-stays, arm-jobs-safety); `npm test` green, fake arm only, not pushed.
+- Not checked: the placeholder's look in a real browser.
+- Step 28: worked in the `kiroween-2026-arm` worktree (it holds branch arm-upgrades). Picture 1280 px/q85, hero cover math, "open in another tab" message, "Checking the arm…" shown at connect; fake arm only, not pushed, motion code and caps untouched. The older tab stays quiet (only STOP still goes out) until reloaded.
