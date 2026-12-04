@@ -119,6 +119,10 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     },
   });
   for (const s of saved) menu.addSkill(s);
+  // Settings live in a collapsed panel: the menu's own controls move there.
+  const controlsEl = doc.querySelector('#menu .sio-controls');
+  const settingsBody = doc.getElementById('settings-body');
+  if (controlsEl && settingsBody) settingsBody.prepend(controlsEl);
   const topStop = doc.getElementById('topbar-stop');
   const stopBtn = doc.getElementById('sio-stop');
   if (topStop && stopBtn) topStop.append(stopBtn);
@@ -187,7 +191,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   if (adapter.picture && adapter.marks) {
     const cam = { picture: () => adapter.picture!(), marks: (set?: { start?: Box; drop?: Box }) => adapter.marks!(set) };
     mountCameraSetup(doc, cam, () => void checkArm(false));
-  } else need(doc, 'arm-camera').hidden = true;
+  } else { need(doc, 'arm-camera').hidden = true; need(doc, 'cam-open').hidden = true; }
 
   // ---- Tell my helper (ntfy, only if a topic is set) ----------------------------
   topicInput.value = storage.getItem(TOPIC_KEY) ?? '';

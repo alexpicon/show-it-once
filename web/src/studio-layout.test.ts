@@ -44,7 +44,9 @@ describe('studio layout', () => {
   });
   it('uses the studio tokens and fonts', () => {
     for (const c of ['#f4f1ea', '#1d1d1b', '#2f5d4a', '#b3261e', 'Newsreader', 'Hanken Grotesk']) expect(css).toContain(c);
-    expect(css).not.toMatch(/Inter Tight|backdrop-filter|linear-gradient|radial-gradient/);
+    expect(css).not.toMatch(/Inter Tight|backdrop-filter|radial-gradient/);
+    // the one approved gradient is the scrim under the hero text (mock.html), so white text stays readable on a photo
+    expect(css.replace(/\.hero::after \{[^}]*\}/, '')).not.toMatch(/linear-gradient/);
     expect(css).toMatch(/text-transform: uppercase/);
     expect(css).toMatch(/tabular-nums/);
   });
