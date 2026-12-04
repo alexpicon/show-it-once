@@ -8,6 +8,7 @@ class Sock implements SocketLike {
   constructor(public doneAfterMs: number | null) { queueMicrotask(() => { this.readyState = 1; this.onopen?.(); }); }
   send(d: string) {
     const c = JSON.parse(d);
+    if (c.type === 'set_slow') { queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ type: 'slow', on: c.on }) })); return; }
     if (this.doneAfterMs !== null) setTimeout(() => this.onmessage?.({ data: JSON.stringify({ type: 'done', stepId: c.step.id }) }), this.doneAfterMs);
   }
   close() {}
@@ -33,9 +34,17 @@ describe('ArmAdapter.run timeout follows the path', () => {
 
 describe('ArmAdapter.run timeout for a taught job', () => {
   const taught: Step = { id: 's1', action: 'move', params: { path: [[0, 0, 0, 0, 0, 100], [20, 0, 0, 0, 0, 100]], times: [0, 40] }, expect: {} };
-  it('slow mode (the default) waits 3 times the taught time', async () => {
+  it('the default is not slow: it waits the taught time, not 3 times as long', async () => {
     vi.useFakeTimers();
     const a = new ArmAdapter({ socketFactory: () => new Sock(125000) });
+    const p = a.run(taught).catch((e) => e);
+    await vi.advanceTimersByTimeAsync(126000);
+    expect(String(await p)).toContain('lost the arm connection');
+  });
+  it('after setSlow(true) it waits 3 times the taught time', async () => {
+    vi.useFakeTimers();
+    const a = new ArmAdapter({ socketFactory: () => new Sock(125000) });
+    await a.setSlow(true);
     const p = a.run(taught);
     await vi.advanceTimersByTimeAsync(126000);
     await expect(p).resolves.toBeUndefined();

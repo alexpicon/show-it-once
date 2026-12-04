@@ -8,7 +8,6 @@ import { hideCard, showDone, showFailed } from './arm-card.js';
 import type { Proof } from '../../apps/arm-helper/src/adapter.js';
 import { mountCameraSetup } from './arm-camera.js';
 import type { Box, Frame, Picture } from '../../apps/arm-helper/src/protocol.js';
-import { loadSlow, slowSkill, SLOW_KEY } from './arm-slow.js';
 import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
 import { renderStatusBar } from './statusbar.js';
 import { ArmAdapter } from '../../apps/arm-helper/src/adapter.js';
@@ -25,7 +24,7 @@ export interface LiveArm extends Adapter {
   takeNote?(): string | null;
   /** After a run: does the drop-off spot look like when it was taught? Reads only. */
   proof?(after: Frame): Promise<Proof>;
-  /** Slow mode is held by the arm service too; it caps every motion. */
+  /** The service still understands set_slow; the page does not use it. */
   setSlow?(on: boolean): Promise<void>;
   /** The service could not confirm the arm stopped. */
   onStopFailed?(cb: (reason: string) => void): void;
@@ -129,19 +128,6 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   doc.getElementById('sio-speech')?.addEventListener('change', refreshBar);
   refreshBar();
 
-  // ---- Slow mode (on by default) ------------------------------------------
-  const slowBox = need(doc, 'arm-slow') as HTMLInputElement;
-  const slowNote = need(doc, 'arm-slow-note');
-  let slow = loadSlow(storage);
-  const showSlow = () => { slowBox.checked = slow; slowNote.textContent = slow ? 'Slow mode is on' : 'Slow mode is off'; };
-  slowBox.addEventListener('change', () => {
-    slow = slowBox.checked; showSlow();
-    void adapter.setSlow?.(slow);
-    try { storage.setItem(SLOW_KEY, slow ? 'on' : 'off'); } catch { /* blocked */ }
-  });
-  showSlow();
-  void adapter.setSlow?.(slow);
-
   // ---- Is the arm OK? -----------------------------------------------------
   const refreshTags = () => {
     for (const row of Array.from(doc.querySelectorAll<HTMLElement>('#sio-list [data-skill-id]'))) {
@@ -239,7 +225,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   function withBackToStart(skill: Skill): Skill {
     const first = skill.steps.map((st) => st.params.path).find((p) => Array.isArray(p) && Array.isArray(p[0]));
     if (!first) return skill;
-    const back: Step = { id: 'back-to-start', action: 'move', params: { path: [(first as Json[])[0]] }, expect: {} };
+    const back: Step = { id: 'back-to-start', action: 'move', params: { path: [(first as Json[])[0]], speed: 1 / 6 }, expect: {} };
     return { ...skill, steps: [back, ...skill.steps] };
   }
 
@@ -292,7 +278,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     closeCard();
     try {
       const go = retry ? withBackToStart(skill) : skill;
-      const out = await engine.run(slow ? slowSkill(go) : go);
+      const out = await engine.run(go);
       const words = (id: string) => {
         const st = go.steps.find((x) => x.id === id);
         if (id === 'back-to-start') return 'the way back to the start';

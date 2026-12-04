@@ -2,16 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { key } from './test-utils.js';
 import { AFTER, bootArm, click, fakeArm, flush, job } from './arm-test-kit.js';
 
-describe('Slow mode is shared with the service (task 5)', () => {
-  it('the page tells the adapter at start and on every change', async () => {
-    const arm = fakeArm(); bootArm(arm); await flush();
-    expect(arm.slowCalls).toEqual([true]);
-    const box = document.getElementById('arm-slow') as HTMLInputElement;
-    box.checked = false; box.dispatchEvent(new Event('change'));
-    expect(arm.slowCalls).toEqual([true, false]);
-  });
-});
-
 describe('STOP that cannot be confirmed is shown and spoken (task 9)', () => {
   it('shows and speaks the service sentence', async () => {
     const arm = fakeArm(); const { spoken } = bootArm(arm); await flush();
@@ -72,13 +62,7 @@ describe('plain words in the log (task 13)', () => {
   });
 });
 
-describe('Slow mode box and camera messages (task 15)', () => {
-  it('the Slow mode checkbox is a 48 px target', async () => {
-    const { readFileSync } = await import('node:fs');
-    const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/#arm-slow\s*\{[^}]*width:\s*48px[^}]*height:\s*48px/);
-    expect(css).toMatch(/#arm-slowbox label\.inline\s*\{[^}]*min-height:\s*48px/);
-  });
+describe('camera messages (task 15)', () => {
   it('a camera message appears in one live region only', async () => {
     const arm = fakeArm(); bootArm(arm); await flush();
     click('cam-open'); await flush();

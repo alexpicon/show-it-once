@@ -79,7 +79,7 @@ class Service:
         self.ws = None
         self._cmds: set[asyncio.Task] = set()       # commands in flight; STOP cancels them
         self._order = asyncio.Lock()
-        self.slow = True                            # Slow mode lives here, not in the page; on until told otherwise
+        self.slow = False                           # off unless set_slow turns it on (the page has no Slow mode since step 23)
 
     async def send(self, ws, **msg) -> None:
         try:

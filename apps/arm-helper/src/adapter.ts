@@ -39,7 +39,7 @@ export class ArmAdapter implements Adapter {
   private after: Frame | null = null;
   private note: string | null = null;
   private stopFailed = new Set<(reason: string) => void>();
-  private slow: boolean | null = null; // null until the page says; the service starts with Slow on
+  private slow: boolean | null = null; // null until set_slow is sent; the service starts with Slow off
   private slowMs = 15000; // reading the real camera takes a moment
 
   constructor(opts: ArmAdapterOptions = {}) {
@@ -142,8 +142,8 @@ export class ArmAdapter implements Adapter {
     }
   }
 
-  /** The service starts with Slow on, so only an explicit off counts as not slow. */
-  isSlow(): boolean { return this.slow !== false; }
+  /** The service starts with Slow off, so only an explicit on counts as slow. */
+  isSlow(): boolean { return this.slow === true; }
 
   /** Tell the service about Slow mode. It holds the state and caps every motion with it. Sent again before each run. */
   async setSlow(on: boolean): Promise<void> {

@@ -96,7 +96,7 @@ async def test_run_never_exceeds_cap(svc):
         await ask(ws, {"type": "run", "step": step}, {"done"})
     prev = [0, 0, 0, 0, 0, 100.0]
     for c in svc.arm_.commands:
-        assert max(abs(a - b) for a, b in zip(c, prev)) <= 30.0 * 0.02 + 1e-9
+        assert max(abs(a - b) for a, b in zip(c, prev)) <= 120.0 * 0.02 + 1e-9  # JOINT_MAX_SPEED
         prev = c
 
 

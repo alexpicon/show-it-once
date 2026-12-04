@@ -1,4 +1,4 @@
-"""The service holds slow mode (default on) and applies it to every motion."""
+"""The service holds slow mode (default off, set by set_slow) and applies it to every motion."""
 import json
 
 from websockets.asyncio.client import connect
@@ -23,8 +23,12 @@ async def run_it(ws, step=FAST):
         pass
 
 
-async def test_slow_is_on_by_default_and_caps_the_ramp_and_the_run(rig):
-    assert rig.slow is True
+async def test_slow_is_off_by_default(rig):
+    assert rig.slow is False
+
+
+async def test_slow_on_caps_the_ramp_and_the_run(rig):
+    rig.slow = True
     async with connect(rig.url) as ws:
         await run_it(ws)
     assert biggest_jump(rig.arm.commands) <= SLOW_SPEED * TICK_S + 1e-9
@@ -32,6 +36,7 @@ async def test_slow_is_on_by_default_and_caps_the_ramp_and_the_run(rig):
 
 
 async def test_set_slow_off_lets_the_normal_speeds_through(rig):
+    rig.slow = True
     async with connect(rig.url) as ws:
         m = await ask(ws, {"type": "set_slow", "on": False}, {"slow", "error"})
         assert m == {"type": "slow", "on": False}
@@ -42,6 +47,7 @@ async def test_set_slow_off_lets_the_normal_speeds_through(rig):
 
 
 async def test_slow_caps_a_fast_step_after_the_ramp(rig):
+    rig.slow = True
     rig.arm.joints = [6.0, 0, 0, 0, 0, 100.0]
     async with connect(rig.url) as ws:
         await run_it(ws)
@@ -52,11 +58,12 @@ async def test_slow_caps_a_fast_step_after_the_ramp(rig):
 async def test_bad_set_slow_is_refused(rig):
     async with connect(rig.url) as ws:
         m = await ask(ws, {"type": "set_slow", "on": "yes"}, {"slow", "error"})
-        assert m["type"] == "error" and rig.slow is True
+        assert m["type"] == "error" and rig.slow is False
 
 
 async def test_stop_works_in_a_slow_run(rig):
     import asyncio
+    rig.slow = True
     slow_long = {"id": "s1", "action": "move", "params": {"path": [[90.0, 0, 0, 0, 0]]}, "expect": {}}
     async with connect(rig.url) as ws:
         await ws.send(json.dumps({"type": "run", "step": slow_long}))

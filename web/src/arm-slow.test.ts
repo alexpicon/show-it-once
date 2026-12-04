@@ -10,33 +10,19 @@ afterEach(() => vi.useRealTimers());
 
 const runIt = async () => { key(' '); vi.advanceTimersByTime(10); key(' '); await flush(); };
 
-describe('slow mode', () => {
-  it('is on by default and says so', () => {
+describe('no Slow mode on the page (slowSkill stays as a helper)', () => {
+  it('the page has no Slow mode box or note', () => {
     bootArm(fakeArm());
-    expect((document.getElementById('arm-slow') as HTMLInputElement).checked).toBe(true);
-    expect(text('arm-slow-note')).toBe('Slow mode is on');
+    expect(document.getElementById('arm-slow')).toBeNull();
+    expect(document.getElementById('arm-slow-note')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/slow mode/i);
   });
 
-  it('a run goes at a third of the default speed', async () => {
+  it('a run goes at the job speed, unchanged, and the page never calls setSlow', async () => {
     const arm = fakeArm(); bootArm(arm, { skills: [job()] }); await flush();
     await runIt();
-    expect(arm.ran[0].params.speed).toBeCloseTo(DEFAULT_FRACTION / 3);
-  });
-
-  it('a third of a step that already has a speed, never above it', async () => {
-    const arm = fakeArm(); bootArm(arm, { skills: [job({ steps: [{ ...step, params: { ...step.params, speed: 0.3 } }] })] }); await flush();
-    await runIt();
-    expect(arm.ran[0].params.speed).toBeCloseTo(0.1);
-  });
-
-  it('turning it off sends the normal speed and is remembered', async () => {
-    const arm = fakeArm(); const { storage } = bootArm(arm, { skills: [job()] }); await flush();
-    const box = document.getElementById('arm-slow') as HTMLInputElement;
-    box.checked = false; box.dispatchEvent(new Event('change'));
-    expect(text('arm-slow-note')).toBe('Slow mode is off');
-    expect(storage.getItem('sio.arm.slow.v1')).toBe('off');
-    await runIt();
     expect(arm.ran[0].params.speed).toBeUndefined();
+    expect(arm.slowCalls).toEqual([]);
   });
 
   it('never raises any speed (property)', () => {
