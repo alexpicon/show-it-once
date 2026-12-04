@@ -23,9 +23,13 @@ export interface Skill {
   success?: { text: string };
   /** Arm jobs: a small picture of the drop-off spot taken when teaching ended. Checked after a run. */
   after?: { w: number; h: number; data: string };
+  /** Arm jobs: a small JPEG data URL of the start spot (under 20 KB) for the Jobs list. Optional; old jobs show a plain tile. */
+  thumb?: string;
   /** About how many presses a step-scanning switch user needs to do this by hand. */
   byHand?: number;
 }
+export const THUMB_MAX_CHARS = 20000;
+export const isThumb = (v: unknown): v is string => typeof v === 'string' && v.startsWith('data:image/jpeg;base64,') && v.length < THUMB_MAX_CHARS;
 export type SkillResult = { ok: true; skill: Skill } | { ok: false; reason: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -54,6 +58,8 @@ export function validateSkill(input: unknown): SkillResult {
     if (!isObj(a) || typeof a.w !== 'number' || typeof a.h !== 'number' || typeof a.data !== 'string')
       return { ok: false, reason: 'The skill has a bad after picture.' };
   }
+  if (input.thumb !== undefined && !isThumb(input.thumb))
+    return { ok: false, reason: 'The skill has a bad thumbnail.' };
   if (input.byHand !== undefined && (typeof input.byHand !== 'number' || !Number.isFinite(input.byHand) || input.byHand < 0))
     return { ok: false, reason: 'The skill has a bad by-hand count.' };
   if (!Array.isArray(input.steps)) return { ok: false, reason: 'The skill has no list of steps.' };

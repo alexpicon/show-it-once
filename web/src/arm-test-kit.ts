@@ -37,12 +37,12 @@ export function fakeArm() {
   return arm;
 }
 
-export function bootArm(arm: LiveArm, opts: { skills?: Skill[]; storage?: Storage; fetch?: any; now?: () => Date } = {}) {
+export function bootArm(arm: LiveArm, opts: { skills?: Skill[]; storage?: Storage; fetch?: any; now?: () => Date; thumb?: (shot: any) => Promise<string | null> } = {}) {
   document.documentElement.innerHTML = readFileSync('arm.html', 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
   const { synth, spoken } = fakeSynth();
   const storage = opts.storage ?? memStorage();
   if (opts.skills) storage.setItem('sio.arm.live.v1', JSON.stringify(opts.skills));
-  const app = mountArmLive(document, { adapter: arm, speech: new Speech(synth), storage, dwellMs: 1000, fetch: opts.fetch, now: opts.now });
+  const app = mountArmLive(document, { adapter: arm, speech: new Speech(synth), storage, dwellMs: 1000, fetch: opts.fetch, now: opts.now, thumb: opts.thumb });
   return { app, spoken, storage };
 }
 export const click = (id: string) => (document.getElementById(id) as HTMLElement).click();

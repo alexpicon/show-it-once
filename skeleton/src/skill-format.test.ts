@@ -22,7 +22,7 @@ const base: fc.Arbitrary<Skill> = fc.record({
   kind: fc.constantFrom('arm' as const, 'screen' as const, 'mixed' as const, 'other' as const),
   steps: fc.array(step, { maxLength: 4 }),
 });
-const skill: fc.Arbitrary<Skill> = fc.oneof(base, fc.tuple(base, taught).map(([s, t]) => ({ ...s, taught: t })), fc.tuple(base, ne).map(([s, text]) => ({ ...s, success: { text } })), fc.tuple(base, fc.nat(500)).map(([s, byHand]) => ({ ...s, byHand })), fc.tuple(base, fc.nat(64), fc.nat(64), fc.string()).map(([s, w, h, data]) => ({ ...s, after: { w, h, data } })));
+const skill: fc.Arbitrary<Skill> = fc.oneof(base, fc.tuple(base, taught).map(([s, t]) => ({ ...s, taught: t })), fc.tuple(base, ne).map(([s, text]) => ({ ...s, success: { text } })), fc.tuple(base, fc.nat(500)).map(([s, byHand]) => ({ ...s, byHand })), fc.tuple(base, fc.nat(64), fc.nat(64), fc.string()).map(([s, w, h, data]) => ({ ...s, after: { w, h, data } })), fc.tuple(base, fc.base64String({ maxLength: 200 })).map(([s, b]) => ({ ...s, thumb: `data:image/jpeg;base64,${b}` })));
 
 describe('skill format', () => {
   it('round trips', () => {
@@ -65,5 +65,15 @@ describe('skill format', () => {
     const r = loadSkill(JSON.stringify({ ...good, version: 99 }));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toContain('99');
+  });
+});
+
+describe('thumbnail field', () => {
+  const ok = { version: 1, id: 'a', name: 'A', spokenLabel: 'A', kind: 'arm', steps: [] };
+  it('is optional: a skill without it is valid', () => { expect(validateSkill(ok).ok).toBe(true); });
+  it('accepts a small JPEG data URL', () => { expect(validateSkill({ ...ok, thumb: 'data:image/jpeg;base64,AAAA' }).ok).toBe(true); });
+  it('rejects other types, non-strings and anything of 20 KB or more', () => {
+    for (const thumb of ['data:image/png;base64,AAAA', 42, 'http://x/y.jpg', `data:image/jpeg;base64,${'A'.repeat(20000)}`])
+      expect(validateSkill({ ...ok, thumb }).ok).toBe(false);
   });
 });

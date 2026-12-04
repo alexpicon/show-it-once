@@ -3,11 +3,12 @@ import { Engine } from '../../skeleton/src/engine.js';
 import { Speech } from '../../skeleton/src/speech.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
-import { validateSkill, type Json, type Skill, type Step } from '../../skeleton/src/skill.js';
+import { isThumb, validateSkill, type Json, type Skill, type Step } from '../../skeleton/src/skill.js';
 import { hideCard, showDone, showFailed, type Shots } from './arm-card.js';
 import type { Proof } from '../../apps/arm-helper/src/adapter.js';
 import { mountCameraSetup } from './arm-camera.js';
-import { mountHero, stateChip } from './arm-hero.js';
+import { mountHero, stateChip, type Shot } from './arm-hero.js';
+import { makeThumb } from './arm-thumb.js';
 import type { Box, Frame, Picture } from '../../apps/arm-helper/src/protocol.js';
 import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
 import { renderStatusBar } from './statusbar.js';
@@ -41,6 +42,8 @@ export interface ArmLiveOptions {
   dwellMs?: number;
   now?: () => Date;
   fetch?: typeof fetch;
+  /** Makes the job's thumbnail from the start-spot snapshot. Default: a canvas crop. */
+  thumb?: (shot: Shot | null) => Promise<string | null>;
 }
 const TOPIC_KEY = 'sio.arm.helper.v1';
 const NTFY_MS = 5000;
@@ -73,6 +76,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   let teaching = false;
   let pending: Step[] | null = null;
   let pendingAfter: Frame | null = null;
+  let startShot: Shot | null = null;   // the snapshot before teaching: the object is on its start spot
+  let pendingThumb: string | null = null;
   let running = false;
   const saved = load(storage);
   const nowDate = () => (opts.now ? opts.now() : new Date());
@@ -110,9 +115,17 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     onSelect: (s) => void pick(s),
     renderItem: (s, el) => {
       el.dataset.skillId = s.id;
+      const thumb = doc.createElement('span'); thumb.className = 'thumb';
+      if (s.thumb && isThumb(s.thumb)) { const im = doc.createElement('img'); im.alt = ''; im.src = s.thumb; thumb.append(im); } else thumb.classList.add('plain');
+      const body = doc.createElement('span'); body.className = 'row-body';
       const name = doc.createElement('span'); name.className = 'row-name'; name.textContent = s.name;
+      const sub = doc.createElement('span'); sub.className = 'row-sub'; sub.textContent = 'Taught on the real arm';
+      body.append(name, sub);
+      const tags = doc.createElement('span'); tags.className = 'row-tags';
+      const kind = doc.createElement('span'); kind.className = 'row-kind'; kind.textContent = 'ARM';
       const tag = doc.createElement('span'); tag.className = 'row-tag';
-      el.append(name, tag);
+      tags.append(kind, tag);
+      el.append(thumb, body, tags);
     },
     // STOP works from any state, including idle: the engine halts the adapter, then the adapter is told again directly.
     onStop: () => {
@@ -141,6 +154,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       const bad = broken.has(row.dataset.skillId!);
       const tag = row.querySelector('.row-tag');
       if (tag) tag.textContent = bad ? 'Needs a fix' : '';
+      const sub = row.querySelector('.row-sub');
+      if (sub) sub.textContent = bad ? broken.get(row.dataset.skillId!) ?? '' : 'Taught on the real arm';
       const name = saved.find((k) => k.id === row.dataset.skillId)?.name ?? '';
       row.setAttribute('aria-label', bad ? `${name}, needs a fix` : name);
     }
@@ -322,8 +337,9 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (running) { say('Wait for the job to finish, or press STOP.'); return backToMenu(); }
     if (!teaching) {
       try {
+        startShot = hero?.latest() ?? null;
         await adapter.startTeaching();
-        pending = null; pendingAfter = null;
+        pending = null; pendingAfter = null; pendingThumb = null;
         setTeaching(true);
         say('Teaching. Move the leader arm through the job, then press Stop teaching.');
       } catch (e) {
@@ -335,6 +351,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       try {
         pending = await adapter.record();
         pendingAfter = adapter.takeAfter?.() ?? null;
+        const shot = startShot;
+        void (opts.thumb ? opts.thumb(shot) : makeThumb(doc, shot)).then((t) => { if (pending && isThumb(t)) pendingThumb = t; }, () => { /* no thumbnail */ });
         const note = adapter.takeNote?.() ?? null;
         const done = `${note ? `${note} ` : ''}Got it. Type a name and press Save job.`;
         say(done);
@@ -352,11 +370,11 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     const name = nameInput.value.trim();
     if (!pending) { say('Teach a job first.'); return backToMenu(); }
     if (!name) { say('Give the job a name first.'); return; }
-    const skill: Skill = { version: 1, id: `arm-live-${Date.now()}`, name, spokenLabel: name, kind: 'arm', steps: pending, ...(pendingAfter ? { after: pendingAfter } : {}) };
+    const skill: Skill = { version: 1, id: `arm-live-${Date.now()}`, name, spokenLabel: name, kind: 'arm', steps: pending, ...(pendingAfter ? { after: pendingAfter } : {}), ...(pendingThumb ? { thumb: pendingThumb } : {}) };
     saved.push(skill);
     try { storage.setItem(KEY, JSON.stringify(saved)); } catch { /* storage may be blocked */ }
     menu.addSkill(skill);
-    pending = null; pendingAfter = null;
+    pending = null; pendingAfter = null; pendingThumb = null;
     nameInput.value = '';
     say(`Saved ${name}. It is now on the menu.`);
     backToMenu();

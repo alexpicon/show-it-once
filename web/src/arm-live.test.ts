@@ -41,7 +41,7 @@ describe('live arm page', () => {
     expect(arm.calls).toEqual(['startTeaching', 'record']);
     (document.getElementById('arm-name') as HTMLInputElement).value = 'Press clock';
     click('arm-save');
-    expect(document.querySelector('[role="option"]')!.textContent).toBe('Press clock');
+    expect(document.querySelector('[role="option"] .row-name')!.textContent).toBe('Press clock');
     expect(document.getElementById('status')!.textContent).toMatch(/Saved Press clock/);
   });
 
