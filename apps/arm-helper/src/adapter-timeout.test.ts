@@ -30,3 +30,14 @@ describe('ArmAdapter.run timeout follows the path', () => {
     expect(String(await p)).toContain('lost the arm connection');
   });
 });
+
+describe('ArmAdapter.run timeout for a taught job', () => {
+  const taught: Step = { id: 's1', action: 'move', params: { path: [[0, 0, 0, 0, 0, 100], [20, 0, 0, 0, 0, 100]], times: [0, 40] }, expect: {} };
+  it('slow mode (the default) waits 3 times the taught time', async () => {
+    vi.useFakeTimers();
+    const a = new ArmAdapter({ socketFactory: () => new Sock(125000) });
+    const p = a.run(taught);
+    await vi.advanceTimersByTimeAsync(126000);
+    await expect(p).resolves.toBeUndefined();
+  });
+});

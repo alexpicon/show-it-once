@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,7 +24,7 @@ from checks import R_CAMERA, R_PROOF, R_SETUP, camera_reason, check_step_mark, g
 from marks import MarksStore  # noqa: E402
 from ready import ready_report  # noqa: E402
 from cleanup import closing_ends, downsample, trim_end_sag  # noqa: E402
-from motion import DEFAULT_SPEED, FIRST_MOVE_SPEED, MAX_STEP, SLOW_SPEED, TICK_S, clamp_delta, fraction_to_speed, ramp_to_start  # noqa: E402
+from motion import DEFAULT_SPEED, JOINT_MAX_SPEED, FIRST_MOVE_SPEED, MAX_STEP, SLOW_SPEED, TICK_S, clamp_delta, fraction_to_speed, ramp_to_start  # noqa: E402
 
 HOST = "127.0.0.1"
 # Only pages served by our own dev server may open the socket. A browser always sends Origin, so other
@@ -66,6 +68,7 @@ class Service:
         self.task: asyncio.Task | None = None       # the running step
         self.sampler: asyncio.Task | None = None    # the recorder
         self.samples: list[list[float]] = []
+        self.times: list[float] = []                # seconds from the start of teaching, one per sample
         self.ws = None
         self._cmds: set[asyncio.Task] = set()       # commands in flight; STOP cancels them
         self._order = asyncio.Lock()
@@ -181,7 +184,7 @@ class Service:
     async def record_start(self, ws) -> None:
         if self.sampler and not self.sampler.done():
             return await self.send(ws, type="error", reason="I'm already recording.")
-        self.samples = []
+        self.samples, self.times = [], []
         self.arm.begin_teach()
         self.sampler = asyncio.create_task(self._sample())
         await self._status(ws, "recording")
@@ -190,10 +193,12 @@ class Service:
         # The recording is the leader. The follower copies it one capped step per tick: the first move to
         # the leader's pose at FIRST_MOVE_SPEED, then at the normal cap. Never a jump.
         follower = list(self.arm.read_joints())
+        t0 = time.monotonic()
         step, arrived = FIRST_MOVE_SPEED * TICK_S, False
         while True:
             leader = list(self.arm.read_leader())
             self.samples.append(leader)
+            self.times.append(time.monotonic() - t0)
             follower = clamp_delta(follower, leader, step)
             self.arm.follow(follower)
             if not arrived and all(abs(a - b) < 1e-9 for a, b in zip(follower, leader)):
@@ -226,8 +231,10 @@ class Service:
                 after = (await self._camera(self.camera.snapshot, "drop", self.marks.box("drop"))).to_json()
             except Exception:
                 note = R_NO_AFTER  # the job is kept: it just has no proof picture
-        path = downsample(samples, MAX_POINTS)  # all 6 values: 5 joints and the gripper
-        steps = [{"id": "s1", "action": "move", "params": {"path": path}, "expect": {"mark": mark}}]
+        # all 6 values (5 joints and the gripper) and the taught time of each point (trim only cuts the end)
+        rows = downsample([s + [t] for s, t in zip(samples, self.times)], MAX_POINTS)
+        path, times = [r[:-1] for r in rows], [round(r[-1], 3) for r in rows]
+        steps = [{"id": "s1", "action": "move", "params": {"path": path, "times": times}, "expect": {"mark": mark}}]
         extra = {"after": after} if after else {}
         if note:
             extra["note"] = note
@@ -306,6 +313,13 @@ class Service:
             path = params.get("path")
             if not isinstance(path, list) or not path or not all(_is_pose(p, N_ARM) for p in path):
                 return "That move has no usable path."
+            times = params.get("times")
+            if times is not None and not (
+                isinstance(times, list) and len(times) == len(path)
+                and all(isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t) and t >= 0 for t in times)
+                and all(b >= a for a, b in zip(times, times[1:]))
+            ):
+                return "That move has no usable path."
             return None
         if step["action"] == "grip":
             if params.get("close") is True or _is_pose([params.get("target")], 1):
@@ -322,6 +336,28 @@ class Service:
         for p in ramp_to_start(self.arm.read_joints(), target, speed):
             self.arm.command_joints(p)
             await asyncio.sleep(self.tick)
+
+    async def _run_timed(self, ws, step: dict, ends: set[int], grip: float) -> bool:
+        """Reach each point at its taught time (x3 in Slow mode), never faster than the caps. Time is counted in
+        ticks, so a capped segment takes longer and the rest of the job simply starts later. False = stopped."""
+        params, path, times = step["params"], step["params"]["path"], step["params"]["times"]
+        scale = 3.0 if self.slow else 1.0
+        cap = JOINT_MAX_SPEED if "speed" not in params else fraction_to_speed(params["speed"])
+        max_step = self._speed(cap) * TICK_S
+        poses = [[float(v) for v in p[:N_ARM]] + [min(GRIP_OPEN, max(GRIP_CLOSED, float(p[GRIPPER]))) if len(p) > GRIPPER else grip] for p in path]
+        await self._go(poses[0], FIRST_MOVE_SPEED)
+        pos = list(self.arm.read_joints())
+        for i in range(1, len(poses)):
+            left = max(0, math.ceil((times[i] - times[i - 1]) * scale / TICK_S - 1e-6))
+            while left > 0 or any(abs(a - b) > 1e-9 for a, b in zip(pos, poses[i])):  # a pause in the job takes its time too
+                want = poses[i] if left <= 1 else [c + (t - c) / left for c, t in zip(pos, poses[i])]
+                pos = clamp_delta(pos, want, max_step)
+                self.arm.command_joints(pos)
+                left -= 1
+                await asyncio.sleep(self.tick)
+            if i in ends and await self._missed(ws):
+                return False
+        return True
 
     async def _missed(self, ws) -> bool:
         """After a closing move: if the fingers closed on nothing, stop the job and say why. True = stopped."""
@@ -343,12 +379,16 @@ class Service:
                 path = params["path"]
                 ends = set(closing_ends(path)) if all(len(p) > GRIPPER for p in path) else set()
                 grip = self.arm.read_joints()[GRIPPER]  # old 5-value paths hold the gripper as it is
-                for i, point in enumerate(path):
-                    g = min(GRIP_OPEN, max(GRIP_CLOSED, float(point[GRIPPER]))) if len(point) > GRIPPER else grip
-                    # first point is the start pose: ramp there slowly (FIRST_MOVE_SPEED), never jump
-                    await self._go([float(v) for v in point[:N_ARM]] + [g], FIRST_MOVE_SPEED if i == 0 else speed)
-                    if i in ends and await self._missed(ws):
+                if isinstance(params.get("times"), list):
+                    if not await self._run_timed(ws, step, ends, grip):
                         return
+                else:
+                    for i, point in enumerate(path):
+                        g = min(GRIP_OPEN, max(GRIP_CLOSED, float(point[GRIPPER]))) if len(point) > GRIPPER else grip
+                        # first point is the start pose: ramp there slowly (FIRST_MOVE_SPEED), never jump
+                        await self._go([float(v) for v in point[:N_ARM]] + [g], FIRST_MOVE_SPEED if i == 0 else speed)
+                        if i in ends and await self._missed(ws):
+                            return
             else:
                 cur = self.arm.read_joints()
                 closing = params.get("close") is True

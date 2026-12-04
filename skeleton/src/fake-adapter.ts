@@ -4,6 +4,7 @@ import type { Step } from './skill.js';
 /** Test helper: records calls, scripted results. */
 export class FakeAdapter implements Adapter {
   calls: string[] = [];
+  isSlow?: () => boolean;
   recorded: Step[] = [];
   checkResult: (step: Step) => CheckResult | Promise<CheckResult> = () => ({ ok: true });
   runImpl: (step: Step) => Promise<void> | void = () => {};

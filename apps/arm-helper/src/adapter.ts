@@ -142,6 +142,9 @@ export class ArmAdapter implements Adapter {
     }
   }
 
+  /** The service starts with Slow on, so only an explicit off counts as not slow. */
+  isSlow(): boolean { return this.slow !== false; }
+
   /** Tell the service about Slow mode. It holds the state and caps every motion with it. Sent again before each run. */
   async setSlow(on: boolean): Promise<void> {
     this.slow = on;
@@ -166,7 +169,7 @@ export class ArmAdapter implements Adapter {
       if (m.type === 'error') throw new Error(m.reason);
       if (m.type === 'status' && m.state === 'stopped') throw new Error('The arm stopped.');
       return undefined;
-    }, this.runMs ?? armStepTimeoutMs(step) ?? 60000).catch(rethrow);
+    }, this.runMs ?? armStepTimeoutMs(step, { slow: this.isSlow() }) ?? 60000).catch(rethrow);
   }
 
   /** "Is the arm OK?" Reads only, never moves. Also tells which saved jobs can still find their cup. */

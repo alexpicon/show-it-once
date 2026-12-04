@@ -7,4 +7,6 @@ export interface Adapter {
   check(step: Step): Promise<CheckResult>;
   run(step: Step): Promise<void>;
   stop(): Promise<void>;
+  /** Optional: true while the adapter runs in Slow mode (arm steps take 3 times as long). */
+  isSlow?(): boolean;
 }

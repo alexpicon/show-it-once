@@ -158,7 +158,7 @@ export class Engine {
 
   /** Arm steps get a timeout from their path (slow mode makes them long); everything else keeps the fixed one. */
   private runMs(step: Step): number {
-    return armStepTimeoutMs(step) ?? this.timeouts.run;
+    return armStepTimeoutMs(step, { slow: this.adapter.isSlow?.() === true }) ?? this.timeouts.run;
   }
 
   private clampStep(step: Step): Step {

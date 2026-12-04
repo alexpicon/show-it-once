@@ -45,4 +45,27 @@ describe('arm step timeouts come from the path', () => {
     await vi.advanceTimersByTimeAsync(31000);
     expect((await p).status).toBe('failed');
   });
+
+  describe('taught pace (params.times)', () => {
+    const taught = (): Step => ({ id: 's1', action: 'move', expect: {}, params: { path: [[0, 0, 0, 0, 0, 100], [15, 0, 0, 0, 0, 100], [30, 0, 0, 0, 0, 100]], times: [0, 30, 60] } });
+    it('is the taught duration (x3 in slow mode) times 1.5 plus 10 s, plus the ramp allowance', () => {
+      const fast = armStepTimeoutMs(taught())!;
+      const slow = armStepTimeoutMs(taught(), { slow: true })!;
+      expect(fast).toBeGreaterThanOrEqual(60 * 1.5 * 1000 + 10000);
+      expect(slow).toBeGreaterThanOrEqual(180 * 1.5 * 1000 + 10000);
+      expect(slow - fast).toBeGreaterThanOrEqual(120 * 1.5 * 1000 - 1);
+    });
+    it('an engine run of a slow taught job (3 x 60 s) is not cut off when the adapter says slow', async () => {
+      vi.useFakeTimers();
+      const a = new FakeAdapter(); a.isSlow = () => true; a.runImpl = () => new Promise<void>((r) => setTimeout(r, 180000));
+      const i = io();
+      const p = new Engine(a, i).run({ ...job120(), steps: [taught()] });
+      await vi.advanceTimersByTimeAsync(200000);
+      expect((await p).status).toBe('done');
+    });
+    it('a segment taught faster than the caps counts at the cap', () => {
+      const s: Step = { id: 's', action: 'move', expect: {}, params: { path: [[0, 0, 0, 0, 0, 0], [90, 0, 0, 0, 0, 0]], times: [0, 0.1] } };
+      expect(armStepTimeoutMs(s)!).toBeGreaterThan((90 / 30) * 1.5 * 1000 + 10000);
+    });
+  });
 });
