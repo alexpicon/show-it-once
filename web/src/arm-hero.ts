@@ -15,6 +15,14 @@ export interface HeroOptions {
   everyMs?: number;
 }
 
+/** Where a box (fractions of the picture) lands in a hero of W x H that shows the picture with object-fit: cover. Fractions of the hero. */
+export function coverBox(b: Box, pw: number, ph: number, W: number, H: number): Box {
+  if (!(pw > 0 && ph > 0 && W > 0 && H > 0)) return b;   // size unknown: plain fractions
+  const k = Math.max(W / pw, H / ph);
+  const iw = pw * k, ih = ph * k, ox = (W - iw) / 2, oy = (H - ih) / 2;
+  return { x: (ox + b.x * iw) / W, y: (oy + b.y * ih) / H, w: (b.w * iw) / W, h: (b.h * ih) / H };
+}
+
 const need = (doc: Document, id: string) => { const e = doc.getElementById(id); if (!e) throw new Error(`Missing #${id} in the page.`); return e; };
 const hhmm = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
@@ -38,8 +46,9 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
   let last: Shot | null = null;
   let inflight: Promise<Shot | null> | null = null;
 
-  const place = (e: HTMLElement, b: Box | null) => {
-    e.hidden = !b;
+  const place = (e: HTMLElement, raw: Box | null, pic?: Picture) => {
+    e.hidden = !raw;
+    const b = raw && pic ? coverBox(raw, pic.w, pic.h, hero.clientWidth, hero.clientHeight) : raw;
     if (b) { e.style.left = `${b.x * 100}%`; e.style.top = `${b.y * 100}%`; e.style.width = `${b.w * 100}%`; e.style.height = `${b.h * 100}%`; }
   };
   const show = (s: Shot | null) => {
@@ -48,9 +57,9 @@ export function mountHero(doc: Document, api: HeroApi, opts: HeroOptions) {
     frame.hidden = !s; live.hidden = !s;
     if (!s) return;
     img.src = `data:${s.pic.mime};base64,${s.pic.data}`;
-    frame.style.setProperty('--ratio', String(s.pic.w && s.pic.h ? s.pic.w / s.pic.h : 4 / 3));
-    place(boxEl.start, s.marks.start); place(boxEl.drop, s.marks.drop);
+    place(boxEl.start, s.marks.start, s.pic); place(boxEl.drop, s.marks.drop, s.pic);
   };
+  win.addEventListener('resize', () => { if (last) show(last); });
   async function loadMarks() {
     try { marks = await api.marks(); } catch { /* no saved spots yet */ }
     marksLoaded = true;
