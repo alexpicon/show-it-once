@@ -218,7 +218,7 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .ok[data-tone="red"] { background: #ff8a80; }
 .ok[data-tone="amber"] { background: #ffc766; }
 .ok[data-tone="none"] { background: #fff; }
-.state-chip { width: 22rem; max-width: calc(100vw - 80px); box-sizing: border-box; }
+.state-chip { width: fit-content; max-width: min(22rem, calc(100vw - 80px)); box-sizing: border-box; }
 .state-chip #hero-state { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes live-pulse { 50% { box-shadow: 0 0 0 8px #ff5a4e00; } }
 @media (prefers-reduced-motion: reduce) { .live { animation: none !important; } }

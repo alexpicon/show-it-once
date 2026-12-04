@@ -105,6 +105,13 @@ describe('live state chip', () => {
     expect(document.querySelector('.sio-live')!.textContent).toContain(`Not ready · ${reason}`);
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).toMatch(/\.state-chip #hero-state[^}]*text-overflow: ellipsis/);
-    expect(css).toMatch(/\.state-chip \{[^}]*width: 22rem/);
+    expect(css).toMatch(/\.state-chip \{[^}]*max-width: /);
+  });
+  it('the chip is as wide as its text: fit-content, no fixed width', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    const rule = css.match(/\.state-chip \{[^}]*\}/)![0];
+    expect(rule).toMatch(/(^|[^-])width: fit-content/);
+    expect(rule).not.toMatch(/(^|[^-])width: \d/);
+    expect(rule).toMatch(/max-width: /);
   });
 });
