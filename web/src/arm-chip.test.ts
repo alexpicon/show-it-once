@@ -10,7 +10,7 @@ const readies = (arm: any) => arm.calls.filter((c: string) => c === 'ready').len
 const OK = { ok: true, lines: ['The arm answers.'], summary: 'Ready', jobs: [] as any[] };
 const BAD = { ok: false, lines: ["Not ready: The medicine bottle isn't on its spot."], summary: "Not ready: The medicine bottle isn't on its spot.", jobs: [] as any[] };
 const READY = 'Ready · the medicine bottle is on its spot';
-const DONE = 'Done · the medicine bottle is on the tray';
+const DONE = 'Done · the medicine bottle is at the drop-off spot';
 
 describe('live state chip', () => {
   it('idle and ok: green dot, Ready text', async () => {

@@ -55,3 +55,7 @@
 ## Step 36: refusal card polish
 
 - [x] 28. The "Can't run" card shows one tile, "Start spot now" (start box grown 3x around its center, clamped to the picture, with the box outlined in mint dashed), and no After tile; the text column takes the width. Alt: "The start spot now, with no medicine bottle on it". Test: `arm-refusal-tile.test.ts`.
+
+## Step 39: wording
+
+- [x] 29. "The tray" becomes "the drop-off spot" in every user-facing sentence on the arm page and in the arm service (hero, result placeholder, Mark the spots help, check lines, refusal reason, "Done · the medicine bottle is at the drop-off spot" chip). Tests updated. Demo page untouched.

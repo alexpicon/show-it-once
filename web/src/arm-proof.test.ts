@@ -22,24 +22,24 @@ describe('proof it worked', () => {
     expect(arm.proofCalls).toEqual([AFTER]);
     expect(card().hidden).toBe(false);
     expect(card().querySelector('h2')!.textContent).toBe('Done: Press clock');
-    expect(card().querySelector('.card-check')!.textContent).toBe('✓ I checked: the tray looks like when you taught it.');
-    expect(text('status')).toBe('Done: Press clock. I checked: the tray looks like when you taught it.');
-    expect(spoken).toContain('I checked: the tray looks like when you taught it.');
+    expect(card().querySelector('.card-check')!.textContent).toBe('✓ I checked: the drop-off spot looks like when you taught it.');
+    expect(text('status')).toBe('Done: Press clock. I checked: the drop-off spot looks like when you taught it.');
+    expect(spoken).toContain('I checked: the drop-off spot looks like when you taught it.');
     (card().querySelector('button.close') as HTMLElement).click();
     expect(card().hidden).toBe(true);
   });
 
   it('proof fails: says the job did not finish and offers Try again, Tell my helper, Stop', async () => {
-    const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The tray doesn't look right." };
+    const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The drop-off spot doesn't look right." };
     const { spoken } = bootArm(arm, { skills: [job({ after: AFTER })] }); await flush();
     await runIt();
-    expect(spoken).toContain("Press clock didn't finish. The tray doesn't look right.");
+    expect(spoken).toContain("Press clock didn't finish. The drop-off spot doesn't look right.");
     expect([...card().querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Try again', 'Tell my helper', 'Stop']);
     expect(card().textContent).not.toContain('Done');
   });
 
   it('Try again goes slowly back to the start pose first, then the job checks itself; it never grabs blindly', async () => {
-    const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The tray doesn't look right." };
+    const arm = fakeArm(); arm.proofAnswer = { skipped: false, ok: false, reason: "The drop-off spot doesn't look right." };
     bootArm(arm, { skills: [job({ after: AFTER })] }); await flush();
     await runIt(); arm.calls.length = 0; arm.ran.length = 0;
     arm.checkOk = false; // the medicine bottle is no longer on its start spot
@@ -92,7 +92,7 @@ describe('proof it worked', () => {
     bootArm(arm, { skills: [job({ after: AFTER })] }); await flush();
     await runIt();
     expect(card().querySelector('h2')!.textContent).toBe('Done: Press clock');
-    expect(card().textContent).toContain("I couldn't check the tray. I can't see the camera.");
+    expect(card().textContent).toContain("I couldn't check the drop-off spot. I can't see the camera.");
     expect(card().querySelector('.card-check')).toBeNull();
   });
 });

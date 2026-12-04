@@ -11,7 +11,7 @@ R_OBJECT = "The medicine bottle isn't on its spot."
 R_CAMERA = "I can't see the camera."
 R_MAC_HINT = "On a Mac, allow Camera for the Terminal app in System Settings, Privacy & Security, Camera."
 R_SETUP = "I can't see the camera. Set up the camera first."
-R_PROOF = "The tray doesn't look right."
+R_PROOF = "The drop-off spot doesn't look right."
 R_MISSED = "I missed it."
 
 

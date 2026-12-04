@@ -15,7 +15,7 @@ describe('arm page polish', () => {
     const empty = slot.querySelector('.proof-empty')!;
     expect(empty).not.toBeNull();
     expect([...empty.querySelectorAll('.shot b')].map((b) => b.textContent)).toEqual(['Before', 'After']);
-    expect(empty.textContent).toContain('Your last run shows here, with a picture of the medicine bottle before and the tray after.');
+    expect(empty.textContent).toContain('Your last run shows here, with a picture of the medicine bottle before and the drop-off spot after.');
     expect(css).toMatch(/\.proof-empty \{[^}]*height: 176px[^}]*dashed/);
     expect(css).toMatch(/\.proof:not\(\[hidden\]\) \+ \.proof-empty \{ display: none/);
     expect(card().hidden).toBe(true);   // so the placeholder shows

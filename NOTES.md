@@ -314,3 +314,7 @@ Tests: 258 web green (new `arm-refusal.test.ts`); task 27 ticked; committed on a
 - Step 36: worked in the kiroween-2026-arm worktree (only place arm-upgrades is checked out).
 Step 36: the "Can't run" card has one "Start spot now" tile (start box grown 3x, clamped, mint dashed outline), no After tile; done and didn't-finish cards untouched.
 Tests: 262 web green (new `arm-refusal-tile.test.ts`); task 28 ticked; committed on arm-upgrades, not pushed. No test hung.
+
+Step 39: "the tray" -> "the drop-off spot" in arm page, service, README and tests; chip now "is at the drop-off spot".
+Worked in the arm-upgrades worktree (~/hackathons/kiroween-2026-arm), since that branch is checked out there. Run vitest per workspace (root run fails on paths).
+Web 262, skeleton 75, screen 57, arm pytest 213 pass.
