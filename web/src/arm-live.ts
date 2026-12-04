@@ -4,7 +4,7 @@ import { Speech } from '../../skeleton/src/speech.js';
 import type { Clock } from '../../skeleton/src/scanner.js';
 import type { Adapter } from '../../skeleton/src/adapter.js';
 import { validateSkill, type Json, type Skill, type Step } from '../../skeleton/src/skill.js';
-import { hideCard, showDone, showFailed } from './arm-card.js';
+import { hideCard, showDone, showFailed, type Shots } from './arm-card.js';
 import type { Proof } from '../../apps/arm-helper/src/adapter.js';
 import { mountCameraSetup } from './arm-camera.js';
 import { mountHero, stateChip } from './arm-hero.js';
@@ -44,6 +44,7 @@ export interface ArmLiveOptions {
 }
 const TOPIC_KEY = 'sio.arm.helper.v1';
 const NTFY_MS = 5000;
+const SNAP_MS = 2000;
 
 const KEY = 'sio.arm.live.v1';
 const need = (doc: Document, id: string) => {
@@ -100,7 +101,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     menu.setBusy(on || running);
   };
 
-  const stopAll = () => { void engine.stop().then(() => adapter.stop(), () => adapter.stop()); };
+  let stopCount = 0;   // counts STOPs, so a run waiting on its first snapshot can see one came in
+  const stopAll = () => { stopCount++; void engine.stop().then(() => adapter.stop(), () => adapter.stop()); };
   const menu = createMenu(need(doc, 'menu'), {
     speech,
     clock: opts.clock,
@@ -240,7 +242,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   }
 
   /** After a finished run: look at the drop-off spot if this job has an after picture. Silent about proof otherwise. */
-  async function showResult(skill: Skill) {
+  async function showResult(skill: Skill, shots: Shots) {
     let check: string | null = null, note: string | null = null;
     if (skill.after && adapter.proof) {
       let r: Proof | null = null;
@@ -252,7 +254,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
           const reason = r.reason ?? "The drop-off spot doesn't look right.";
           const t = `${skill.name} didn't finish. ${reason}`;
           say(t); speech.speak(t);
-          const btns = showFailed(doc, cardEl, { title: `${skill.name} didn't finish.`, reason }, {
+          const btns = showFailed(doc, cardEl, { title: `${skill.name} didn't finish.`, reason, shots }, {
             onTry: () => {
               closeCard();
               const m = 'Moving back to the start, slowly.';  // the old failure text is replaced, not left on screen
@@ -276,7 +278,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     say(line);
     if (check) speech.speak(check); else if (note) speech.speak(note);
     speech.speak('1 press instead of asking someone.');
-    showDone(doc, cardEl, { title: `Done: ${skill.name}`, check, note, press: true }, closeCard);
+    showDone(doc, cardEl, { title: `Done: ${skill.name}`, check, note, press: true, shots }, closeCard);
     cardTimer = setTimeout(closeCard, 15000);
   }
 
@@ -287,6 +289,10 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     logEl.replaceChildren();
     closeCard();
     try {
+      // a snapshot just before the run; STOP during the wait means the run never starts
+      const seq = stopCount;
+      const before = hero ? await hero.snap(SNAP_MS) : null;
+      if (stopCount !== seq) { say('Stopped.'); return; }
       const go = retry ? withBackToStart(skill) : skill;
       const out = await engine.run(go);
       const words = (id: string) => {
@@ -302,7 +308,10 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       }
       logEl.append(ol);
       if (out.status === 'stopped') say('Stopped.');
-      if (out.status === 'done') await showResult(skill);
+      if (out.status === 'done') {
+        const after = hero ? await hero.snap(SNAP_MS) : null;
+        await showResult(skill, { before, after });
+      }
     } finally {
       running = false;
       menu.setBusy(teaching);
