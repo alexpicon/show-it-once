@@ -1,5 +1,7 @@
 # Show It Once
 
+**Try it:** https://alexpicon.github.io/show-it-once/ (no login, no arm needed)
+
 This is my entry for Kiroween 2026, Skeleton Crew track.
 
 Someone shows a task once, and a person who can't use their hands runs it forever with one button. A caregiver moves my robot arm through a job one time, gives it a name, and it shows up on a menu. The menu lights up choices one at a time and reads each one out loud. The user hits a single switch when the right one lights up, and the arm does it.

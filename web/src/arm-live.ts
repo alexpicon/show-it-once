@@ -13,6 +13,7 @@ import type { Box, Frame, Picture } from '../../apps/arm-helper/src/protocol.js'
 import { CHECK_KEY, MORNING_KEY, describeArm, isTime, loadCheck, loadMorning, nextCheck, nextRunAt, reasonOf } from './arm-morning.js';
 import { renderStatusBar } from './statusbar.js';
 import { ArmAdapter } from '../../apps/arm-helper/src/adapter.js';
+import { LOST_CONNECTION } from '../../apps/arm-helper/src/protocol.js';
 
 /** The live page needs the arm's teach calls on top of the shared adapter interface. */
 export interface ReadyAnswer { ok: boolean; lines: string[]; summary: string; jobs: { id: string; ok: boolean; reason?: string }[] }
@@ -66,6 +67,7 @@ function load(storage: Pick<Storage, 'getItem'>): Skill[] {
 }
 
 /** The live arm page: teach on the real arm, put the job on the menu, run it through the Engine. */
+const DEMO_NO_ARM = "The arm isn't connected here. This is the live demo.";
 export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   const speech = opts.speech ?? new Speech();
   const storage = opts.storage ?? doc.defaultView!.localStorage;
@@ -151,7 +153,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
   const stopBtn = doc.getElementById('sio-stop');
   if (topStop && stopBtn) topStop.append(stopBtn);
   const bar = doc.getElementById('statusbar');
-  const refreshBar = () => { if (bar) renderStatusBar(bar, { voice: speech.enabled, scanMs: menu.scanner.dwellMs, arm: 'connected' }); };
+  const refreshBar = () => { if (bar) renderStatusBar(bar, { voice: speech.enabled, scanMs: menu.scanner.dwellMs, arm: armCheck && !armCheck.ok ? 'recordings' : 'connected' }); };
   doc.getElementById('sio-speed')?.addEventListener('input', refreshBar);
   doc.getElementById('sio-speech')?.addEventListener('change', refreshBar);
   refreshBar();
@@ -199,7 +201,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       // a job that cannot find its cup also makes the page "not ready"
       if (ok && broken.size) { ok = false; summary = `Not ready: ${[...broken.values()][0]}`; lines = [...lines, summary]; }
     } catch (e) {
-      summary = `Not ready: ${e instanceof Error && e.message ? e.message : 'I could not check the arm.'}`; lines = [summary];
+      const m = e instanceof Error && e.message ? e.message : 'I could not check the arm.';
+      summary = `Not ready: ${m === LOST_CONNECTION ? DEMO_NO_ARM : m}`; lines = [summary];
     } finally { checking = false; chipOverride = null; }
     if (ok) doneHold = false;
     if (refusedId !== null && !broken.has(refusedId)) closeCard();   // its check passes again
@@ -226,7 +229,8 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       const bad = r.jobs.find((j) => !j.ok);
       if (ok && bad) { ok = false; summary = `Not ready: ${bad.reason ?? 'The check failed.'}`; lines = [...lines, summary]; }
     } catch (e) {
-      summary = `Not ready: ${e instanceof Error && e.message ? e.message : 'I could not check the arm.'}`; lines = [summary];
+      const m = e instanceof Error && e.message ? e.message : 'I could not check the arm.';
+      summary = `Not ready: ${m === LOST_CONNECTION ? DEMO_NO_ARM : m}`; lines = [summary];
     } finally { quietBusy = false; }
     if (mine !== gen || teaching || running) return;   // a run or teach began meanwhile: this answer is old
     for (const id of [...broken.keys()]) if (!failing.has(id)) broken.delete(id);   // clears "Needs a fix", never adds it

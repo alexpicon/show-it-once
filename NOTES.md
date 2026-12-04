@@ -384,3 +384,7 @@ Step 41: release-captain ran headless once: Playwright MCP and all three subagen
 - Choices: a text field's name falls back to placeholder, then its name attribute ("search_query" → "Search query"); typing commits on Enter, blur, change, before any other click, and when teaching ends; an unnamed click is spoken after 1.5 s unless typing or Enter follows, and is silent right after Enter. Link names are stored without duration/views tails (`cleanLinkName`); replay matches exact first, then cleaned. Spec: `.kiro/specs/youtube-teach/`.
 - Step 53 summary: new `submit` action (Enter in a field; replay = `requestSubmit` or Enter keys), merge of same-element presses within 1.5 s, README Done-card line reworded.
 - Step 53 summary: failing tests first (screen-helper and chrome-extension `youtube-teach.test.ts`), all suites green, no hang, extension built; committed on main with the tech.md trailer, not pushed.
+### Step 54
+- Added `.github/workflows/pages.yml` (build web, deploy to Pages) and a README "Try it" line; arm.html with no service now says "The arm isn't connected here. This is the live demo." (status bar shows recordings after a failed check).
+- Checked built site with `vite preview` on 5199 and stubbed WebSocket: Demo and Studio load, no page errors. Pages must be enabled (Source: GitHub Actions) in repo settings; the URL assumes repo `show-it-once`.
+- Tests green; committed on main with tech.md trailer, not pushed.
