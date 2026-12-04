@@ -32,9 +32,24 @@
         "effect": "deny"
       },
       {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "exclude": [
+          "apps/**",
+          "skeleton/ADAPTER.md",
+          "package.json",
+          "package-lock.json"
+        ],
+        "effect": "deny"
+      },
+      {
         "capability": "shell",
         "match": [
-          "npm *",
+          "npm test*",
+          "npm run *",
+          "npm install",
           "npx vitest *",
           ".kiro/hooks/scripts/*",
           "zsh .kiro/hooks/scripts/*",
@@ -51,6 +66,24 @@
           "git push*",
           "sudo *",
           "rm -rf *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "npm test*",
+          "npm run *",
+          "npm install",
+          "npx vitest *",
+          ".kiro/hooks/scripts/*",
+          "zsh .kiro/hooks/scripts/*",
+          "git status*",
+          "git diff*",
+          "git log*"
         ],
         "effect": "deny"
       }

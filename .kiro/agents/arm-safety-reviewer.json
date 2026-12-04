@@ -23,11 +23,10 @@
       {
         "capability": "fs_write",
         "match": [
-          "apps/**",
-          "web/**",
-          "skeleton/**",
-          "README.md",
-          "package.json"
+          "**"
+        ],
+        "exclude": [
+          ".kiro/reports/**"
         ],
         "effect": "deny"
       },
@@ -43,6 +42,22 @@
           "rg *"
         ],
         "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "git log*",
+          "git show*",
+          "git diff*",
+          "git blame*",
+          "git ls-files*",
+          "grep *",
+          "rg *"
+        ],
+        "effect": "deny"
       }
     ]
   }

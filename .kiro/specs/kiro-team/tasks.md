@@ -37,3 +37,12 @@
 - [x] 23. Demo page switches (Redesign, Rename, No answer) are full-row labels, 48 px tall hit area (test: `apps/screen-helper/src/demo-switch-size.test.ts`).
 - [x] 24. `accessibility.md` says one live region per document (an iframe is its own document); `a11y-auditor` counts per document.
 - [x] 25. First-move note stays an open question for Alex at the top of NOTES.md; code untouched.
+
+## Fixes from the outside QA review of steps 41-47
+
+- [x] 26. Space is the switch again on every page button, select and summary; only the menu's own controls (`.sio-controls`: Speech checkbox, STOP) and inputs keep Space (test: `skeleton/src/menu.test.ts`).
+- [x] 27. Setup: Space on the focused "Press here" button presses once; keydown and keyup are prevented (test: `web/src/setup-double-press.test.ts`).
+- [x] 28. Agent permissions proven with `kiro-cli`: `permissions.rules` works; allow-only rules do not restrict, so each agent now has a deny-everything-else rule with `exclude` (see NOTES.md).
+- [x] 29. adapter-builder `npm test*`, `npm run *`, `npm install`; release-captain `curl *localhost:5199*` and `kill [0-9]*` (prompt: kill only the PID it started); Playwright MCP pinned to `@playwright/mcp@0.0.86`.
+- [x] 30. home-switch: no username/password in the address, hosts matched case-insensitively, `check()` asks the origin root and never the webhook path (tests: `apps/home-switch/src/adapter.test.ts`).
+- [x] 31. `.DS_Store` in `.gitignore`.
