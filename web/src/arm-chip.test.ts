@@ -46,7 +46,7 @@ describe('live state chip', () => {
     answer(); await flush();
     await tick(2000); expect(readies(arm)).toBe(n + 2);
   });
-  it('is quiet: no speech, and the Needs a fix tag is not touched', async () => {
+  it('is quiet: no speech; it clears a Needs a fix tag when the job passes, and never adds it', async () => {
     const arm = fakeArm(); arm.readyAnswer = { ...OK, jobs: [{ id: 'j1', ok: false, reason: 'It lost the bottle.' }] };
     const { spoken } = bootArm(arm, { skills: [job()] }); await flush();
     const tag = () => document.querySelector('#sio-list .row-tag')!.textContent;
@@ -54,7 +54,8 @@ describe('live state chip', () => {
     const said = spoken.length;
     arm.readyAnswer = OK;
     await tick(2000);
-    expect(tag()).toBe('Needs a fix');                         // a quiet check does not remove it
+    expect(tag()).toBe('');                                    // a passing quiet check clears it
+    expect(document.querySelector('#sio-list .row-sub')!.textContent).toBe('Taught on the real arm');
     expect(text('hero-state')).toBe(READY);
     expect(spoken.length).toBe(said);
     arm.readyAnswer = { ...OK, jobs: [{ id: 'j1', ok: false, reason: 'x' }] }; click('arm-check-btn'); await flush();
@@ -63,6 +64,17 @@ describe('live state chip', () => {
     arm.readyAnswer = { ...OK, jobs: [{ id: 'j1', ok: false, reason: 'x' }] };
     await tick(2000);
     expect(tag()).toBe('');                                    // nor adds it
+  });
+  it('a job tagged at connect is cleared by a passing quiet check and can then run', async () => {
+    const arm = fakeArm(); arm.readyAnswer = { ...OK, jobs: [{ id: 'j1', ok: false, reason: "The medicine bottle isn't on its spot." }] };
+    const { app } = bootArm(arm, { skills: [job()] }); await flush();
+    const row = () => document.querySelector('#sio-list [data-skill-id]')!;
+    expect(row().querySelector('.row-tag')!.textContent).toBe('Needs a fix');
+    arm.readyAnswer = OK; await tick(2000);
+    expect(row().querySelector('.row-tag')!.textContent).toBe('');
+    expect(row().getAttribute('aria-label')).not.toMatch(/needs a fix/);
+    arm.calls.length = 0; await app.run(job()); await flush();
+    expect(arm.calls).toContain('run');
   });
   it('no checks while teaching', async () => {
     const arm = fakeArm(); bootArm(arm); await flush();

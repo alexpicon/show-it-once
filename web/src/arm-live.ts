@@ -208,7 +208,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (spoken) { speech.speak(summary); status.textContent = summary; }
   }
   checkBtn.addEventListener('click', () => void checkArm(true));
-  // The quiet check: idle only, one at a time, never spoken. It updates the chip and the Checks panel, not the job tags.
+  // The quiet check: idle only, one at a time, never spoken. It updates the chip and the Checks panel, and clears a job's "Needs a fix" tag when that job passes (it never adds one).
   let quietBusy = false;
   async function quietCheck() {
     if (!adapter.ready || quietBusy || checking || teaching || running) return;
@@ -216,21 +216,23 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
     if (camPanel && !camPanel.hidden) return;   // Mark the spots is open
     quietBusy = true;
     const mine = gen;
-    let ok = false, summary: string, lines: string[] = [];
+    let ok = false, summary: string, lines: string[] = [], failing = new Set<string>();
     try {
       const r = await adapter.ready(jobMarks());
       ok = r.ok; summary = r.summary; lines = r.lines;
+      failing = new Set(r.jobs.filter((j) => !j.ok).map((j) => j.id));
       const bad = r.jobs.find((j) => !j.ok);
       if (ok && bad) { ok = false; summary = `Not ready: ${bad.reason ?? 'The check failed.'}`; lines = [...lines, summary]; }
     } catch (e) {
       summary = `Not ready: ${e instanceof Error && e.message ? e.message : 'I could not check the arm.'}`; lines = [summary];
     } finally { quietBusy = false; }
     if (mine !== gen || teaching || running) return;   // a run or teach began meanwhile: this answer is old
+    for (const id of [...broken.keys()]) if (!failing.has(id)) broken.delete(id);   // clears "Needs a fix", never adds it
     if (ok) doneHold = false;
     armCheck = nextCheck(armCheck, ok, reasonOf(summary), nowDate().getTime());
     try { storage.setItem(CHECK_KEY, JSON.stringify(armCheck)); } catch { /* blocked */ }
     checkLines.replaceChildren(...lines.map((t) => { const li = doc.createElement('li'); li.textContent = t; return li; }));
-    showCheck();
+    refreshTags(); showCheck();
   }
   const quietTimer = doc.defaultView!.setInterval(() => void quietCheck(), QUIET_MS);
   doc.defaultView!.addEventListener('pagehide', () => doc.defaultView!.clearInterval(quietTimer));

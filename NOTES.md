@@ -302,3 +302,7 @@ Everything passes with the fake arm: skeleton 36, screen-helper 36, arm-helper 1
 - Step 33.2: hero chip shows live state (dot tone green/red/amber + text); quiet 2 s check skips tags; full chip text is announced in the page live region and set as the chip title. Done also needs the tray proof not to fail (else the failed card shows).
 - Step 33 summary: 3 commits on arm-upgrades (grip miss, live chip, set_marks "error"), tests first, not pushed.
 - Work was done in the arm-upgrades worktree ~/hackathons/kiroween-2026-arm (same repo as kiroween-2026; main there has no arm-page spec). pytest 213 and vitest all green; motion code, caps, sampler untouched.
+
+- Step 34: worked in the `kiroween-2026-arm` worktree (the only place `arm-upgrades` is checked out; `kiroween-2026` is on main).
+Step 34: hero state chip is `width: fit-content` up to `min(22rem, 100vw - 80px)`; the quiet 2 s check now clears a job's "Needs a fix" tag when that job passes (never adds it).
+Two commits on arm-upgrades (chip width, stale tag), tests green (251 web), tasks 25-26 ticked. No arm service code touched.
