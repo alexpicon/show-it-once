@@ -134,6 +134,7 @@ export function mountArmLive(doc: Document, opts: ArmLiveOptions = {}) {
       stopAll();
     },
   });
+  doc.getElementById('sio-honest')?.remove();   // the footer already carries the full safety line on this page
   for (const s of saved) menu.addSkill(s);
   // Settings live in a collapsed panel: the menu's own controls move there.
   const controlsEl = doc.querySelector('#menu .sio-controls');

@@ -13,3 +13,4 @@
 
 - [x] 9. Empty result slot shows a quiet dashed placeholder with "Before" and "After" tiles, same size. Test: `arm-slot-empty.test.ts`.
 - [x] 10. Done card stays until Close or the next run (no 15 s auto close). Test: `arm-done-stays.test.ts` (old auto-close case removed from `arm-proof.test.ts`).
+- [x] 11. Jobs panel no longer repeats the long safety paragraph; it stays in the footer, Jobs keeps the list and the Space hint. Test: `arm-jobs-safety.test.ts`.

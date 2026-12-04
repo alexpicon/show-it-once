@@ -272,7 +272,6 @@ li[data-state="failed"] .tl-label { color: var(--stop); }
 .arm-page .row-kind, .arm-page .row-tag { margin: 0; align-self: auto; font: 700 0.6875rem var(--sans); letter-spacing: 0.12em; padding: 4px 8px; border-radius: 6px; color: #1b3f31; background: var(--green-tint); }
 .arm-page .row-tag { color: #7a1a15; background: #f6e3e1; letter-spacing: 0.02em; font-size: 0.78rem; }
 .arm-page .row-tag:empty { display: none; }
-.arm-page .sio-honest { margin-top: 12px; padding: 0; border: 0; }
 .press { margin-top: 16px; padding: 16px; border-radius: 14px; background: #24493a; color: #fff; display: flex; align-items: center; gap: 14px; }
 .press p { margin: 0; }
 .press kbd { font: 700 1rem var(--sans); background: #fff; color: #24493a; border-radius: 8px; padding: 8px 14px; box-shadow: 0 3px 0 #9fd8b8; }
