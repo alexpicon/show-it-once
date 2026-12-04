@@ -43,3 +43,8 @@ input[type=time] { min-height: 48px; padding: 8px 12px; font: 1rem var(--sans); 
 .saves { font-variant-numeric: tabular-nums; }
 .rec.good { border-color: var(--green); color: #1b3f31; }
 .quiet.good { color: #1b3f31; font-weight: 600; }
+.rec { display: flex; align-items: center; gap: 10px; }
+.dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--stop); }
+.lines li .text { flex: 1 1 auto; }
+details#more { margin: 12px 0; }
+#m1 button, #save .row button { flex: 1 1 0; }

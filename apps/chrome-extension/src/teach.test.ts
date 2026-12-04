@@ -85,8 +85,8 @@ describe('the panel', () => {
     expect(q('#teaching').hidden).toBe(false);
     expect(q<HTMLInputElement>('#by').value).toBe('a helper');
     type(sim.tabs[0].doc.querySelector('#q')!, 'bake off'); await settle();
-    expect(q('#steps li .text').textContent).toBe("Typed 'bake off' in Search");
-    q<HTMLInputElement>('#name').value = 'Recipe';
+    expect(q('#steps li').textContent).toBe("Typed 'bake off' in Search");
+    q('#done').click(); q<HTMLInputElement>('#name').value = 'Recipe';
     q<HTMLFormElement>('#save').requestSubmit(); await settle();
     expect(q('#jobs').textContent).toContain('Recipe');
     expect(q('#jobs').textContent).toContain('Taught by a helper');

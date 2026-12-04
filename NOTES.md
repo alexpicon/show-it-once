@@ -374,3 +374,8 @@ Step 41: release-captain ran headless once: Playwright MCP and all three subagen
 - Choice: the morning check is one daily alarm for all jobs, so "cancel the alarm for it" means: clear it when the last job is deleted (it comes back when a job is saved). Switch menu lists the jobs first, then one "Delete <name>" each; the ask puts "Keep it" first. Three old tests that counted menu items were updated for the Delete items.
 - Step 51 summary: Delete with an in-panel/in-menu ask, `delete-job` in the worker (job, check, alarm; refused while busy); `plainReason` (plain-reason.ts) used by TabAdapter, job card, overlay, panel lines, notifications; raw text only in console.warn.
 - Step 51 summary: tests first (plain-reason, plain-reason-places, delete-job, delete-job-switch), all suites green, no hang, dist rebuilt; committed on main with the tech.md trailer, not pushed.
+
+### Step 52
+- Teach panel is two moments (`.kiro/specs/teach-panel/`): recording (dot, steps, Done, Cancel; Jobs/Settings/Switch hidden) then naming (name focused, steps with "(final step)", Save, closed "More options" with the Final boxes and success text). Final boxes now live in `#steps-final`; announcements use `#teach-msg`. The recording view's Cancel is `#cancel-rec` and clicks `#cancel`. Choice: recording keeps going in the worker after Done (so success text is still captured), the STOP section stays visible.
+- Tests: new `teach-panel.test.ts` (failing first). Updated for the old layout: `final-steps.test.ts`, `fix-final-default.test.ts` (checkbox selector, Done before Save), `teach.test.ts` (step selector, Done before Save). All suites green, no hang, dist rebuilt.
+- Step 52 summary: committed on main with the tech.md trailer, not pushed.

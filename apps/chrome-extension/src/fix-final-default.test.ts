@@ -41,9 +41,9 @@ describe('side panel reopened mid-teach', () => {
     q('#teach').click(); await wait(20);
     for (const b of Array.from(t.doc.querySelectorAll('button'))) { b.click(); await wait(20); }
     document.body.innerHTML = '<main id="app"></main>'; mountPanel(document); await wait(30); // panel closed and opened again
-    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('#steps input[type=checkbox]'));
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('#steps-final input[type=checkbox]'));
     expect(boxes.map((b) => b.checked)).toEqual([false, true]);
-    q<HTMLInputElement>('#name').value = 'Call'; q<HTMLFormElement>('#save').requestSubmit(); await wait(30);
+    q('#done').click(); q<HTMLInputElement>('#name').value = 'Call'; q<HTMLFormElement>('#save').requestSubmit(); await wait(30);
     expect((await listJobs())[0].steps.map((s) => s.final === true)).toEqual([false, true]);
   });
 });

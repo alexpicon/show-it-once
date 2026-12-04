@@ -23,21 +23,21 @@ beforeEach(async () => {
   q('#teach').click(); await settle();
   for (const b of Array.from(sim.tabs[0].doc.querySelectorAll('button'))) { b.click(); await settle(); }
 });
-const save = async () => { q<HTMLInputElement>('#name').value = 'Call Mom'; q<HTMLFormElement>('#save').requestSubmit(); await settle(); return (await listJobs())[0].steps.map((s) => s.final === true); };
+const save = async () => { q('#done').click(); q<HTMLInputElement>('#name').value = 'Call Mom'; q<HTMLFormElement>('#save').requestSubmit(); await settle(); return (await listJobs())[0].steps.map((s) => s.final === true); };
 
 describe('final steps when teaching', () => {
   it('the last step is final by default', async () => {
-    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('#steps input[type=checkbox]'));
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('#steps-final input[type=checkbox]'));
     expect(boxes.map((b) => b.checked)).toEqual([false, false, true]);
     expect(await save()).toEqual([false, false, true]);
   });
   it('the helper can tick any other step as final', async () => {
-    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('#steps input[type=checkbox]'));
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('#steps-final input[type=checkbox]'));
     boxes[1].checked = true; boxes[1].dispatchEvent(new Event('change'));
     expect(await save()).toEqual([false, true, true]);
   });
   it('the helper can untick the default', async () => {
-    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('#steps input[type=checkbox]'));
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('#steps-final input[type=checkbox]'));
     boxes[2].checked = false; boxes[2].dispatchEvent(new Event('change'));
     expect(await save()).toEqual([false, false, false]);
   });

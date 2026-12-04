@@ -16,25 +16,31 @@ export function mountPanel(doc: Document) {
   <h2 id="h-teach" class="label">Teach a job</h2>
   <button type="button" id="teach" class="primary">Teach a job</button>
   <div id="teaching" hidden>
-    <p class="rec" id="rec">Recording. Do the task on the page, once. I list each step below.</p>
-    <p class="quiet">Tick "Final step" on the step that does the real thing (Send, Call, Join, Play, Buy, Delete). The last step is ticked for you. A morning check never presses a final step.</p>
-    <ol id="steps" class="lines" aria-label="Steps so far" aria-live="polite"></ol>
-    <div id="success-box">
-      <p id="success-line" class="quiet" role="status">Success looks like: nothing yet. Do the last step and I will look at the page.</p>
-      <label for="success-text">What the page should say (edit)</label>
-      <input id="success-text" type="text" autocomplete="off">
-      <button type="button" id="success-none">None</button>
-    </div>
+    <p class="rec" id="rec"><span class="dot" aria-hidden="true"></span>Recording. Do it once on the page.</p>
+    <ol id="steps" class="lines" aria-label="Steps so far"></ol>
     <p id="note" class="quiet" role="status"></p>
-    <form id="save" autocomplete="off">
+    <div id="m1" class="row"><button type="button" id="done" class="primary">Done</button><button type="button" id="cancel-rec">Cancel</button></div>
+    <form id="save" autocomplete="off" hidden>
       <label for="name">Name of the job</label><input id="name" type="text">
       <label for="by">Taught by</label><input id="by" type="text" value="a helper">
+      <ol id="steps-named" class="lines" aria-label="Steps"></ol>
+      <details id="more">
+        <summary>More options</summary>
+        <p class="quiet">Tick "Final step" on the step that does the real thing (Send, Call, Join, Play, Buy, Delete). The last step is ticked for you. A morning check never presses a final step.</p>
+        <ol id="steps-final" class="lines" aria-label="Final steps"></ol>
+        <div id="success-box">
+          <p id="success-line" class="quiet" role="status">Success looks like: nothing yet. Do the last step and I will look at the page.</p>
+          <label for="success-text">What the page should say (edit)</label>
+          <input id="success-text" type="text" autocomplete="off">
+          <button type="button" id="success-none">None</button>
+        </div>
+      </details>
       <div class="row"><button type="submit" class="primary">Save</button><button type="button" id="cancel">Cancel</button></div>
     </form>
   </div>
   <p id="teach-msg" class="quiet" role="status"></p>
 </section>
-<section aria-labelledby="h-jobs">
+<section id="sec-jobs" aria-labelledby="h-jobs">
   <h2 id="h-jobs" class="label">Jobs</h2>
   <ul id="jobs" class="jobs"></ul>
   <button type="button" id="check-now">Check my jobs now</button>
@@ -43,7 +49,7 @@ export function mountPanel(doc: Document) {
   <p id="fix-state" class="rec" role="status" hidden></p>
   <button type="button" id="fix-cancel" hidden>Cancel the fix</button>
 </section>
-<section aria-labelledby="h-settings">
+<section id="sec-settings" aria-labelledby="h-settings">
   <h2 id="h-settings" class="label">Settings</h2>
   <details id="settings">
     <summary>Settings</summary>
@@ -63,7 +69,7 @@ export function mountPanel(doc: Document) {
     <p class="quiet">For the demo: a replay that remembers where you clicked, like a screen recorder.</p>
   </details>
 </section>
-<section aria-labelledby="h-switch">
+<section id="sec-switch" aria-labelledby="h-switch">
   <h2 id="h-switch" class="label">Switch mode</h2>
   <label class="inline" for="switchmode"><input type="checkbox" id="switchmode">Switch mode</label>
   <p class="quiet">Shows the scanning menu over the page. Space is the switch. Escape is STOP.</p>
@@ -86,18 +92,25 @@ export function mountPanel(doc: Document) {
     lastLines = lines;
     if (lines.length === 0) { finals = new Set(); touched = false; }
     const on = new Set(finalList());
-    stepsEl.replaceChildren(...lines.map((t, i) => {
+    const plain = (word: boolean) => lines.map((t, i) => { const li = doc.createElement('li'); li.textContent = word && on.has(i) ? `${t} (final step)` : t; return li; });
+    stepsEl.replaceChildren(...plain(false)); $('steps-named').replaceChildren(...plain(true));
+    $('steps-final').replaceChildren(...lines.map((t, i) => {
       const li = doc.createElement('li');
       const text = doc.createElement('span'); text.className = 'text'; text.textContent = t;
       const lab = doc.createElement('label'); lab.className = 'inline final';
       const box = doc.createElement('input'); box.type = 'checkbox'; box.checked = on.has(i);
       box.setAttribute('aria-label', `Step ${i + 1} does the real thing (final step)`);
-      box.addEventListener('change', () => { if (!touched) { finals = new Set(finalList()); touched = true; } if (box.checked) finals.add(i); else finals.delete(i); });
+      box.addEventListener('change', () => { if (!touched) { finals = new Set(finalList()); touched = true; } if (box.checked) finals.add(i); else finals.delete(i); showLines(lastLines); });
       const w = doc.createElement('span'); w.textContent = 'Final step';
       lab.append(box, w); li.append(text, lab); return li;
     }));
   };
-  const setTeaching = (on: boolean) => { teaching.hidden = !on; teachBtn.hidden = on; };
+  const setTeaching = (on: boolean) => {
+    teaching.hidden = !on; teachBtn.hidden = on;
+    for (const id of ['sec-jobs', 'sec-settings', 'sec-switch']) $(id).hidden = on;
+    $('save').hidden = true; $('m1').hidden = false; $('rec').hidden = false; $<HTMLDetailsElement>('more').open = false;
+  };
+  const sayLive = (t: string) => { msg.textContent = ''; msg.textContent = t; };
   // Success looks like: the page's new text, which the helper can edit or turn off (None)
   const sText = $<HTMLInputElement>('success-text'), sLine = $('success-line');
   let sNone = false, sEdited = false;
@@ -239,7 +252,13 @@ export function mountPanel(doc: Document) {
     const r = await send({ type: 'teach-start' });
     if (!r?.ok) { msg.textContent = plainReason(r?.reason ?? 'I could not start. Try again.'); return; }
     showLines([]); resetSuccess(); noteEl.textContent = ''; setTeaching(true);
-    $<HTMLInputElement>('name').focus();
+    sayLive('Recording.'); $('done').focus();
+  });
+  $('cancel-rec').addEventListener('click', () => $('cancel').click());
+  $('done').addEventListener('click', () => {
+    if (lastLines.length === 0) { sayLive('No steps yet. Do the task on the page first.'); return; }
+    $('m1').hidden = true; $('save').hidden = false; $('rec').hidden = true; showLines(lastLines);
+    sayLive('Done. Name your job.'); $<HTMLInputElement>('name').focus();
   });
   $('cancel').addEventListener('click', async () => {
     await send({ type: 'teach-cancel' });
@@ -297,7 +316,7 @@ export function mountPanel(doc: Document) {
   void (async () => {
     await renderJobs();
     const s = await send({ type: 'teach-state' });
-    if (s?.teaching) { setTeaching(true); showLines(s.lines ?? []); if (s.success) resetSuccess(s.success); }
+    if (s?.teaching) { setTeaching(true); $('done').focus(); showLines(s.lines ?? []); if (s.success) resetSuccess(s.success); }
   })();
   return { renderJobs };
 }
